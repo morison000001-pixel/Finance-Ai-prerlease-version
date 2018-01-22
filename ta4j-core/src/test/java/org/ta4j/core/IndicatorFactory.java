@@ -22,7 +22,17 @@
  */
 package org.ta4j.core;
 
-public interface IndicatorFactory {
+@FunctionalInterface
+public interface IndicatorFactory<D, I> {
 
-    public Indicator<Decimal> createIndicator(TimeSeries timeSeries);
+    /**
+     * Applies parameters and data to an IndicatorFactory and returns the
+     * Indicator.
+     * 
+     * @param data source data for building the indicator
+     * @param params indicator parameters
+     * @return Indicator<I> with the indicator parameters applied
+     */
+    Indicator<I> getIndicator(D data, Object... params);
+
 }
