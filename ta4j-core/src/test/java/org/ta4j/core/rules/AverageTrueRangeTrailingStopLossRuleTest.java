@@ -41,8 +41,7 @@ public class AverageTrueRangeTrailingStopLossRuleTest {
     public void setUp() {
         series = new BaseBarSeriesBuilder().withName("Test Series").build();
 
-        ZonedDateTime initialEndTime = ZonedDateTime.now();
-        series.addBar(initialEndTime, 10, 12, 8, 11, 1000);
+        series.addBar(ZonedDateTime.now(), 10, 12, 8, 11, 1000);
         series.addBar(series.getLastBar().getEndTime().plusDays(1), 11, 13, 9, 12, 1000);
         series.addBar(series.getLastBar().getEndTime().plusDays(1), 12, 14, 10, 13, 1000);
         series.addBar(series.getLastBar().getEndTime().plusDays(1), 13, 15, 11, 14, 1000);
