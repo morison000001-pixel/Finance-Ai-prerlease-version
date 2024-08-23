@@ -32,8 +32,8 @@ import org.ta4j.core.indicators.trend.DownTrendIndicator;
  */
 public class InvertedHammerIndicator extends CachedIndicator<Boolean> {
 
-    private static final double BODY_LENGTH_TO_BOTTOM_WICK_COEFFICIENT = 2d;
-    private static final double BODY_LENGTH_TO_UPPER_WICK_COEFFICIENT = 1d;
+    private static final double BODY_LENGTH_TO_BOTTOM_WICK_COEFFICIENT = 1d;
+    private static final double BODY_LENGTH_TO_UPPER_WICK_COEFFICIENT = 2d;
 
     private final RealBodyIndicator realBodyIndicator;
     private final DownTrendIndicator trendIndicator;
@@ -64,9 +64,9 @@ public class InvertedHammerIndicator extends CachedIndicator<Boolean> {
         final var bottomWickHeight = bottomBodyBoundary.minus(lowPrice);
         final var upperWickHeight = highPrice.minus(upperBodyBoundary);
 
-        return upperWickHeight.dividedBy(bodyHeight).isGreaterThan(numOf(BODY_LENGTH_TO_BOTTOM_WICK_COEFFICIENT))
+        return upperWickHeight.dividedBy(bodyHeight).isGreaterThan(numOf(BODY_LENGTH_TO_UPPER_WICK_COEFFICIENT))
                 && bottomWickHeight.dividedBy(bodyHeight)
-                        .isLessThanOrEqual(numOf(BODY_LENGTH_TO_UPPER_WICK_COEFFICIENT))
+                        .isLessThanOrEqual(numOf(BODY_LENGTH_TO_BOTTOM_WICK_COEFFICIENT))
                 && this.trendIndicator.getValue(index);
     }
 
