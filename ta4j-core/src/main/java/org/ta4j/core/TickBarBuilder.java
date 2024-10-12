@@ -205,7 +205,6 @@ class TickBarBuilder implements BarBuilder {
         }
     }
 
-
     private void reset() {
         this.openPrice = null;
         this.highPrice = this.numFactory.zero();
