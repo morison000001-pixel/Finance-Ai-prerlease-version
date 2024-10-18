@@ -27,13 +27,16 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 
+import org.ta4j.core.num.DoubleNumFactory;
 import org.ta4j.core.num.Num;
+import org.ta4j.core.num.NumFactory;
 
 /**
  * A builder to build a new {@link BaseBar}.
  */
-public class BaseBarBuilder {
+public class BaseBarBuilder implements BarBuilder {
 
+    private final NumFactory numFactory;
     private Duration timePeriod;
     private Instant endTime;
     private Num openPrice;
@@ -45,101 +48,160 @@ public class BaseBarBuilder {
     private long trades;
     private BarSeries baseBarSeries;
 
-    /** Constructor to build a {@code BaseBar}. */
     public BaseBarBuilder() {
+        this(DoubleNumFactory.getInstance());
     }
 
-    /**
-     * @param timePeriod the time period
-     * @return {@code this}
-     */
-    public BaseBarBuilder timePeriod(Duration timePeriod) {
+    public BaseBarBuilder(final NumFactory numFactory) {
+        this.numFactory = numFactory;
+    }
+
+    @Override
+    public BaseBarBuilder timePeriod(final Duration timePeriod) {
         this.timePeriod = timePeriod;
         return this;
     }
 
-    /**
-     * @param endTime the end time of the bar period
-     * @return {@code this}
-     */
+    @Override
     public BaseBarBuilder endTime(Instant endTime) {
         this.endTime = endTime;
         return this;
     }
 
-    /**
-     * @param openPrice the open price of the bar period
-     * @return {@code this}
-     */
-    public BaseBarBuilder openPrice(Num openPrice) {
+    @Override
+    public BaseBarBuilder openPrice(final Num openPrice) {
         this.openPrice = openPrice;
         return this;
     }
 
-    /**
-     * @param highPrice the highest price of the bar period
-     * @return {@code this}
-     */
-    public BaseBarBuilder highPrice(Num highPrice) {
+    @Override
+    public BarBuilder openPrice(final Number openPrice) {
+        openPrice(this.numFactory.numOf(openPrice));
+        return this;
+    }
+
+    @Override
+    public BarBuilder openPrice(final String openPrice) {
+        openPrice(this.numFactory.numOf(openPrice));
+        return this;
+    }
+
+    @Override
+    public BarBuilder highPrice(final Number highPrice) {
+        highPrice(this.numFactory.numOf(highPrice));
+        return this;
+    }
+
+    @Override
+    public BarBuilder highPrice(final String highPrice) {
+        highPrice(this.numFactory.numOf(highPrice));
+        return this;
+    }
+
+    @Override
+    public BaseBarBuilder highPrice(final Num highPrice) {
         this.highPrice = highPrice;
         return this;
     }
 
-    /**
-     * @param lowPrice the lowest price of the bar period
-     * @return {@code this}
-     */
-    public BaseBarBuilder lowPrice(Num lowPrice) {
+    @Override
+    public BaseBarBuilder lowPrice(final Num lowPrice) {
         this.lowPrice = lowPrice;
         return this;
     }
 
-    /**
-     * @param closePrice the close price of the bar period
-     * @return {@code this}
-     */
-    public BaseBarBuilder closePrice(Num closePrice) {
+    @Override
+    public BarBuilder lowPrice(final Number lowPrice) {
+        lowPrice(this.numFactory.numOf(lowPrice));
+        return this;
+    }
+
+    @Override
+    public BarBuilder lowPrice(final String lowPrice) {
+        lowPrice(this.numFactory.numOf(lowPrice));
+        return this;
+    }
+
+    @Override
+    public BaseBarBuilder closePrice(final Num closePrice) {
         this.closePrice = closePrice;
         return this;
     }
 
-    /**
-     * @param volume the total traded volume of the bar period
-     * @return {@code this}
-     */
-    public BaseBarBuilder volume(Num volume) {
+    @Override
+    public BarBuilder closePrice(final Number closePrice) {
+        closePrice(this.numFactory.numOf(closePrice));
+        return this;
+    }
+
+    @Override
+    public BarBuilder closePrice(final String closePrice) {
+        closePrice(this.numFactory.numOf(closePrice));
+        return this;
+    }
+
+    @Override
+    public BaseBarBuilder volume(final Num volume) {
         this.volume = volume;
         return this;
     }
 
-    /**
-     * @param amount the total traded amount of the bar period
-     * @return {@code this}
-     */
-    public BaseBarBuilder amount(Num amount) {
+    @Override
+    public BarBuilder volume(final Number volume) {
+        volume(this.numFactory.numOf(volume));
+        return this;
+    }
+
+    @Override
+    public BarBuilder volume(final String volume) {
+        volume(this.numFactory.numOf(volume));
+        return this;
+    }
+
+    @Override
+    public BaseBarBuilder amount(final Num amount) {
         this.amount = amount;
         return this;
     }
 
-    /**
-     * @param trades the number of trades of the bar period
-     * @return {@code this}
-     */
-    public BaseBarBuilder trades(long trades) {
+    @Override
+    public BarBuilder amount(final Number amount) {
+        amount(this.numFactory.numOf(amount));
+        return this;
+    }
+
+    @Override
+    public BarBuilder amount(final String amount) {
+        amount(this.numFactory.numOf(amount));
+        return this;
+    }
+
+    @Override
+    public BaseBarBuilder trades(final long trades) {
         this.trades = trades;
         return this;
     }
 
-    public BaseBarBuilder bindTo(final BarSeries baseBarSeries) {
-        this.baseBarSeries = Objects.requireNonNull(baseBarSeries);
+    @Override
+    public BaseBarBuilder trades(final String trades) {
+        trades(Long.parseLong(trades));
         return this;
     }
 
-    public BaseBar build() {
-        return new BaseBar(timePeriod, endTime, openPrice, highPrice, lowPrice, closePrice, volume, amount, trades);
+    @Override
+    public BaseBarBuilder bindTo(final BarSeries barSeries) {
+        this.baseBarSeries = Objects.requireNonNull(barSeries);
+        return this;
     }
 
+    @Override
+    public BaseBar build() {
+        return new BaseBar(this.timePeriod, this.endTime, this.openPrice, this.highPrice, this.lowPrice,
+                this.closePrice, this.volume, this.amount, this.trades);
+    }
+
+    @Override
     public void add() {
-        baseBarSeries.addBar(build());
+        this.baseBarSeries.addBar(build());
     }
 }
