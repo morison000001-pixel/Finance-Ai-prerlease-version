@@ -65,7 +65,7 @@ public class SGMAIndicatorTest extends AbstractIndicatorTest<Indicator<Num>, Num
 
         BarSeries barSeries = mock.getBarSeries();
 
-        SGMAIndicator ma = new SGMAIndicator(new ClosePriceIndicator(barSeries), 10, 2);
+        new SGMAIndicator(new ClosePriceIndicator(barSeries), 10, 2);
 
         fail("Should have thrown an exception");
     }
@@ -76,7 +76,7 @@ public class SGMAIndicatorTest extends AbstractIndicatorTest<Indicator<Num>, Num
 
         BarSeries barSeries = mock.getBarSeries();
 
-        SGMAIndicator ma = new SGMAIndicator(new ClosePriceIndicator(barSeries), 3, 5);
+        new SGMAIndicator(new ClosePriceIndicator(barSeries), 3, 5);
 
         fail("Should have thrown an exception");
     }
