@@ -50,17 +50,11 @@ public class SMMAIndicatorTest extends AbstractIndicatorTest<Indicator<Num>, Num
 
         SMMAIndicator ma = new SMMAIndicator(new ClosePriceIndicator(barSeries), 10);
 
-        System.out.println("------");
-        System.out.println(ma);
-        System.out.println("index, close, expected, ma, diff, passed");
         for (int i = 0; i < barSeries.getBarCount(); i++) {
 
             Num expected = mock.getValue(i);
             Num value = ma.getValue(i);
 
-            System.out.println(i + ", " + barSeries.getBar(i).getClosePrice() + ", " + expected + ", " + value + ", "
-                    + expected.minus(value) + ", " + (Math.abs((expected.minus(value)).doubleValue()) < 0.001));
-            // System.out.println(value);
             assertNumEquals(expected.doubleValue(), value);
 
         }
