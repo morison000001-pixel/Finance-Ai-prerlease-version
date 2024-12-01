@@ -51,12 +51,12 @@ public class McGinleysMAIndicatorTest extends AbstractIndicatorTest<Indicator<Nu
         MCGinleyMAIndicator mcg = new MCGinleyMAIndicator(new ClosePriceIndicator(barSeries), 14);
 
         for (int i = 1; i < barSeries.getBarCount(); i++) {
-           
-           Num expected = mock.getValue(i);
-           Num value = mcg.getValue(i);
-            
-           assertNumEquals(expected.doubleValue(), value);
+
+            Num expected = mock.getValue(i);
+            Num value = mcg.getValue(i);
+
+            assertNumEquals(expected.doubleValue(), value);
         }
     }
-    
+
 }
