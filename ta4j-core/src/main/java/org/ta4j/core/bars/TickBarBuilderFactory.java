@@ -32,6 +32,11 @@ public class TickBarBuilderFactory implements BarBuilderFactory {
     private final int tickCount;
     private TickBarBuilder barBuilder;
 
+    /**
+     * Constructor.
+     *
+     * @param tickCount the number of ticks at which a new bar should be created
+     */
     public TickBarBuilderFactory(final int tickCount) {
         this.tickCount = tickCount;
     }
