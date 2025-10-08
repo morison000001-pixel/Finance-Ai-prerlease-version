@@ -10,6 +10,11 @@
     <name>Ta4j Examples</name>
     <description>Provides examples that demonstrate how to use ta4j</description>
 
+    <properties>
+        <exec.mainClass>ta4jexamples.solana.SolanaScalperBacktest</exec.mainClass>
+        <exec.args></exec.args>
+    </properties>
+
     <dependencies>
 
         <!-- Test dependencies -->
@@ -62,7 +67,7 @@
                     <artifactId>exec-maven-plugin</artifactId>
                     <version>3.3.0</version>
                     <configuration>
-                        <mainClass>ta4jexamples.solana.SolanaScalperBacktest</mainClass>
+                        <mainClass>${exec.mainClass}</mainClass>
                         <commandlineArgs>${exec.args}</commandlineArgs>
                     </configuration>
                 </plugin>

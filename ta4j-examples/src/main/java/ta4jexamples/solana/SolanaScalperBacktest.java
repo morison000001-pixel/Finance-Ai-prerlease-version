@@ -18,6 +18,7 @@ import java.nio.file.Paths;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -38,22 +39,38 @@ public class SolanaScalperBacktest {
                 LOGGER.info(() -> "Requested lookback: " + lookback.description());
 
                 var client = new BinanceKlinesClient();
-                ZonedDateTime end = SolanaBacktestSupport.defaultEndTime();
+                Optional<ZonedDateTime> endOverride = SolanaBacktestSupport.resolveEndTime(args, LOGGER);
+                ZonedDateTime end = endOverride.orElseGet(SolanaBacktestSupport::defaultEndTime);
+                endOverride.ifPresent(customEnd -> LOGGER.info(() -> "Custom end time: " + customEnd));
                 ZonedDateTime start = end.minus(lookback.amount());
                 long minuteSpan = SolanaBacktestSupport.computeMinuteSpan(start, end);
                 int expectedBars = (int) Math.min(Integer.MAX_VALUE, minuteSpan);
 
-                BarSeries series1m = SolanaBacktestSupport.loadSeries(dataSource, client, start, end, expectedBars, LOGGER);
+                Optional<Path> datasetPath = SolanaBacktestSupport.resolveDatasetPath(args, LOGGER);
+                datasetPath.ifPresent(path -> LOGGER.info(() -> "Using CSV dataset: " + path));
+
+                BarSeries series1m = SolanaBacktestSupport.loadSeries(dataSource, client, start, end, expectedBars, LOGGER, datasetPath);
                 if (series1m.isEmpty()) {
                         LOGGER.severe("Unable to obtain any bars; aborting backtest.");
                         return;
                 }
+        LOGGER.info("Base series num factory: " + series1m.numFactory().getClass().getSimpleName());
         LOGGER.info(() -> "Loaded " + series1m.getBarCount() + " one-minute bars from "
                 + series1m.getSeriesPeriodDescription());
 
         BarSeries series5m = BarSeriesUtils.aggregateBars(series1m, Duration.ofMinutes(5), "SOLUSDT-5m");
         BarSeries series15m = BarSeriesUtils.aggregateBars(series1m, Duration.ofMinutes(15), "SOLUSDT-15m");
         BarSeries series60m = BarSeriesUtils.aggregateBars(series1m, Duration.ofHours(1), "SOLUSDT-60m");
+        if (!series5m.numFactory().getClass().equals(series1m.numFactory().getClass())) {
+                series5m = BarSeriesUtils.convertBarSeries(series5m, series1m.numFactory());
+        }
+        if (!series15m.numFactory().getClass().equals(series1m.numFactory().getClass())) {
+                series15m = BarSeriesUtils.convertBarSeries(series15m, series1m.numFactory());
+        }
+        if (!series60m.numFactory().getClass().equals(series1m.numFactory().getClass())) {
+                series60m = BarSeriesUtils.convertBarSeries(series60m, series1m.numFactory());
+        }
+        LOGGER.info("60m series num factory: " + series60m.numFactory().getClass().getSimpleName());
         BarSeries heikinSeries60m = buildHeikinAshiSeries(series60m);
 
                 var context = SolanaStrategyFactory.buildContext(series1m, series5m, series15m, heikinSeries60m);

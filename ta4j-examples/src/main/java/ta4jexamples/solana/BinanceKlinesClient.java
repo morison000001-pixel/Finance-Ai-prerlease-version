@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -175,14 +176,26 @@ public class BinanceKlinesClient {
 
     private static List<Bar> mapToBars(BarSeries series, JsonArray klines, Duration barDuration) {
         List<Bar> bars = new ArrayList<>(klines.size());
-        for (JsonElement element : klines) {
-            JsonArray kline = element.getAsJsonArray();
-        Instant openTime = Instant.ofEpochMilli(kline.get(0).getAsLong());
-        Instant closeTime = Instant.ofEpochMilli(kline.get(6).getAsLong());
-            var builder = series.barBuilder()
-                    .timePeriod(barDuration)
-            .beginTime(openTime)
-            .endTime(closeTime)
+    for (JsonElement element : klines) {
+    JsonArray kline = element.getAsJsonArray();
+    Instant openTime = Instant.ofEpochMilli(kline.get(0).getAsLong());
+    Instant rawCloseTime = Instant.ofEpochMilli(kline.get(6).getAsLong());
+    Duration rawDuration = Duration.between(openTime, rawCloseTime);
+    if (!rawDuration.equals(barDuration)) {
+        LOGGER.fine(() -> String.format(
+            Locale.US,
+            "Duration mismatch for kline: open=%s rawClose=%s diff=%dms expected=%dms",
+            openTime,
+            rawCloseTime,
+            rawDuration.toMillis(),
+            barDuration.toMillis()));
+    }
+    Instant closeTime = rawCloseTime.plusMillis(1);
+    Duration effectiveDuration = Duration.between(openTime, closeTime);
+    var builder = series.barBuilder()
+        .timePeriod(effectiveDuration)
+        .beginTime(openTime)
+        .endTime(closeTime)
                     .openPrice(kline.get(1).getAsBigDecimal())
                     .highPrice(kline.get(2).getAsBigDecimal())
                     .lowPrice(kline.get(3).getAsBigDecimal())
@@ -190,7 +203,17 @@ public class BinanceKlinesClient {
                     .volume(kline.get(5).getAsBigDecimal())
                     .trades(kline.get(8).getAsInt());
             // quote asset volume and taker volume could be mapped to amount if needed
-            bars.add(builder.build());
+            try {
+                bars.add(builder.build());
+            } catch (IllegalArgumentException ex) {
+                Duration actual = Duration.between(openTime, closeTime);
+                String message = String.format(Locale.US,
+                        "Failed to build bar: open=%s close=%s rawClose=%s expectedDuration=%dms actual=%dms",
+                        openTime, closeTime, rawCloseTime, barDuration.toMillis(), actual.toMillis());
+                LOGGER.log(Level.SEVERE, message, ex);
+                System.err.println(message);
+                throw ex;
+            }
         }
         return bars;
     }

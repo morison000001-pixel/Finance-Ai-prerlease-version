@@ -50,6 +50,10 @@ public class BaseBarSeriesAggregator implements BarSeriesAggregator {
     @Override
     public BarSeries aggregate(BarSeries series, String aggregatedSeriesName) {
         final List<Bar> aggregatedBars = barAggregator.aggregate(series.getBarData());
-        return new BaseBarSeriesBuilder().withName(aggregatedSeriesName).withBars(aggregatedBars).build();
+    return new BaseBarSeriesBuilder()
+        .withName(aggregatedSeriesName)
+        .withNumFactory(series.numFactory())
+        .withBars(aggregatedBars)
+        .build();
     }
 }

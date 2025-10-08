@@ -2,26 +2,38 @@ package ta4jexamples.solana;
 
 import org.ta4j.core.Bar;
 import org.ta4j.core.BarSeries;
+import org.ta4j.core.BaseBar;
+import org.ta4j.core.BaseBarSeriesBuilder;
 import org.ta4j.core.Strategy;
 import org.ta4j.core.Trade;
 import org.ta4j.core.TradingRecord;
 import org.ta4j.core.backtest.BarSeriesManager;
 import org.ta4j.core.criteria.pnl.GrossReturnCriterion;
 import org.ta4j.core.criteria.pnl.NetProfitCriterion;
+import org.ta4j.core.num.DoubleNumFactory;
 import org.ta4j.core.num.Num;
 import org.ta4j.core.num.NumFactory;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.Files;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.Period;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAmount;
+import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -43,9 +55,17 @@ final class SolanaBacktestSupport {
     }
 
     static BarSeries loadSeries(DataSource source, BinanceKlinesClient client, ZonedDateTime start, ZonedDateTime end,
-                                int expectedBars, Logger logger) {
+                                int expectedBars, Logger logger, Optional<Path> csvDataset) {
         if (source == DataSource.SYNTHETIC) {
             return SyntheticBarSeriesGenerator.generate("SOLUSDT", start, Duration.ofMinutes(1), expectedBars);
+        }
+
+        if (csvDataset.isPresent()) {
+            BarSeries csvSeries = loadSeriesFromCsv(csvDataset.get(), start, end, logger);
+            if (!csvSeries.isEmpty()) {
+                return csvSeries;
+            }
+            logger.warning(() -> "CSV dataset " + csvDataset.get() + " produced no bars; attempting Binance fetch.");
         }
 
         BarSeries liveSeries = client.loadSeries("SOLUSDT", BinanceKlinesClient.Interval.MINUTE_1, start, end);
@@ -53,8 +73,197 @@ final class SolanaBacktestSupport {
             return liveSeries;
         }
 
-        logger.warning("No bars returned from Binance; falling back to synthetic data.");
+        if (csvDataset.isPresent()) {
+            logger.warning("No bars returned from Binance; retrying with CSV dataset fallback.");
+            BarSeries csvSeries = loadSeriesFromCsv(csvDataset.get(), start, end, logger);
+            if (!csvSeries.isEmpty()) {
+                return csvSeries;
+            }
+        }
+
+        logger.warning("No bars returned from Binance or CSV; falling back to synthetic data.");
         return SyntheticBarSeriesGenerator.generate("SOLUSDT", start, Duration.ofMinutes(1), expectedBars);
+    }
+
+    static Optional<Path> resolveDatasetPath(String[] args, Logger logger) {
+        if (args == null) {
+            return Optional.empty();
+        }
+        for (int i = 0; i < args.length; i++) {
+            String arg = args[i];
+            if (arg == null) {
+                continue;
+            }
+            String trimmed = arg.trim();
+            String value = null;
+            if (trimmed.startsWith("--dataset=")) {
+                value = trimmed.substring("--dataset=".length()).trim();
+            } else if ("--dataset".equals(trimmed) && i + 1 < args.length) {
+                value = args[++i];
+            }
+
+            if (value == null) {
+                continue;
+            }
+
+            value = value.trim();
+            if (value.isEmpty()) {
+                logger.warning("--dataset argument supplied but no path provided; ignoring.");
+                continue;
+            }
+
+            Path path = Paths.get(value);
+            if (!Files.exists(path)) {
+                logger.warning(() -> "CSV dataset path " + path + " does not exist; ignoring.");
+                continue;
+            }
+
+            return Optional.of(path.toAbsolutePath().normalize());
+        }
+        return Optional.empty();
+    }
+
+    static Optional<ZonedDateTime> resolveEndTime(String[] args, Logger logger) {
+        if (args == null) {
+            return Optional.empty();
+        }
+        for (int i = 0; i < args.length; i++) {
+            String arg = args[i];
+            if (arg == null) {
+                continue;
+            }
+            String trimmed = arg.trim();
+            String value = null;
+            if (trimmed.startsWith("--end=")) {
+                value = trimmed.substring("--end=".length());
+            } else if ("--end".equals(trimmed) && i + 1 < args.length) {
+                value = args[++i];
+            }
+
+            if (value == null) {
+                continue;
+            }
+
+            value = value.trim();
+            if (value.isEmpty()) {
+                logger.warning("--end argument supplied but no value provided; ignoring.");
+                continue;
+            }
+
+            Optional<ZonedDateTime> parsed = parseEndValue(value, logger);
+            if (parsed.isPresent()) {
+                return parsed;
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<ZonedDateTime> parseEndValue(String value, Logger logger) {
+        try {
+            return Optional.of(ZonedDateTime.parse(value));
+        } catch (DateTimeParseException ignored) {
+            // fall through
+        }
+
+        try {
+            LocalDateTime dateTime = LocalDateTime.parse(value);
+            return Optional.of(dateTime.atZone(ZoneOffset.UTC));
+        } catch (DateTimeParseException ignored) {
+            // fall through
+        }
+
+        try {
+            LocalDate date = LocalDate.parse(value);
+            return Optional.of(date.plusDays(1).atStartOfDay(ZoneOffset.UTC));
+        } catch (DateTimeParseException ignored) {
+            // fall through
+        }
+
+        logger.warning(() -> "Unable to parse --end value '" + value + "'; ignoring.");
+        return Optional.empty();
+    }
+
+    private static BarSeries loadSeriesFromCsv(Path csvPath, ZonedDateTime start, ZonedDateTime end, Logger logger) {
+        if (!Files.exists(csvPath)) {
+            logger.warning(() -> "CSV dataset path " + csvPath + " does not exist.");
+        return new BaseBarSeriesBuilder()
+            .withName("SOLUSDT-CSV-empty")
+            .withNumFactory(DoubleNumFactory.getInstance())
+            .build();
+        }
+
+        var builder = new BaseBarSeriesBuilder()
+                .withName("SOLUSDT-CSV")
+        .withNumFactory(DoubleNumFactory.getInstance());
+        var series = builder.build();
+        NumFactory numFactory = series.numFactory();
+
+        long rows = 0;
+        try (BufferedReader reader = Files.newBufferedReader(csvPath, StandardCharsets.UTF_8)) {
+            String line = reader.readLine(); // skip header
+            if (line == null) {
+                logger.warning(() -> "CSV dataset " + csvPath + " is empty.");
+                return series;
+            }
+            while ((line = reader.readLine()) != null) {
+                String[] parts = line.split(",");
+                if (parts.length < 7) {
+                    logger.log(Level.FINE, "Skipping malformed CSV row: {0}", line);
+                    continue;
+                }
+                ZonedDateTime barEnd;
+                try {
+                    barEnd = ZonedDateTime.parse(parts[0]);
+                } catch (Exception ex) {
+                    logger.log(Level.FINE, "Unable to parse timestamp in CSV row", ex);
+                    continue;
+                }
+                if (barEnd.isBefore(start)) {
+                    continue;
+                }
+                if (barEnd.isAfter(end)) {
+                    break;
+                }
+
+                if (!series.isEmpty()) {
+                    Instant lastEnd = series.getBar(series.getEndIndex()).getEndTime();
+                    if (!barEnd.toInstant().isAfter(lastEnd)) {
+                        logger.log(Level.FINEST,
+                                "Skipping non-increasing bar at {0} (last end {1})",
+                                new Object[]{barEnd, lastEnd});
+                        continue;
+                    }
+                }
+
+                var endInstant = barEnd.toInstant();
+                var beginInstant = endInstant.minus(Duration.ofMinutes(1));
+
+                Num open = numFactory.numOf(parts[1]);
+                Num high = numFactory.numOf(parts[2]);
+                Num low = numFactory.numOf(parts[3]);
+                Num close = numFactory.numOf(parts[4]);
+                Num volume = numFactory.numOf(parts[5]);
+                long trades;
+                try {
+                    trades = Long.parseLong(parts[6]);
+                } catch (NumberFormatException ex) {
+                    logger.log(Level.FINE, "Unable to parse trade count in CSV row", ex);
+                    trades = 0L;
+                }
+                Num amount = close.multipliedBy(volume);
+
+                series.addBar(new BaseBar(Duration.ofMinutes(1), beginInstant, endInstant, open, high, low, close,
+                        volume, amount, trades));
+                rows++;
+            }
+        } catch (IOException ex) {
+            logger.log(Level.WARNING, "Failed to load bars from CSV dataset", ex);
+            return series;
+        }
+    logger.info(String.format(Locale.US,
+        "Loaded %d one-minute bars from CSV dataset %s spanning %s -> %s",
+        rows, csvPath.toAbsolutePath(), start, end));
+        return series;
     }
 
     static TradingRecord executeAndReport(BarSeries series, Strategy strategy, Logger logger) {

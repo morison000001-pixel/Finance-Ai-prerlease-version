@@ -26,7 +26,9 @@ import org.ta4j.core.rules.StopLossRule;
 import org.ta4j.core.rules.TrailingStopLossRule;
 
 import java.time.ZonedDateTime;
+import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.logging.Logger;
 
 import ta4jexamples.solana.SolanaBacktestSupport.DataSource;
@@ -49,13 +51,18 @@ public class SolanaReversalBacktest {
         LookbackWindow lookback = SolanaBacktestSupport.resolveLookback(args, LOGGER);
         LOGGER.info(() -> "Requested lookback: " + lookback.description());
 
-        var client = new BinanceKlinesClient();
-        ZonedDateTime end = SolanaBacktestSupport.defaultEndTime();
-        ZonedDateTime start = end.minus(lookback.amount());
+    var client = new BinanceKlinesClient();
+    Optional<ZonedDateTime> endOverride = SolanaBacktestSupport.resolveEndTime(args, LOGGER);
+    ZonedDateTime end = endOverride.orElseGet(SolanaBacktestSupport::defaultEndTime);
+    endOverride.ifPresent(customEnd -> LOGGER.info(() -> "Custom end time: " + customEnd));
+    ZonedDateTime start = end.minus(lookback.amount());
         long minuteSpan = SolanaBacktestSupport.computeMinuteSpan(start, end);
         int expectedBars = (int) Math.min(Integer.MAX_VALUE, minuteSpan);
 
-        BarSeries series1m = SolanaBacktestSupport.loadSeries(dataSource, client, start, end, expectedBars, LOGGER);
+    Optional<Path> datasetPath = SolanaBacktestSupport.resolveDatasetPath(args, LOGGER);
+    datasetPath.ifPresent(path -> LOGGER.info(() -> "Using CSV dataset: " + path));
+
+    BarSeries series1m = SolanaBacktestSupport.loadSeries(dataSource, client, start, end, expectedBars, LOGGER, datasetPath);
         if (series1m.isEmpty()) {
             LOGGER.severe("Unable to obtain any bars; aborting backtest.");
             return;

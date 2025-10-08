@@ -27,7 +27,7 @@ import java.net.Proxy;
 public final class BinanceKlinesExporter {
 
     private static final Logger LOGGER = Logger.getLogger(BinanceKlinesExporter.class.getName());
-    private static final DateTimeFormatter ISO_INSTANT = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
+    private static final DateTimeFormatter ISO_INSTANT = DateTimeFormatter.ISO_INSTANT;
     private static final String DEFAULT_SYMBOL = "SOLUSDT";
     private static final Duration BASE_INTERVAL = Duration.ofMinutes(1);
 
@@ -44,16 +44,16 @@ public final class BinanceKlinesExporter {
                 options.to(),
                 options.output().toAbsolutePath()));
 
-    BinanceKlinesClient client = options.proxyConfig() == null
-        ? new BinanceKlinesClient()
-        : new BinanceKlinesClient(options.proxyConfig());
-    if (options.proxyConfig() != null) {
-        LOGGER.info(() -> String.format(Locale.US,
-            "Routing requests through %s proxy %s:%d",
-            options.proxyConfig().type(),
-            options.proxyConfig().host(),
-            options.proxyConfig().port()));
-    }
+        BinanceKlinesClient client = options.proxyConfig() == null
+                ? new BinanceKlinesClient()
+                : new BinanceKlinesClient(options.proxyConfig());
+        if (options.proxyConfig() != null) {
+            LOGGER.info(() -> String.format(Locale.US,
+                    "Routing requests through %s proxy %s:%d",
+                    options.proxyConfig().type(),
+                    options.proxyConfig().host(),
+                    options.proxyConfig().port()));
+        }
         ZonedDateTime cursor = options.from();
         ZonedDateTime end = options.to();
         int chunkIndex = 0;
@@ -64,16 +64,16 @@ public final class BinanceKlinesExporter {
             }
             try (BufferedWriter writer = Files.newBufferedWriter(options.output())) {
                 writer.write("timestamp,open,high,low,close,volume,trades\n");
-                while (!cursor.isAfter(end)) {
+                while (cursor.isBefore(end)) {
                     ZonedDateTime chunkEnd = cursor.plusDays(options.chunkDays());
                     if (chunkEnd.isAfter(end)) {
                         chunkEnd = end;
                     }
-            final ZonedDateTime requestStart = cursor;
-            final ZonedDateTime requestEnd = chunkEnd;
-            final int currentChunk = ++chunkIndex;
-            LOGGER.info(() -> String.format(Locale.US,
-                "Fetching chunk %d: %s -> %s", currentChunk, requestStart, requestEnd));
+                    final ZonedDateTime requestStart = cursor;
+                    final ZonedDateTime requestEnd = chunkEnd;
+                    final int currentChunk = ++chunkIndex;
+                    LOGGER.info(() -> String.format(Locale.US,
+                            "Fetching chunk %d: %s -> %s", currentChunk, requestStart, requestEnd));
                     BarSeries chunk = client.loadSeries(options.symbol(), BinanceKlinesClient.Interval.MINUTE_1, requestStart, requestEnd);
                     if (chunk.isEmpty()) {
                         LOGGER.warning("Received empty response; advancing cursor and continuing.");
