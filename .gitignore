@@ -19,6 +19,10 @@ out/
 # Log file
 *.log
 
+# Ignore large binary files and development tools
+OpenJDK21/
+apache-maven-3.9.6/
+
 # BlueJ files
 *.ctxt
 
