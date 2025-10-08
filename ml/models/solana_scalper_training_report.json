@@ -1,0 +1,186 @@
+{
+  "dataset": {
+    "rows_total": 51,
+    "rows_train": 38,
+    "rows_test": 13,
+    "class_distribution": {
+      "train_positive": 16,
+      "train_negative": 22,
+      "test_positive": 6,
+      "test_negative": 7
+    },
+    "feature_columns": [
+      "side",
+      "close",
+      "ema_fast",
+      "ema_slow",
+      "rsi",
+      "vwap",
+      "upper_band",
+      "lower_band",
+      "volume",
+      "volume_sma",
+      "volume_threshold",
+      "atr",
+      "atr_percent",
+      "atr_threshold",
+      "trend_fast_mtf",
+      "trend_slow_mtf",
+      "impulse_fast_mtf",
+      "impulse_slow_mtf",
+      "ha_close_mtf",
+      "ha_open_mtf",
+      "volume_ok",
+      "volatility_ok",
+      "trend_long",
+      "impulse_long",
+      "bias_long",
+      "price_above_vwap_band",
+      "price_below_vwap_band",
+      "rsi_buy_threshold",
+      "rsi_sell_threshold",
+      "rsi_above_buy",
+      "rsi_below_sell"
+    ]
+  },
+  "model": {
+    "type": "xgboost.XGBClassifier",
+    "params": {
+      "learning_rate": 0.08,
+      "max_depth": 5,
+      "n_estimators": 600,
+      "scale_pos_weight": 1.375,
+      "seed": 1337
+    }
+  },
+  "metrics": {
+    "classification_report": {
+      "0": {
+        "precision": 0.6,
+        "recall": 0.8571428571428571,
+        "f1-score": 0.7058823529411765,
+        "support": 7.0
+      },
+      "1": {
+        "precision": 0.6666666666666666,
+        "recall": 0.3333333333333333,
+        "f1-score": 0.4444444444444444,
+        "support": 6.0
+      },
+      "accuracy": 0.6153846153846154,
+      "macro avg": {
+        "precision": 0.6333333333333333,
+        "recall": 0.5952380952380952,
+        "f1-score": 0.5751633986928104,
+        "support": 13.0
+      },
+      "weighted avg": {
+        "precision": 0.6307692307692307,
+        "recall": 0.6153846153846154,
+        "f1-score": 0.5852187028657616,
+        "support": 13.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        6,
+        1
+      ],
+      [
+        4,
+        2
+      ]
+    ],
+    "auc_pr": -0.6424452861952862,
+    "auc_roc": 0.5714285714285714,
+    "precision_curve": [
+      0.46153846153846156,
+      0.5,
+      0.5454545454545454,
+      0.5,
+      0.4444444444444444,
+      0.375,
+      0.42857142857142855,
+      0.5,
+      0.4,
+      0.5,
+      0.6666666666666666,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "recall_curve": [
+      1.0,
+      1.0,
+      1.0,
+      0.8333333333333334,
+      0.6666666666666666,
+      0.5,
+      0.5,
+      0.5,
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333,
+      0.16666666666666666,
+      0.0
+    ],
+    "thresholds": [
+      0.0058714780025184155,
+      0.00588537473231554,
+      0.006039052736014128,
+      0.036107137799263,
+      0.058655157685279846,
+      0.10937695950269699,
+      0.16358907520771027,
+      0.2504427134990692,
+      0.26357024908065796,
+      0.37720516324043274,
+      0.6606869697570801,
+      0.9440021514892578,
+      0.9520787596702576
+    ]
+  },
+  "feature_importance_gain_top20": [
+    [
+      "rsi",
+      0.9731631875038147
+    ],
+    [
+      "ema_fast",
+      0.6687968373298645
+    ],
+    [
+      "atr",
+      0.6128420829772949
+    ],
+    [
+      "trend_slow_mtf",
+      0.49890226125717163
+    ],
+    [
+      "close",
+      0.41417378187179565
+    ],
+    [
+      "vwap",
+      0.4063291549682617
+    ],
+    [
+      "volume_threshold",
+      0.2938880920410156
+    ],
+    [
+      "atr_percent",
+      0.2727886438369751
+    ],
+    [
+      "volume_sma",
+      0.22890040278434753
+    ],
+    [
+      "volume",
+      0.1441395878791809
+    ]
+  ]
+}

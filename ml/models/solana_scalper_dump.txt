@@ -1,0 +1,2842 @@
+booster[0]:
+0:[rsi<58.3176994] yes=1,no=2,missing=2
+	1:[close<118.923454] yes=3,no=4,missing=4
+		3:leaf=0.0335802436
+		4:leaf=-0.109473683
+	2:leaf=0.112298131
+booster[1]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr<0.847500026] yes=3,no=4,missing=4
+		3:leaf=0.0323689841
+		4:[atr_percent<0.651499987] yes=5,no=6,missing=6
+			5:leaf=-0.0265157353
+			6:leaf=-0.118901737
+	2:leaf=0.0980773643
+booster[2]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[ema_fast<117.647484] yes=3,no=4,missing=4
+		3:leaf=0.0304097701
+		4:leaf=-0.0986363292
+	2:leaf=0.0926233828
+booster[3]:
+0:[atr<1.54900002] yes=1,no=2,missing=2
+	1:[rsi<56.0946999] yes=3,no=4,missing=4
+		3:leaf=-0.0137975914
+		4:leaf=0.0930351689
+	2:[atr<1.76629996] yes=5,no=6,missing=6
+		5:leaf=-0.0964761749
+		6:leaf=-0.0211528018
+booster[4]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0474518947
+		4:leaf=-0.0910268202
+	2:leaf=0.0896639004
+booster[5]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[close<118.923454] yes=3,no=4,missing=4
+		3:leaf=0.024307996
+		4:[close<273.600494] yes=5,no=6,missing=6
+			5:leaf=-0.102501921
+			6:leaf=-0.0273889694
+	2:leaf=0.0847113132
+booster[6]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[close<128.375168] yes=3,no=4,missing=4
+		3:[rsi<52.4726982] yes=5,no=6,missing=6
+			5:leaf=-0.0222378559
+			6:leaf=0.0447505005
+		4:[rsi<51.4774017] yes=7,no=8,missing=8
+			7:leaf=-0.0122874426
+			8:leaf=-0.0900554433
+	2:leaf=0.0991373211
+booster[7]:
+0:[ema_fast<175.168716] yes=1,no=2,missing=2
+	1:[volume_sma<4582.39404] yes=3,no=4,missing=4
+		3:leaf=0.0790006593
+		4:leaf=0.0253509022
+	2:[volume_sma<4696.96436] yes=5,no=6,missing=6
+		5:leaf=-0.0696678683
+		6:[ema_fast<240.528091] yes=7,no=8,missing=8
+			7:leaf=-0.0566089861
+			8:leaf=0.0867157727
+booster[8]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.025249891
+		4:[atr_percent<0.648599982] yes=5,no=6,missing=6
+			5:leaf=-0.0134484917
+			6:leaf=-0.0925298184
+	2:leaf=0.0718066022
+booster[9]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr<0.847500026] yes=3,no=4,missing=4
+		3:leaf=0.0240895394
+		4:[atr_percent<0.657899976] yes=5,no=6,missing=6
+			5:leaf=-0.00908588432
+			6:leaf=-0.0842218027
+	2:leaf=0.0680716857
+booster[10]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0233681835
+		4:[ema_fast<273.37207] yes=5,no=6,missing=6
+			5:leaf=-0.0869394839
+			6:leaf=-0.0185029712
+	2:leaf=0.0689158887
+booster[11]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr<0.847500026] yes=3,no=4,missing=4
+		3:leaf=0.0223262738
+		4:[atr_percent<0.648599982] yes=5,no=6,missing=6
+			5:leaf=-0.00800328329
+			6:leaf=-0.0840712935
+	2:leaf=0.0586663894
+booster[12]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[close<118.923454] yes=3,no=4,missing=4
+		3:leaf=0.0149686858
+		4:[volume<4420.03223] yes=7,no=8,missing=8
+			7:leaf=-0.0126190139
+			8:leaf=-0.0816357136
+	2:[volume<4835.75293] yes=5,no=6,missing=6
+		5:leaf=0.0732640475
+		6:leaf=0.018950386
+booster[13]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0343925729
+		4:[atr_percent<0.648599982] yes=5,no=6,missing=6
+			5:leaf=-0.019864263
+			6:leaf=-0.0794066563
+	2:leaf=0.0546064526
+booster[14]:
+0:[rsi<60.3688011] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0390220545
+		4:[atr<1.76629996] yes=5,no=6,missing=6
+			5:leaf=-0.0734298676
+			6:leaf=-0.00799568184
+	2:leaf=0.0609268062
+booster[15]:
+0:[rsi<58.3176994] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.018593112
+		4:[ema_fast<269.31488] yes=7,no=8,missing=8
+			7:leaf=-0.071560435
+			8:leaf=-0.00980679691
+	2:[volume<4835.75293] yes=5,no=6,missing=6
+		5:leaf=0.0679653585
+		6:leaf=0.0177340806
+booster[16]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[volume_threshold<5433.25586] yes=3,no=4,missing=4
+		3:leaf=0.0178389624
+		4:[volume<4420.03223] yes=7,no=8,missing=8
+			7:leaf=-0.0107665919
+			8:leaf=-0.0842841789
+	2:[volume<4835.75293] yes=5,no=6,missing=6
+		5:leaf=0.0634028912
+		6:leaf=0.0170817468
+booster[17]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[close<118.923454] yes=3,no=4,missing=4
+		3:leaf=0.0105464561
+		4:leaf=-0.0826333016
+	2:[volume<4835.75293] yes=5,no=6,missing=6
+		5:leaf=0.0681181401
+		6:leaf=0.016454367
+booster[18]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr<0.847500026] yes=3,no=4,missing=4
+		3:leaf=0.00943955686
+		4:leaf=-0.0783679038
+	2:leaf=0.049102027
+booster[19]:
+0:[atr<1.54900002] yes=1,no=2,missing=2
+	1:[close<97.2619247] yes=3,no=4,missing=4
+		3:leaf=-0.0165945571
+		4:[trend_slow_mtf<116.082397] yes=7,no=8,missing=8
+			7:leaf=0.077863723
+			8:leaf=0.00716194184
+	2:[atr<1.76629996] yes=5,no=6,missing=6
+		5:leaf=-0.0715911537
+		6:[volume_sma<4686.67822] yes=9,no=10,missing=10
+			9:leaf=-0.0541623421
+			10:leaf=0.0697609633
+booster[20]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.0337805003
+		4:[atr_percent<0.735400021] yes=7,no=8,missing=8
+			7:leaf=-0.0729197562
+			8:leaf=0.0048601944
+	2:[atr<1.54900002] yes=5,no=6,missing=6
+		5:leaf=0.0615045503
+		6:leaf=0.0159037746
+booster[21]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.0200382583
+		4:[atr_percent<0.735400021] yes=7,no=8,missing=8
+			7:leaf=-0.0681675002
+			8:leaf=-0.00402275519
+	2:[atr<1.54900002] yes=5,no=6,missing=6
+		5:leaf=0.0595632866
+		6:leaf=0.0153123932
+booster[22]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.0189140327
+		4:[volume_sma<4575.22021] yes=7,no=8,missing=8
+			7:leaf=0.012244246
+			8:leaf=-0.0796146393
+	2:[atr_percent<0.727800012] yes=5,no=6,missing=6
+		5:leaf=0.0584051125
+		6:leaf=0.0143716382
+booster[23]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0200133268
+		4:[rsi<51.4774017] yes=7,no=8,missing=8
+			7:leaf=-0.00727181789
+			8:leaf=-0.0671429634
+	2:[atr_percent<0.727800012] yes=5,no=6,missing=6
+		5:leaf=0.0595594011
+		6:leaf=0.0138385091
+booster[24]:
+0:[rsi<58.3176994] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.026295837
+		4:leaf=-0.0694054291
+	2:[atr<1.54900002] yes=5,no=6,missing=6
+		5:leaf=0.0558684245
+		6:leaf=0.012393509
+booster[25]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[rsi<51.4774017] yes=3,no=4,missing=4
+		3:leaf=0.0187206287
+		4:[volume_sma<4624.33252] yes=7,no=8,missing=8
+			7:leaf=0.0131195234
+			8:leaf=-0.0709258094
+	2:[atr<1.54900002] yes=5,no=6,missing=6
+		5:leaf=0.0570699424
+		6:leaf=0.0119349444
+booster[26]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:[volume_threshold<5624.01367] yes=3,no=4,missing=4
+		3:leaf=-0.0683869496
+		4:leaf=0.0319709331
+	2:[atr_percent<0.716799974] yes=5,no=6,missing=6
+		5:leaf=0.0121619981
+		6:leaf=0.0597370677
+booster[27]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:[atr_percent<0.645600021] yes=3,no=4,missing=4
+		3:leaf=0.00901777204
+		4:leaf=0.0635790303
+	2:[close<216.471756] yes=5,no=6,missing=6
+		5:leaf=0.0217284039
+		6:leaf=-0.0547697209
+booster[28]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr_percent<0.648599982] yes=3,no=4,missing=4
+		3:leaf=0.00984908361
+		4:[volume_sma<4575.22021] yes=7,no=8,missing=8
+			7:leaf=0.0121753262
+			8:leaf=-0.0775050446
+	2:[atr<1.54900002] yes=5,no=6,missing=6
+		5:leaf=0.0543582961
+		6:leaf=0.0108293565
+booster[29]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:[volume_sma<4582.39404] yes=3,no=4,missing=4
+		3:leaf=0.0154506154
+		4:leaf=-0.0653729215
+	2:[close<232.433685] yes=5,no=6,missing=6
+		5:[atr_percent<0.662999988] yes=7,no=8,missing=8
+			7:leaf=0.024877321
+			8:leaf=-0.0309694279
+		6:leaf=0.055178728
+booster[30]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:[atr<0.835799992] yes=3,no=4,missing=4
+		3:leaf=-0.00847642682
+		4:leaf=0.0548386462
+	2:[vwap<263.948853] yes=5,no=6,missing=6
+		5:leaf=-0.0677030906
+		6:leaf=0.0107271178
+booster[31]:
+0:[atr_percent<0.760299981] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.041020453
+		4:[atr<1.76629996] yes=5,no=6,missing=6
+			5:leaf=-0.0263229981
+			6:leaf=0.0345477685
+	2:leaf=-0.0451439135
+booster[32]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:[volume_sma<4686.67822] yes=3,no=4,missing=4
+		3:leaf=-0.0640900061
+		4:leaf=0.0277235731
+	2:[atr<1.54900002] yes=5,no=6,missing=6
+		5:leaf=0.0635892153
+		6:leaf=-0.00563076418
+booster[33]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0138853528
+		4:[rsi<51.4774017] yes=5,no=6,missing=6
+			5:leaf=-0.00335835782
+			6:leaf=-0.055657275
+	2:leaf=0.0613631047
+booster[34]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.011160898
+		4:[atr<1.75899994] yes=5,no=6,missing=6
+			5:leaf=-0.0558925867
+			6:leaf=-0.00339584169
+	2:leaf=0.0596073717
+booster[35]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0473659374
+	2:[rsi<58.4179001] yes=3,no=4,missing=4
+		3:[close<273.600494] yes=5,no=6,missing=6
+			5:leaf=-0.0570776649
+			6:leaf=-0.00287597207
+		4:leaf=0.0185535196
+booster[36]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:[atr_percent<0.645600021] yes=3,no=4,missing=4
+		3:leaf=0.00773609197
+		4:leaf=0.0474162363
+	2:[rsi<58.4179001] yes=5,no=6,missing=6
+		5:[volume_sma<4624.33252] yes=7,no=8,missing=8
+			7:leaf=0.00483835163
+			8:leaf=-0.0597560145
+		6:leaf=0.0192440804
+booster[37]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=0.0139071327
+		4:leaf=-0.0492779203
+	2:leaf=0.054090552
+booster[38]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.0239615105
+		4:leaf=-0.0586690083
+	2:leaf=0.0507330447
+booster[39]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr<0.847500026] yes=3,no=4,missing=4
+		3:leaf=0.0131476857
+		4:leaf=-0.0617910698
+	2:leaf=0.0285007153
+booster[40]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0458203256
+	2:[trend_slow_mtf<224.345306] yes=3,no=4,missing=4
+		3:leaf=-0.049080424
+		4:leaf=0.0198010933
+booster[41]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0326481536
+	2:[rsi<58.4179001] yes=3,no=4,missing=4
+		3:leaf=-0.0623474717
+		4:leaf=0.0229843371
+booster[42]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:[atr_percent<0.645600021] yes=3,no=4,missing=4
+		3:leaf=0.00592992315
+		4:leaf=0.0477932282
+	2:[volume_sma<4582.39404] yes=5,no=6,missing=6
+		5:leaf=0.0195912309
+		6:[rsi<58.3176994] yes=7,no=8,missing=8
+			7:leaf=-0.0682314634
+			8:leaf=0.00125524693
+booster[43]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.0166515019
+		4:[atr_percent<0.735400021] yes=5,no=6,missing=6
+			5:leaf=-0.05684058
+			6:leaf=-0.00548127294
+	2:leaf=0.0549848117
+booster[44]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0321737602
+	2:[trend_slow_mtf<224.345306] yes=3,no=4,missing=4
+		3:leaf=-0.0419350192
+		4:leaf=0.00623465842
+booster[45]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:[rsi<55.0012016] yes=3,no=4,missing=4
+		3:leaf=-0.0023312557
+		4:leaf=0.0341225825
+	2:[volume_sma<4763.50146] yes=5,no=6,missing=6
+		5:leaf=-0.0380408652
+		6:leaf=-0.00972617976
+booster[46]:
+0:[volume_threshold<5684.4292] yes=1,no=2,missing=2
+	1:[volume_threshold<5549.19873] yes=3,no=4,missing=4
+		3:leaf=0.0288250204
+		4:[ema_fast<238.14032] yes=5,no=6,missing=6
+			5:leaf=-0.0683129057
+			6:leaf=0.0122665809
+	2:leaf=0.0322635658
+booster[47]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.0209164042
+		4:leaf=-0.0405279472
+	2:leaf=0.0491748042
+booster[48]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr<1.75899994] yes=3,no=4,missing=4
+		3:[volume_sma<4682.54053] yes=5,no=6,missing=6
+			5:leaf=-0.00396551611
+			6:leaf=-0.0577075556
+		4:leaf=-0.00164681952
+	2:leaf=0.0217691027
+booster[49]:
+0:[atr_percent<0.755599976] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=0.0352299623
+		4:[volume<4829.16748] yes=5,no=6,missing=6
+			5:leaf=-0.0219769757
+			6:leaf=0.0125316493
+	2:leaf=-0.0417385437
+booster[50]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.0215940662
+		4:leaf=-0.0356055461
+	2:leaf=0.0488463975
+booster[51]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.0139522683
+		4:leaf=-0.0332463942
+	2:leaf=0.0461848974
+booster[52]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:[rsi<51.4774017] yes=3,no=4,missing=4
+		3:leaf=0.0337547287
+		4:leaf=-0.00723991776
+	2:[volume_sma<4717.11621] yes=5,no=6,missing=6
+		5:leaf=-0.0438593663
+		6:leaf=-0.00415119296
+booster[53]:
+0:[volume_threshold<5684.4292] yes=1,no=2,missing=2
+	1:[rsi<56.3768997] yes=3,no=4,missing=4
+		3:leaf=-0.0563402958
+		4:leaf=-0.0150892194
+	2:leaf=0.0241025202
+booster[54]:
+0:[atr<1.76629996] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0188597143
+		4:leaf=-0.0393862464
+	2:leaf=0.0308600999
+booster[55]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0516502932
+	2:[trend_slow_mtf<223.310593] yes=3,no=4,missing=4
+		3:leaf=-0.0371299796
+		4:leaf=0.0158815309
+booster[56]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:[volume_sma<4625.61133] yes=3,no=4,missing=4
+		3:leaf=-0.00962608214
+		4:leaf=-0.0534156896
+	2:leaf=0.017118061
+booster[57]:
+0:[atr_percent<0.755599976] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0281613227
+		4:[volume_sma<4696.96436] yes=5,no=6,missing=6
+			5:leaf=-0.0241863243
+			6:leaf=0.0145631609
+	2:leaf=-0.0391951203
+booster[58]:
+0:[ema_fast<119.944695] yes=1,no=2,missing=2
+	1:leaf=0.0514532551
+	2:[atr_percent<0.727800012] yes=3,no=4,missing=4
+		3:[volume_sma<4700.05322] yes=5,no=6,missing=6
+			5:leaf=-0.00996330753
+			6:leaf=0.0378049277
+		4:leaf=-0.0302139483
+booster[59]:
+0:[atr_percent<0.755599976] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=0.0410259105
+		4:[volume<5084.521] yes=5,no=6,missing=6
+			5:leaf=-0.0226491131
+			6:leaf=0.0211817902
+	2:leaf=-0.0372128859
+booster[60]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:[atr_percent<0.64289999] yes=3,no=4,missing=4
+		3:leaf=-0.0049526887
+		4:leaf=0.0342770703
+	2:[ema_fast<175.168716] yes=5,no=6,missing=6
+		5:leaf=0.0028054195
+		6:leaf=-0.0406932235
+booster[61]:
+0:[atr_percent<0.755599976] yes=1,no=2,missing=2
+	1:[volume_sma<4703.37598] yes=3,no=4,missing=4
+		3:leaf=0.0256593823
+		4:leaf=-0.00730064558
+	2:leaf=-0.0396695063
+booster[62]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.014822688
+	2:[atr<1.54900002] yes=3,no=4,missing=4
+		3:leaf=0.0528422184
+		4:leaf=-0.0162812509
+booster[63]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.0258118547
+	2:[volume_sma<4754.01709] yes=3,no=4,missing=4
+		3:leaf=-0.0288339704
+		4:leaf=0.0123686492
+booster[64]:
+0:[atr<1.76629996] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0128961978
+		4:leaf=-0.0311686657
+	2:leaf=0.0285339523
+booster[65]:
+0:[atr<1.76629996] yes=1,no=2,missing=2
+	1:[atr<0.874199986] yes=3,no=4,missing=4
+		3:[ema_fast<108.410736] yes=5,no=6,missing=6
+			5:leaf=-0.00901605189
+			6:leaf=0.0207749438
+		4:leaf=-0.03601427
+	2:leaf=0.027505476
+booster[66]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:[atr_percent<0.64289999] yes=3,no=4,missing=4
+		3:leaf=-0.00603562593
+		4:leaf=0.0316839181
+	2:[volume_threshold<5640.06396] yes=5,no=6,missing=6
+		5:leaf=0.00394733064
+		6:leaf=-0.0376656316
+booster[67]:
+0:[atr_percent<0.755599976] yes=1,no=2,missing=2
+	1:[volume_sma<4703.37598] yes=3,no=4,missing=4
+		3:leaf=0.0264359824
+		4:leaf=-0.0110459095
+	2:leaf=-0.0314758122
+booster[68]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0354614519
+	2:[volume_sma<4700.05322] yes=3,no=4,missing=4
+		3:leaf=0.0395221002
+		4:leaf=-0.0031537558
+booster[69]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:[atr<1.76629996] yes=3,no=4,missing=4
+		3:[volume_sma<4625.61133] yes=5,no=6,missing=6
+			5:leaf=0.0141846072
+			6:leaf=-0.050090149
+		4:leaf=0.0144461924
+	2:leaf=0.0331039689
+booster[70]:
+0:[atr_percent<0.755500019] yes=1,no=2,missing=2
+	1:[atr_percent<0.645600021] yes=3,no=4,missing=4
+		3:leaf=-0.0111785186
+		4:leaf=0.0233799163
+	2:leaf=-0.0351336412
+booster[71]:
+0:[atr<1.76629996] yes=1,no=2,missing=2
+	1:[close<175.883453] yes=3,no=4,missing=4
+		3:[atr<0.835799992] yes=5,no=6,missing=6
+			5:leaf=-0.0170854907
+			6:leaf=0.0345326215
+		4:leaf=-0.0427216776
+	2:leaf=0.0299997497
+booster[72]:
+0:[atr_percent<0.755599976] yes=1,no=2,missing=2
+	1:[rsi<56.0946999] yes=3,no=4,missing=4
+		3:[rsi<51.4774017] yes=5,no=6,missing=6
+			5:leaf=0.0219394807
+			6:leaf=-0.0281200074
+		4:leaf=0.0427401252
+	2:leaf=-0.0280519072
+booster[73]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0235875677
+	2:[volume<4532.84277] yes=3,no=4,missing=4
+		3:leaf=-0.0374547578
+		4:leaf=-0.00946820807
+booster[74]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:[volume_threshold<5624.01367] yes=3,no=4,missing=4
+		3:leaf=-0.0518584587
+		4:leaf=0.018764222
+	2:[close<175.883453] yes=5,no=6,missing=6
+		5:leaf=0.050602477
+		6:leaf=0.00454544229
+booster[75]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[rsi<51.4774017] yes=3,no=4,missing=4
+		3:leaf=0.00186637207
+		4:leaf=-0.0365360379
+	2:leaf=0.0215356965
+booster[76]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.0281826686
+	2:[rsi<58.4179001] yes=3,no=4,missing=4
+		3:leaf=-0.0221675206
+		4:leaf=0.0126449866
+booster[77]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<228.018494] yes=3,no=4,missing=4
+		3:leaf=-0.0479606912
+		4:leaf=-0.00724556716
+	2:leaf=0.0186564382
+booster[78]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0221333858
+	2:[volume_sma<4717.11621] yes=3,no=4,missing=4
+		3:leaf=-0.0360115655
+		4:leaf=-0.00507367495
+booster[79]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0194612052
+	2:[volume_sma<4700.05322] yes=3,no=4,missing=4
+		3:leaf=0.0380644463
+		4:leaf=-0.00947048981
+booster[80]:
+0:[atr<1.54900002] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0235811267
+		4:leaf=-0.00387543486
+	2:leaf=-0.0398698337
+booster[81]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.038452737
+	2:[close<216.471756] yes=3,no=4,missing=4
+		3:leaf=0.0266239773
+		4:leaf=-0.0200650562
+booster[82]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.028247742
+	2:[trend_slow_mtf<223.310593] yes=3,no=4,missing=4
+		3:leaf=-0.0331561714
+		4:leaf=0.00131421594
+booster[83]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.0127003444
+		4:leaf=-0.0331814438
+	2:leaf=0.0256980415
+booster[84]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:[close<120.124763] yes=3,no=4,missing=4
+		3:leaf=0.00735461107
+		4:leaf=-0.037303783
+	2:leaf=0.0234295316
+booster[85]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=-2.7844842e-06
+		4:leaf=-0.0411292352
+	2:leaf=0.0250245538
+booster[86]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0144895045
+	2:[rsi<58.4179001] yes=3,no=4,missing=4
+		3:leaf=0.0112790735
+		4:leaf=0.044931002
+booster[87]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.00988209806
+	2:leaf=-0.0411982872
+booster[88]:
+0:[atr_percent<0.755599976] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0423813611
+		4:leaf=-0.00441024778
+	2:leaf=-0.0251085032
+booster[89]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.00200529816
+		4:leaf=-0.0306237526
+	2:leaf=0.0242127534
+booster[90]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0162772927
+	2:[rsi<58.3176994] yes=3,no=4,missing=4
+		3:leaf=-0.0414806083
+		4:leaf=0.00905411504
+booster[91]:
+0:[atr_percent<0.755599976] yes=1,no=2,missing=2
+	1:[volume_threshold<5644.05127] yes=3,no=4,missing=4
+		3:leaf=0.0261290353
+		4:leaf=-0.00931503903
+	2:leaf=-0.024047507
+booster[92]:
+0:[rsi<58.3176994] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.013124194
+		4:leaf=-0.0260434709
+	2:leaf=0.0408758819
+booster[93]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:[volume_sma<4717.11621] yes=3,no=4,missing=4
+		3:leaf=-0.0146056768
+		4:leaf=0.00194148254
+	2:leaf=0.0367497802
+booster[94]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<223.310593] yes=3,no=4,missing=4
+		3:leaf=-0.0403863862
+		4:leaf=0.0114214458
+	2:leaf=0.018959593
+booster[95]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0168875214
+		4:leaf=-0.0250971243
+	2:leaf=0.044632066
+booster[96]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0155762322
+	2:[volume_sma<4625.61133] yes=3,no=4,missing=4
+		3:leaf=0.00349276024
+		4:leaf=-0.0295713209
+booster[97]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00418377109
+	2:leaf=0.0342134535
+booster[98]:
+0:[atr<1.75899994] yes=1,no=2,missing=2
+	1:[volume_threshold<5599.49854] yes=3,no=4,missing=4
+		3:leaf=0.0101728756
+		4:leaf=-0.0330406688
+	2:leaf=0.0147173926
+booster[99]:
+0:[volume_sma<4754.01709] yes=1,no=2,missing=2
+	1:[rsi<56.7274017] yes=3,no=4,missing=4
+		3:leaf=0.00419573765
+		4:leaf=-0.0389586203
+	2:leaf=0.0114006838
+booster[100]:
+0:[volume<4243.61963] yes=1,no=2,missing=2
+	1:leaf=-0.0278372299
+	2:[volume_sma<4703.37598] yes=3,no=4,missing=4
+		3:leaf=0.0321438275
+		4:leaf=-0.0148969311
+booster[101]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0269879214
+	2:[atr<1.76629996] yes=3,no=4,missing=4
+		3:leaf=-0.0460011847
+		4:leaf=0.019320216
+booster[102]:
+0:[atr<1.76629996] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0112236422
+		4:leaf=-0.0327032097
+	2:leaf=0.0195821021
+booster[103]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0193087123
+	2:[volume_threshold<5640.06396] yes=3,no=4,missing=4
+		3:leaf=0.000543424452
+		4:leaf=-0.0272640083
+booster[104]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:[volume_sma<4737.02441] yes=3,no=4,missing=4
+		3:leaf=-0.0386466794
+		4:leaf=0.0127175255
+	2:leaf=0.0326274894
+booster[105]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0254219286
+	2:[atr<1.75899994] yes=3,no=4,missing=4
+		3:leaf=-0.0340902768
+		4:leaf=0.0110995481
+booster[106]:
+0:[atr_percent<0.755599976] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=0.0333273038
+		4:leaf=-0.00449367054
+	2:leaf=-0.0225552432
+booster[107]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<223.310593] yes=3,no=4,missing=4
+		3:leaf=-0.0267363619
+		4:leaf=0.00814406388
+	2:leaf=0.017138809
+booster[108]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=0.00237873895
+		4:leaf=-0.0284217447
+	2:leaf=0.0181175768
+booster[109]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.00806291495
+		4:leaf=-0.0247139726
+	2:leaf=0.0192103889
+booster[110]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0212219823
+	2:[volume_sma<4700.05322] yes=3,no=4,missing=4
+		3:leaf=0.0069801826
+		4:leaf=-0.0277038123
+booster[111]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0338637307
+	2:[ema_fast<238.14032] yes=3,no=4,missing=4
+		3:leaf=-0.0345092453
+		4:leaf=0.0167458188
+booster[112]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0542403869
+	2:[close<175.883453] yes=3,no=4,missing=4
+		3:leaf=0.0248253457
+		4:leaf=-0.00960607361
+booster[113]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.00906314421
+		4:leaf=-0.029256219
+	2:leaf=0.0182788856
+booster[114]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:leaf=-0.0384485535
+	2:leaf=0.0220217127
+booster[115]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[rsi<51.4774017] yes=3,no=4,missing=4
+		3:leaf=0.0108487178
+		4:leaf=-0.0204337314
+	2:leaf=0.0225156937
+booster[116]:
+0:[atr_percent<0.755599976] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0291169547
+		4:leaf=0.00069472316
+	2:leaf=-0.0207193699
+booster[117]:
+0:[atr_percent<0.755599976] yes=1,no=2,missing=2
+	1:[volume_sma<4703.37598] yes=3,no=4,missing=4
+		3:leaf=0.0251198485
+		4:leaf=-0.00581945153
+	2:leaf=-0.0198745634
+booster[118]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0235373937
+	2:[volume_sma<4648.18311] yes=3,no=4,missing=4
+		3:leaf=0.00159036322
+		4:leaf=-0.0258162729
+booster[119]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0185199305
+		4:leaf=-0.0223887209
+	2:leaf=0.0228323452
+booster[120]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=-0.000149758533
+		4:leaf=-0.0338700004
+	2:leaf=0.0198553316
+booster[121]:
+0:[atr_percent<0.755599976] yes=1,no=2,missing=2
+	1:[volume_sma<4703.37598] yes=3,no=4,missing=4
+		3:leaf=0.0246622898
+		4:leaf=-0.00530092325
+	2:leaf=-0.0195805021
+booster[122]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.022989478
+	2:[atr_percent<0.755599976] yes=3,no=4,missing=4
+		3:leaf=-0.00292078662
+		4:leaf=-0.0187832937
+booster[123]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0127820903
+	2:[volume_sma<4700.05322] yes=3,no=4,missing=4
+		3:leaf=0.00311119994
+		4:leaf=-0.024119759
+booster[124]:
+0:[volume_sma<4686.67822] yes=1,no=2,missing=2
+	1:leaf=-0.012530297
+	2:leaf=0.0252527613
+booster[125]:
+0:[ema_fast<216.107666] yes=1,no=2,missing=2
+	1:[atr_percent<0.672900021] yes=3,no=4,missing=4
+		3:leaf=-0.00655966019
+		4:leaf=0.0330346823
+	2:leaf=-0.0171535909
+booster[126]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0203063395
+	2:[volume_sma<4700.05322] yes=3,no=4,missing=4
+		3:leaf=0.0020896541
+		4:leaf=-0.0212755725
+booster[127]:
+0:[atr<1.76629996] yes=1,no=2,missing=2
+	1:[volume_sma<4737.02441] yes=3,no=4,missing=4
+		3:leaf=-0.0220470633
+		4:leaf=0.00888903346
+	2:leaf=0.0160525031
+booster[128]:
+0:[rsi<58.3176994] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.00834549312
+		4:leaf=-0.0365259498
+	2:leaf=0.0195178948
+booster[129]:
+0:[volume_threshold<5684.4292] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<223.310593] yes=3,no=4,missing=4
+		3:leaf=-0.0206235088
+		4:leaf=0.00896834861
+	2:leaf=0.022677213
+booster[130]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0177677404
+	2:leaf=0.024676282
+booster[131]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0110654682
+	2:leaf=0.0230266694
+booster[132]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=-0.00598938158
+		4:leaf=-0.0336098596
+	2:leaf=0.0196580682
+booster[133]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:[volume_threshold<5684.4292] yes=3,no=4,missing=4
+		3:leaf=-0.00341766491
+		4:leaf=0.0216655843
+	2:leaf=-0.0304353945
+booster[134]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.00831354316
+		4:leaf=-0.0244594999
+	2:leaf=0.0161735099
+booster[135]:
+0:[volume<4243.61963] yes=1,no=2,missing=2
+	1:leaf=-0.0188338831
+	2:[atr_percent<0.715600014] yes=3,no=4,missing=4
+		3:leaf=0.0279368553
+		4:leaf=-0.00427200366
+booster[136]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.000893108605
+	2:leaf=-0.0278450046
+booster[137]:
+0:[atr<1.75899994] yes=1,no=2,missing=2
+	1:[close<120.124763] yes=3,no=4,missing=4
+		3:leaf=0.00604786724
+		4:leaf=-0.0383134261
+	2:leaf=0.0131965764
+booster[138]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0240670871
+	2:[atr<1.76629996] yes=3,no=4,missing=4
+		3:leaf=-0.0346471146
+		4:leaf=0.0148597257
+booster[139]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0165671539
+	2:leaf=-0.0211934131
+booster[140]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[rsi<51.4774017] yes=3,no=4,missing=4
+		3:leaf=0.01246031
+		4:leaf=-0.019222172
+	2:leaf=0.0193564463
+booster[141]:
+0:[close<127.594772] yes=1,no=2,missing=2
+	1:leaf=-0.0263064429
+	2:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.0210142303
+		4:leaf=-0.00666280929
+booster[142]:
+0:[volume<4243.61963] yes=1,no=2,missing=2
+	1:leaf=-0.0209962763
+	2:[rsi<56.7274017] yes=3,no=4,missing=4
+		3:leaf=0.0228299014
+		4:leaf=-0.0117076775
+booster[143]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0119437119
+	2:leaf=0.0188298523
+booster[144]:
+0:[volume_threshold<5636.35693] yes=1,no=2,missing=2
+	1:leaf=-0.00705422927
+	2:leaf=0.0279290844
+booster[145]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0177779477
+	2:leaf=-0.0102492971
+booster[146]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.0069905757
+		4:leaf=-0.0354374573
+	2:leaf=0.0188373439
+booster[147]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=0.00421119761
+		4:leaf=-0.025910994
+	2:leaf=0.0175597202
+booster[148]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0282195657
+	2:leaf=-0.0143869631
+booster[149]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:[volume_sma<4737.02441] yes=3,no=4,missing=4
+		3:leaf=-0.0231023114
+		4:leaf=0.00974628329
+	2:leaf=0.0173462238
+booster[150]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0124280276
+	2:leaf=-0.00838323217
+booster[151]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[rsi<51.4774017] yes=3,no=4,missing=4
+		3:leaf=0.0075556282
+		4:leaf=-0.0233683605
+	2:leaf=0.0199757665
+booster[152]:
+0:[volume_sma<4725.33203] yes=1,no=2,missing=2
+	1:leaf=0.0340228751
+	2:leaf=-0.0111262882
+booster[153]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0272797272
+	2:leaf=0.0176928081
+booster[154]:
+0:[volume<4243.61963] yes=1,no=2,missing=2
+	1:leaf=-0.0186805669
+	2:[volume_sma<4703.37598] yes=3,no=4,missing=4
+		3:leaf=0.0276619885
+		4:leaf=-0.00821866095
+booster[155]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0121732568
+	2:[atr<1.76629996] yes=3,no=4,missing=4
+		3:leaf=-0.0319968686
+		4:leaf=0.0109489728
+booster[156]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0156707633
+	2:leaf=0.0177804064
+booster[157]:
+0:[rsi<56.3768997] yes=1,no=2,missing=2
+	1:leaf=-0.0388813801
+	2:leaf=-0.00723899528
+booster[158]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0199436415
+	2:leaf=-0.00668053236
+booster[159]:
+0:[rsi<56.0073013] yes=1,no=2,missing=2
+	1:leaf=-0.0115279024
+	2:leaf=0.0264176223
+booster[160]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0209451411
+	2:[close<126.842056] yes=3,no=4,missing=4
+		3:leaf=-0.00662910193
+		4:leaf=-0.00172157341
+booster[161]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00988429971
+	2:leaf=-0.0241130851
+booster[162]:
+0:[volume_threshold<5684.4292] yes=1,no=2,missing=2
+	1:leaf=-0.0175179951
+	2:leaf=0.0214750674
+booster[163]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.00848753843
+	2:leaf=0.0247091055
+booster[164]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0162472036
+	2:leaf=0.0193625446
+booster[165]:
+0:[atr<1.54900002] yes=1,no=2,missing=2
+	1:leaf=0.0178916622
+	2:leaf=-0.016502751
+booster[166]:
+0:[close<127.594772] yes=1,no=2,missing=2
+	1:leaf=-0.0159657728
+	2:leaf=0.0196956508
+booster[167]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[atr<0.847500026] yes=3,no=4,missing=4
+		3:leaf=0.00828423444
+		4:leaf=-0.0214935821
+	2:leaf=0.0164095908
+booster[168]:
+0:[volume_threshold<5644.05127] yes=1,no=2,missing=2
+	1:leaf=0.01383733
+	2:leaf=-0.0241912715
+booster[169]:
+0:[atr<1.54900002] yes=1,no=2,missing=2
+	1:leaf=0.022528369
+	2:leaf=-0.00861564837
+booster[170]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0228731409
+	2:[close<175.883453] yes=3,no=4,missing=4
+		3:leaf=0.0232231021
+		4:leaf=-0.0121579636
+booster[171]:
+0:[volume_threshold<5684.4292] yes=1,no=2,missing=2
+	1:[volume_threshold<5589.95215] yes=3,no=4,missing=4
+		3:leaf=-2.78995558e-05
+		4:leaf=-0.0340069495
+	2:leaf=0.0203148667
+booster[172]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=0.00596836489
+		4:leaf=-0.0266048182
+	2:leaf=0.0198491421
+booster[173]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.0089079272
+		4:leaf=-0.0215841979
+	2:leaf=0.0169988554
+booster[174]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:leaf=-0.0205883197
+	2:leaf=0.0137387794
+booster[175]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0163607169
+	2:leaf=-0.0192983858
+booster[176]:
+0:[rsi<58.4179001] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.00959456898
+		4:leaf=-0.0188573897
+	2:leaf=0.0171000082
+booster[177]:
+0:[volume<4243.61963] yes=1,no=2,missing=2
+	1:leaf=-0.0118887844
+	2:[atr_percent<0.662999988] yes=3,no=4,missing=4
+		3:leaf=0.0245639645
+		4:leaf=0.0027317279
+booster[178]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=0.00382688642
+		4:leaf=-0.0263818465
+	2:leaf=0.0137896212
+booster[179]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0173719916
+	2:leaf=-0.00688040489
+booster[180]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.00785692595
+	2:leaf=0.0285959151
+booster[181]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0168320611
+	2:leaf=-0.0140005844
+booster[182]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0100401388
+	2:[close<260.542084] yes=3,no=4,missing=4
+		3:leaf=-0.0258589834
+		4:leaf=0.00714519434
+booster[183]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00798474252
+	2:leaf=-0.0216069948
+booster[184]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.0230428092
+	2:leaf=-0.0115466043
+booster[185]:
+0:[rsi<58.3176994] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.00816377811
+		4:leaf=-0.0210926142
+	2:leaf=0.0177031104
+booster[186]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:[volume_sma<4737.02441] yes=3,no=4,missing=4
+		3:leaf=-0.0352394953
+		4:leaf=0.0113369264
+	2:leaf=0.0140636032
+booster[187]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0272724666
+	2:leaf=-0.011886552
+booster[188]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:leaf=-0.0191006232
+	2:leaf=0.00942621101
+booster[189]:
+0:[rsi<58.3176994] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.00919200294
+		4:leaf=-0.0193958618
+	2:leaf=0.016315911
+booster[190]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0230558086
+	2:leaf=0.010211302
+booster[191]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0215982702
+	2:leaf=0.0220735427
+booster[192]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:leaf=-0.016597271
+	2:leaf=0.0117268953
+booster[193]:
+0:[volume_threshold<5644.05127] yes=1,no=2,missing=2
+	1:leaf=0.0122659467
+	2:leaf=-0.0112588787
+booster[194]:
+0:[ema_fast<175.168716] yes=1,no=2,missing=2
+	1:leaf=0.0129874228
+	2:leaf=-0.0369140767
+booster[195]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.00628709886
+	2:leaf=-0.0124160387
+booster[196]:
+0:[volume_sma<4700.05322] yes=1,no=2,missing=2
+	1:leaf=-0.0165315047
+	2:leaf=0.0165255703
+booster[197]:
+0:[volume<4243.61963] yes=1,no=2,missing=2
+	1:leaf=-0.0129042147
+	2:[rsi<56.7274017] yes=3,no=4,missing=4
+		3:leaf=0.0213794317
+		4:leaf=-0.00638052262
+booster[198]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0102107916
+	2:leaf=-0.0205666367
+booster[199]:
+0:[rsi<58.3176994] yes=1,no=2,missing=2
+	1:[trend_slow_mtf<116.082397] yes=3,no=4,missing=4
+		3:leaf=0.00966001023
+		4:leaf=-0.0170465391
+	2:leaf=0.0168070924
+booster[200]:
+0:[volume<4243.61963] yes=1,no=2,missing=2
+	1:leaf=-0.00955909304
+	2:[volume<4769.12354] yes=3,no=4,missing=4
+		3:leaf=0.0223165881
+		4:leaf=-0.00370054599
+booster[201]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.00837309752
+	2:leaf=0.0256734341
+booster[202]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0166372508
+	2:leaf=0.0181696005
+booster[203]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0175860468
+	2:leaf=0.0176406596
+booster[204]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.028251091
+	2:leaf=0.00790696871
+booster[205]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0169587079
+	2:leaf=0.0143143125
+booster[206]:
+0:[volume_threshold<5644.05127] yes=1,no=2,missing=2
+	1:leaf=0.0105632637
+	2:leaf=-0.0125972554
+booster[207]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0158782471
+	2:leaf=0.0168970339
+booster[208]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.00949345436
+	2:leaf=-0.0322907269
+booster[209]:
+0:[volume<4243.61963] yes=1,no=2,missing=2
+	1:leaf=-0.00746268546
+	2:leaf=0.0193441845
+booster[210]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0185886919
+	2:leaf=0.0141034909
+booster[211]:
+0:[volume_threshold<5644.05127] yes=1,no=2,missing=2
+	1:leaf=0.0111626051
+	2:leaf=-0.0180320684
+booster[212]:
+0:[volume<4765.19287] yes=1,no=2,missing=2
+	1:leaf=0.0264635216
+	2:leaf=-0.0101789106
+booster[213]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0118501075
+	2:leaf=-0.011725883
+booster[214]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0110156117
+	2:leaf=-0.0178918187
+booster[215]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.0201361608
+	2:leaf=0.00811714493
+booster[216]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0155397253
+	2:leaf=-0.0300154034
+booster[217]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.0168154072
+	2:leaf=-0.0230062511
+booster[218]:
+0:[volume<4243.61963] yes=1,no=2,missing=2
+	1:leaf=-0.00911155529
+	2:leaf=0.0149274096
+booster[219]:
+0:[volume_sma<4700.05322] yes=1,no=2,missing=2
+	1:leaf=-0.012842034
+	2:leaf=0.0191370752
+booster[220]:
+0:[volume_threshold<5644.05127] yes=1,no=2,missing=2
+	1:leaf=0.0157949701
+	2:leaf=-0.00609369809
+booster[221]:
+0:[rsi<54.3927994] yes=1,no=2,missing=2
+	1:leaf=-0.00683887862
+	2:leaf=0.0203593895
+booster[222]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.01553676
+	2:leaf=-0.00705529237
+booster[223]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.00780759426
+	2:leaf=0.0296939649
+booster[224]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.00979998056
+	2:leaf=-0.0158883054
+booster[225]:
+0:[volume<4769.12354] yes=1,no=2,missing=2
+	1:leaf=0.0188140571
+	2:leaf=-0.00553689478
+booster[226]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.029646704
+	2:leaf=0.00479170121
+booster[227]:
+0:[volume_threshold<5644.05127] yes=1,no=2,missing=2
+	1:leaf=0.0278946757
+	2:leaf=-0.0206122641
+booster[228]:
+0:[atr<1.54900002] yes=1,no=2,missing=2
+	1:leaf=0.0200217124
+	2:leaf=-0.0109060984
+booster[229]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0190079473
+	2:leaf=-0.00842885114
+booster[230]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0131477648
+	2:leaf=-0.0230399054
+booster[231]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.0301435087
+	2:leaf=0.00553093059
+booster[232]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0213876572
+	2:leaf=-0.00831120182
+booster[233]:
+0:[close<130.662048] yes=1,no=2,missing=2
+	1:leaf=0.0224272702
+	2:leaf=-0.0121159898
+booster[234]:
+0:[close<127.594772] yes=1,no=2,missing=2
+	1:leaf=-0.0111987563
+	2:leaf=0.0135835465
+booster[235]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:[volume<4452.56348] yes=3,no=4,missing=4
+		3:leaf=0.00206361967
+		4:leaf=-0.0146978507
+	2:leaf=0.0116510941
+booster[236]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:leaf=-0.0326783657
+	2:leaf=0.0131947333
+booster[237]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0164670255
+	2:leaf=-0.0208038874
+booster[238]:
+0:[vwap<228.503845] yes=1,no=2,missing=2
+	1:leaf=-0.0168982781
+	2:leaf=0.00831501558
+booster[239]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0068756789
+	2:leaf=0.0225422233
+booster[240]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0120448638
+	2:leaf=-0.0119814454
+booster[241]:
+0:[vwap<122.567139] yes=1,no=2,missing=2
+	1:leaf=-0.0135694463
+	2:leaf=0.0125902472
+booster[242]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.0118642887
+	2:leaf=-0.00849791989
+booster[243]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0117356107
+	2:leaf=-0.00666632084
+booster[244]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0177206583
+	2:leaf=-0.0242650788
+booster[245]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00851170812
+	2:leaf=0.019004507
+booster[246]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.00751635665
+	2:leaf=0.0134694017
+booster[247]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0188600719
+	2:leaf=-0.0122563774
+booster[248]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:leaf=-0.00734986365
+	2:leaf=0.0133577837
+booster[249]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.00671832589
+	2:leaf=-0.0152957849
+booster[250]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:[volume<4452.56348] yes=3,no=4,missing=4
+		3:leaf=0.00522846077
+		4:leaf=-0.0173479207
+	2:leaf=0.0120302998
+booster[251]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0135992263
+	2:leaf=-0.0102107907
+booster[252]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0266088024
+	2:leaf=0.00697323726
+booster[253]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0189821888
+	2:leaf=-0.0222894512
+booster[254]:
+0:[close<127.594772] yes=1,no=2,missing=2
+	1:leaf=-0.00818507094
+	2:leaf=0.020402167
+booster[255]:
+0:[close<227.08223] yes=1,no=2,missing=2
+	1:leaf=-0.0132562397
+	2:leaf=0.0162915029
+booster[256]:
+0:[volume_sma<4686.67822] yes=1,no=2,missing=2
+	1:leaf=-0.013288293
+	2:leaf=0.012783247
+booster[257]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.0130417524
+	2:leaf=0.00774349412
+booster[258]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0250244141
+	2:leaf=0.0193451606
+booster[259]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=0.00407889765
+		4:leaf=-0.0195229091
+	2:leaf=0.0104461014
+booster[260]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0213574264
+	2:leaf=-0.0147936428
+booster[261]:
+0:[volume_sma<4725.33203] yes=1,no=2,missing=2
+	1:leaf=0.0239431802
+	2:leaf=-0.00995605718
+booster[262]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.013757579
+	2:leaf=-0.0102658495
+booster[263]:
+0:[volume_threshold<5684.4292] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=0.00214561168
+		4:leaf=-0.0163930561
+	2:leaf=0.013140046
+booster[264]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0170136336
+	2:leaf=-0.00574086374
+booster[265]:
+0:[volume_threshold<5684.4292] yes=1,no=2,missing=2
+	1:[volume<4420.03223] yes=3,no=4,missing=4
+		3:leaf=0.00198048935
+		4:leaf=-0.0156042492
+	2:leaf=0.0109250331
+booster[266]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0149071533
+	2:leaf=0.0180783849
+booster[267]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0126367081
+	2:leaf=-0.0199932717
+booster[268]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.0241485443
+	2:leaf=0.00632567797
+booster[269]:
+0:[close<127.594772] yes=1,no=2,missing=2
+	1:leaf=-0.0147526786
+	2:leaf=0.0107210549
+booster[270]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0192556847
+	2:leaf=0.0202364102
+booster[271]:
+0:[volume_threshold<5636.35693] yes=1,no=2,missing=2
+	1:leaf=-0.0211641137
+	2:leaf=0.0204515215
+booster[272]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:[rsi<56.2974014] yes=3,no=4,missing=4
+		3:leaf=-0.000162761266
+		4:leaf=-0.0128357084
+	2:leaf=0.0121797835
+booster[273]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.00824903324
+	2:leaf=0.0227348227
+booster[274]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00973051507
+	2:leaf=-0.0143855223
+booster[275]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.0104870563
+	2:leaf=-0.00990211125
+booster[276]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.020719206
+	2:leaf=0.0212469175
+booster[277]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:[atr_percent<0.710500002] yes=3,no=4,missing=4
+		3:leaf=-0.0146730719
+		4:leaf=0.000958173827
+	2:leaf=0.0117445942
+booster[278]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:leaf=-0.0158754028
+	2:leaf=0.0106252059
+booster[279]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.0212448966
+	2:leaf=-0.0131406793
+booster[280]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00751268677
+	2:leaf=0.0229501072
+booster[281]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.0213276949
+	2:leaf=0.00477015413
+booster[282]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0357975625
+	2:leaf=0.00393338595
+booster[283]:
+0:[volume_threshold<5684.4292] yes=1,no=2,missing=2
+	1:[atr_percent<0.7148] yes=3,no=4,missing=4
+		3:leaf=-0.00928649493
+		4:leaf=0.00177538942
+	2:leaf=0.0117319422
+booster[284]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:leaf=-0.0117203696
+	2:leaf=0.0128764259
+booster[285]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.0180906095
+	2:leaf=0.0104300361
+booster[286]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.0239126328
+	2:leaf=-0.00633168081
+booster[287]:
+0:[close<175.883453] yes=1,no=2,missing=2
+	1:leaf=0.000916239514
+	2:leaf=-0.02621351
+booster[288]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.0125160497
+	2:leaf=0.0172532313
+booster[289]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0166660063
+	2:leaf=0.0169110149
+booster[290]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0201711264
+	2:leaf=-0.00814055
+booster[291]:
+0:[close<232.433685] yes=1,no=2,missing=2
+	1:leaf=-0.0125814853
+	2:leaf=0.0132328887
+booster[292]:
+0:[volume_threshold<5660.53955] yes=1,no=2,missing=2
+	1:leaf=-0.017595429
+	2:leaf=0.0240546912
+booster[293]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:leaf=-0.0247502029
+	2:leaf=0.010827546
+booster[294]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:leaf=-0.00834678207
+	2:leaf=0.0127131809
+booster[295]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.00703698443
+	2:leaf=-0.0163538195
+booster[296]:
+0:[ema_fast<127.642029] yes=1,no=2,missing=2
+	1:leaf=-0.00971675012
+	2:leaf=0.012875014
+booster[297]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.0190760158
+	2:leaf=-0.00728889694
+booster[298]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.00743870251
+	2:leaf=-0.0279820636
+booster[299]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0113340756
+	2:leaf=-0.0126624247
+booster[300]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0136907734
+	2:leaf=0.00883186609
+booster[301]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0230517667
+	2:leaf=-0.00458897976
+booster[302]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.0115204277
+	2:leaf=-0.0152428849
+booster[303]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:leaf=-0.0111540975
+	2:leaf=0.012406609
+booster[304]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0159672685
+	2:leaf=-0.0126137622
+booster[305]:
+0:[volume<4243.61963] yes=1,no=2,missing=2
+	1:leaf=-0.0100916624
+	2:leaf=0.00701970607
+booster[306]:
+0:[volume_threshold<5684.4292] yes=1,no=2,missing=2
+	1:leaf=-0.0121408105
+	2:leaf=0.010434025
+booster[307]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0177059378
+	2:leaf=0.00989374239
+booster[308]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.0115306713
+	2:leaf=-0.0143809812
+booster[309]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0147935767
+	2:leaf=-0.00677228067
+booster[310]:
+0:[volume<4243.61963] yes=1,no=2,missing=2
+	1:leaf=-0.00984949898
+	2:[atr<1.23529994] yes=3,no=4,missing=4
+		3:leaf=-0.00421309238
+		4:leaf=0.018668212
+booster[311]:
+0:[trend_slow_mtf<224.345306] yes=1,no=2,missing=2
+	1:leaf=-0.0127178403
+	2:leaf=0.0109747844
+booster[312]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.018430274
+	2:leaf=-0.00706626987
+booster[313]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.0157558788
+	2:leaf=0.0154248131
+booster[314]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00649074558
+	2:leaf=0.0187815316
+booster[315]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0266164802
+	2:leaf=0.0029489242
+booster[316]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.00771200424
+	2:leaf=0.0244524162
+booster[317]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.011496448
+	2:leaf=-0.00842322316
+booster[318]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0129388571
+	2:leaf=-0.00633495254
+booster[319]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.0127425278
+	2:leaf=-0.0083153341
+booster[320]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0103692049
+	2:leaf=-0.0162882935
+booster[321]:
+0:[close<175.883453] yes=1,no=2,missing=2
+	1:leaf=0.0125181507
+	2:leaf=-0.0240625907
+booster[322]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0135601349
+	2:leaf=-0.0122617278
+booster[323]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0082329521
+	2:leaf=0.0104322815
+booster[324]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0151931653
+	2:leaf=-0.0158050116
+booster[325]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00853386708
+	2:leaf=-0.0179061517
+booster[326]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0145576047
+	2:leaf=-0.00428182818
+booster[327]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0173507761
+	2:leaf=-0.0116198976
+booster[328]:
+0:[volume_sma<4714.90771] yes=1,no=2,missing=2
+	1:leaf=-0.0192448534
+	2:leaf=0.0102886707
+booster[329]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.00832470972
+	2:leaf=-0.0137464246
+booster[330]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.00665456569
+	2:leaf=0.024192933
+booster[331]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00642807269
+	2:leaf=0.0160555504
+booster[332]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.00426680036
+	2:leaf=0.0247544218
+booster[333]:
+0:[ema_fast<127.642029] yes=1,no=2,missing=2
+	1:leaf=-0.000479718554
+	2:leaf=0.0214153472
+booster[334]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0104600312
+	2:leaf=0.0160676055
+booster[335]:
+0:[trend_slow_mtf<223.310593] yes=1,no=2,missing=2
+	1:leaf=-0.0171696898
+	2:leaf=0.00529034436
+booster[336]:
+0:[volume<4609.08301] yes=1,no=2,missing=2
+	1:leaf=0.0183350574
+	2:leaf=-0.00221926067
+booster[337]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0193336159
+	2:leaf=-0.00659514172
+booster[338]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0108111817
+	2:leaf=0.0113570048
+booster[339]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.0263698325
+	2:leaf=0.01344248
+booster[340]:
+0:[volume_sma<4737.02441] yes=1,no=2,missing=2
+	1:leaf=-0.00947650522
+	2:leaf=0.00765370531
+booster[341]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00491947541
+	2:leaf=-0.0163424909
+booster[342]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0067983889
+	2:leaf=-0.022107359
+booster[343]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.00914341398
+	2:leaf=0.012118808
+booster[344]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.00842687115
+	2:leaf=-0.00795293227
+booster[345]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.0053994339
+	2:leaf=0.0250267554
+booster[346]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.00471818633
+	2:leaf=-0.024437869
+booster[347]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0147984559
+	2:leaf=-0.0144372843
+booster[348]:
+0:[ema_fast<127.626511] yes=1,no=2,missing=2
+	1:leaf=-0.00953630265
+	2:leaf=0.0062073092
+booster[349]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0176971257
+	2:leaf=-0.00552855898
+booster[350]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0072444682
+	2:leaf=-0.0238322578
+booster[351]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0151585126
+	2:leaf=-0.0264963098
+booster[352]:
+0:[volume_threshold<5636.35693] yes=1,no=2,missing=2
+	1:leaf=-0.00975423213
+	2:leaf=0.00798452925
+booster[353]:
+0:[volume_sma<4686.67822] yes=1,no=2,missing=2
+	1:leaf=-0.00910969637
+	2:leaf=0.00778917735
+booster[354]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.0127790375
+	2:leaf=-0.0058242986
+booster[355]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0139892483
+	2:leaf=-0.00616991008
+booster[356]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00758013362
+	2:leaf=0.0196200013
+booster[357]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0101108002
+	2:leaf=0.00758625707
+booster[358]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0223017465
+	2:leaf=0.00671456195
+booster[359]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.0173187833
+	2:leaf=-0.00700109545
+booster[360]:
+0:[volume_sma<4686.67822] yes=1,no=2,missing=2
+	1:leaf=-0.00808464177
+	2:leaf=0.0197852273
+booster[361]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0053134053
+	2:leaf=-0.0171580538
+booster[362]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.00979792699
+	2:leaf=0.0191012062
+booster[363]:
+0:[ema_fast<127.642029] yes=1,no=2,missing=2
+	1:leaf=-0.0116873728
+	2:leaf=0.00917282142
+booster[364]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.0211482123
+	2:leaf=-0.0032797819
+booster[365]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.0179207735
+	2:leaf=0.00429851329
+booster[366]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.00522450451
+	2:leaf=-0.0114673115
+booster[367]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0123883821
+	2:leaf=-0.0110327583
+booster[368]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.0154433567
+	2:leaf=-0.0113276206
+booster[369]:
+0:[atr<1.23529994] yes=1,no=2,missing=2
+	1:leaf=0.00210495596
+	2:leaf=0.0233205203
+booster[370]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.00363306515
+	2:leaf=-0.0171576068
+booster[371]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0134900892
+	2:leaf=0.0210514404
+booster[372]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.00627369201
+	2:leaf=-0.0121915611
+booster[373]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.0135760559
+	2:leaf=-0.0159798302
+booster[374]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.00879277103
+	2:leaf=-0.0194819272
+booster[375]:
+0:[close<127.594772] yes=1,no=2,missing=2
+	1:leaf=-0.00927750487
+	2:leaf=0.0261604469
+booster[376]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0181504991
+	2:leaf=-0.00123528705
+booster[377]:
+0:[close<127.594772] yes=1,no=2,missing=2
+	1:leaf=-0.0087725874
+	2:leaf=0.0227526389
+booster[378]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.0115987919
+	2:leaf=0.0085652722
+booster[379]:
+0:[close<130.662048] yes=1,no=2,missing=2
+	1:leaf=0.00932485797
+	2:leaf=-0.0173794497
+booster[380]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0192939304
+	2:leaf=0.0082464125
+booster[381]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0065425178
+	2:leaf=-0.0124782203
+booster[382]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.00497714011
+	2:leaf=0.0103512313
+booster[383]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=0.00346761942
+	2:leaf=0.0200360678
+booster[384]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.00967447925
+	2:leaf=-0.00875048712
+booster[385]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0237693116
+	2:leaf=0.00374125014
+booster[386]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.00583278155
+	2:leaf=-0.0111457212
+booster[387]:
+0:[close<127.594772] yes=1,no=2,missing=2
+	1:leaf=-0.0105987964
+	2:leaf=0.00424854318
+booster[388]:
+0:[atr_percent<0.710500002] yes=1,no=2,missing=2
+	1:leaf=-0.0164196473
+	2:leaf=0.0129717169
+booster[389]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.00875681732
+	2:leaf=0.0153949484
+booster[390]:
+0:[atr_percent<0.716799974] yes=1,no=2,missing=2
+	1:leaf=-0.0143502913
+	2:leaf=0.00580110727
+booster[391]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.00962640811
+	2:leaf=-0.0065914467
+booster[392]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00757048186
+	2:leaf=0.0118059153
+booster[393]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=-0.00140581653
+	2:leaf=-0.0259166565
+booster[394]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0205990877
+	2:leaf=-0.0111058094
+booster[395]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00491198199
+	2:leaf=0.017998537
+booster[396]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0201408342
+	2:leaf=0.0126201557
+booster[397]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0140884351
+	2:leaf=-0.00925958995
+booster[398]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.010498073
+	2:leaf=-0.0133652734
+booster[399]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0127087105
+	2:leaf=0.0160593167
+booster[400]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.0290679354
+	2:leaf=-0.000718824682
+booster[401]:
+0:[volume<4452.56348] yes=1,no=2,missing=2
+	1:leaf=0.014411794
+	2:leaf=-0.0219492707
+booster[402]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0113417907
+	2:leaf=0.00773080951
+booster[403]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0094627738
+	2:leaf=-0.00985301845
+booster[404]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.00596353598
+	2:leaf=-0.026840955
+booster[405]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0107729714
+	2:leaf=0.0295889731
+booster[406]:
+0:[volume_sma<4700.05322] yes=1,no=2,missing=2
+	1:leaf=-0.00664973957
+	2:leaf=0.0100933453
+booster[407]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0139597524
+	2:leaf=-0.00705501949
+booster[408]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0068592052
+	2:leaf=-0.0136735477
+booster[409]:
+0:[volume<4609.08301] yes=1,no=2,missing=2
+	1:leaf=0.0159267094
+	2:leaf=-0.0058041797
+booster[410]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0192256309
+	2:leaf=0.025806915
+booster[411]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.00935641862
+	2:leaf=0.00537210237
+booster[412]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0138917742
+	2:leaf=-0.00990654528
+booster[413]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00327781704
+	2:leaf=0.0172354989
+booster[414]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.00556826778
+	2:leaf=-0.0105674062
+booster[415]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.0113711739
+	2:leaf=0.00549495872
+booster[416]:
+0:[trend_slow_mtf<223.310593] yes=1,no=2,missing=2
+	1:leaf=-0.022322068
+	2:leaf=0.00448819809
+booster[417]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.00620003883
+	2:leaf=0.0162145719
+booster[418]:
+0:[close<175.883453] yes=1,no=2,missing=2
+	1:leaf=0.0109402686
+	2:leaf=-0.0233590733
+booster[419]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.0124697369
+	2:leaf=-0.00864309538
+booster[420]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0111106904
+	2:leaf=-0.0144652398
+booster[421]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.00683464808
+	2:leaf=0.00593979051
+booster[422]:
+0:[ema_fast<127.642029] yes=1,no=2,missing=2
+	1:leaf=-0.00585958175
+	2:leaf=0.0184935778
+booster[423]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.0224913042
+	2:leaf=0.00312699401
+booster[424]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.0148928389
+	2:leaf=-0.00553193316
+booster[425]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00675509451
+	2:leaf=-0.0182044543
+booster[426]:
+0:[close<175.883453] yes=1,no=2,missing=2
+	1:leaf=0.00915085152
+	2:leaf=-0.0160881951
+booster[427]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.00616903463
+	2:leaf=-0.0203286242
+booster[428]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00530232349
+	2:leaf=0.0185219347
+booster[429]:
+0:[volume<4606.63672] yes=1,no=2,missing=2
+	1:leaf=0.0161769018
+	2:leaf=-0.0111674331
+booster[430]:
+0:leaf=-0.0131849218
+booster[431]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00776370009
+	2:leaf=-0.00911810156
+booster[432]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.00560395187
+	2:leaf=-0.0211304426
+booster[433]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00805562828
+	2:leaf=-0.0131013393
+booster[434]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.010439232
+	2:leaf=0.00676105265
+booster[435]:
+0:[atr_percent<0.749300003] yes=1,no=2,missing=2
+	1:leaf=0.0215655845
+	2:leaf=0.00353613077
+booster[436]:
+0:[atr<1.54320002] yes=1,no=2,missing=2
+	1:leaf=-0.00742117688
+	2:leaf=0.0057393224
+booster[437]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.00873983279
+	2:leaf=-0.00818360504
+booster[438]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00693926867
+	2:leaf=-0.014947976
+booster[439]:
+0:[close<128.375168] yes=1,no=2,missing=2
+	1:leaf=-0.00525075383
+	2:leaf=-0.0283707995
+booster[440]:
+0:[volume_threshold<5640.06396] yes=1,no=2,missing=2
+	1:leaf=-0.00816060044
+	2:leaf=0.00922188442
+booster[441]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.0163748972
+	2:leaf=0.0119734509
+booster[442]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.0177628268
+	2:leaf=0.0130325602
+booster[443]:
+0:[volume_sma<4696.96436] yes=1,no=2,missing=2
+	1:leaf=-0.00781833287
+	2:leaf=0.0116731692
+booster[444]:
+0:[volume<4609.08301] yes=1,no=2,missing=2
+	1:leaf=0.0124173732
+	2:leaf=-0.00819864031
+booster[445]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0136537356
+	2:leaf=-0.0125958798
+booster[446]:
+0:[volume_threshold<5644.05127] yes=1,no=2,missing=2
+	1:leaf=0.00913657248
+	2:leaf=-0.014250936
+booster[447]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0106194625
+	2:leaf=-0.0142785776
+booster[448]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.0163873564
+	2:leaf=0.0225046556
+booster[449]:
+0:[atr<1.48689997] yes=1,no=2,missing=2
+	1:leaf=-0.010674797
+	2:leaf=0.00675691944
+booster[450]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.0105919894
+	2:leaf=-0.00791307446
+booster[451]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.00858433917
+	2:leaf=0.0100574642
+booster[452]:
+0:[volume<4609.08301] yes=1,no=2,missing=2
+	1:leaf=0.0279560108
+	2:leaf=-0.00364327896
+booster[453]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.0199217759
+	2:leaf=0.0125960475
+booster[454]:
+0:leaf=-0.0088711353
+booster[455]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.0166054703
+	2:leaf=0.00928616151
+booster[456]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0139468154
+	2:leaf=-0.0043575177
+booster[457]:
+0:[volume_threshold<5657.88916] yes=1,no=2,missing=2
+	1:leaf=-0.0231027976
+	2:leaf=0.00614102418
+booster[458]:
+0:[volume_sma<4700.05322] yes=1,no=2,missing=2
+	1:leaf=-0.00579585182
+	2:leaf=0.00771983387
+booster[459]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.00379756163
+	2:leaf=0.010629775
+booster[460]:
+0:[close<175.883453] yes=1,no=2,missing=2
+	1:leaf=0.0141114332
+	2:leaf=-0.0122503238
+booster[461]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0108774574
+	2:leaf=-0.00595810171
+booster[462]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.0101890778
+	2:leaf=-0.0111032641
+booster[463]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0142816361
+	2:leaf=0.012314193
+booster[464]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0138581833
+	2:leaf=-0.00670307316
+booster[465]:
+0:[atr<1.48689997] yes=1,no=2,missing=2
+	1:leaf=-0.0134511217
+	2:leaf=0.0106073841
+booster[466]:
+0:[volume_sma<4700.05322] yes=1,no=2,missing=2
+	1:leaf=-0.00645585684
+	2:leaf=0.0118762022
+booster[467]:
+0:[volume_sma<4725.33203] yes=1,no=2,missing=2
+	1:leaf=0.0146970619
+	2:leaf=-0.00259672804
+booster[468]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.00968162715
+	2:leaf=0.0148079572
+booster[469]:
+0:[atr_percent<0.720099986] yes=1,no=2,missing=2
+	1:leaf=-0.0268044174
+	2:leaf=0.00665830076
+booster[470]:
+0:[volume_sma<4700.05322] yes=1,no=2,missing=2
+	1:leaf=-0.00710681826
+	2:leaf=0.00903295353
+booster[471]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00873945374
+	2:leaf=-0.0122996373
+booster[472]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0133969318
+	2:leaf=0.00660324376
+booster[473]:
+0:[volume_sma<4700.05322] yes=1,no=2,missing=2
+	1:leaf=-0.00610496709
+	2:leaf=0.00667076278
+booster[474]:
+0:[trend_slow_mtf<220.753494] yes=1,no=2,missing=2
+	1:leaf=-0.00925945211
+	2:leaf=0.00771224825
+booster[475]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0102266381
+	2:leaf=-0.007565076
+booster[476]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0175728761
+	2:leaf=0.0159607511
+booster[477]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.0190453772
+	2:leaf=0.00545739802
+booster[478]:
+0:[volume_threshold<5670.39844] yes=1,no=2,missing=2
+	1:leaf=-0.0180550348
+	2:leaf=0.00238604564
+booster[479]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0110337399
+	2:leaf=-0.00851848349
+booster[480]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.00835732836
+	2:leaf=-0.0167351775
+booster[481]:
+0:[rsi<56.3768997] yes=1,no=2,missing=2
+	1:leaf=-0.00479563093
+	2:leaf=0.0156439189
+booster[482]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0171481278
+	2:leaf=-0.00887185335
+booster[483]:
+0:[ema_fast<127.642029] yes=1,no=2,missing=2
+	1:leaf=-0.00363049586
+	2:leaf=0.0159368105
+booster[484]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00836305227
+	2:leaf=-0.0161460079
+booster[485]:
+0:[ema_fast<216.107666] yes=1,no=2,missing=2
+	1:leaf=0.0175887626
+	2:leaf=-0.0029210432
+booster[486]:
+0:[volume_threshold<5644.05127] yes=1,no=2,missing=2
+	1:leaf=0.0156716444
+	2:leaf=-0.0183546413
+booster[487]:
+0:[atr_percent<0.680499971] yes=1,no=2,missing=2
+	1:leaf=-0.00516964588
+	2:leaf=0.0205790699
+booster[488]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.0075088148
+	2:leaf=-0.0225830078
+booster[489]:
+0:[ema_fast<127.642029] yes=1,no=2,missing=2
+	1:leaf=-0.00410786783
+	2:leaf=0.00706143724
+booster[490]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0126075642
+	2:leaf=-0.0126894806
+booster[491]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.00964567438
+	2:leaf=0.0221616272
+booster[492]:
+0:[ema_fast<127.642029] yes=1,no=2,missing=2
+	1:leaf=-0.00398261799
+	2:leaf=0.0107072908
+booster[493]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.013874229
+	2:leaf=-0.00558588374
+booster[494]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.0110746166
+	2:leaf=-0.00412850175
+booster[495]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.00706543261
+	2:leaf=-0.00508598657
+booster[496]:
+0:[volume_sma<4725.33203] yes=1,no=2,missing=2
+	1:leaf=0.021472808
+	2:leaf=0.000435781199
+booster[497]:
+0:[ema_fast<127.642029] yes=1,no=2,missing=2
+	1:leaf=-0.00496684574
+	2:leaf=0.0122532267
+booster[498]:
+0:leaf=-0.000393404218
+booster[499]:
+0:[close<175.883453] yes=1,no=2,missing=2
+	1:leaf=0.00419286964
+	2:leaf=-0.0128174564
+booster[500]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.00541442446
+	2:leaf=0.0103276176
+booster[501]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00654926989
+	2:leaf=-0.00503997412
+booster[502]:
+0:[trend_slow_mtf<223.310593] yes=1,no=2,missing=2
+	1:leaf=-0.00852279738
+	2:leaf=0.00656500878
+booster[503]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0135769118
+	2:leaf=-0.00362455868
+booster[504]:
+0:[atr<1.48689997] yes=1,no=2,missing=2
+	1:leaf=-0.0119969472
+	2:leaf=0.0133707775
+booster[505]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00799123663
+	2:leaf=-0.0129865669
+booster[506]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.0105834622
+	2:leaf=0.0159377232
+booster[507]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0141246123
+	2:leaf=0.0087203458
+booster[508]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.0047968966
+	2:leaf=0.0153931705
+booster[509]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0132725155
+	2:leaf=0.013805816
+booster[510]:
+0:[atr_percent<0.7148] yes=1,no=2,missing=2
+	1:leaf=-0.0032083313
+	2:leaf=0.00247740466
+booster[511]:
+0:[trend_slow_mtf<116.082397] yes=1,no=2,missing=2
+	1:leaf=0.00693000481
+	2:leaf=-0.0152284121
+booster[512]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.00780501729
+	2:leaf=-0.0101646008
+booster[513]:
+0:[close<175.883453] yes=1,no=2,missing=2
+	1:leaf=0.0154987043
+	2:leaf=-0.00637857802
+booster[514]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0132185481
+	2:leaf=0.00861442741
+booster[515]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0107021639
+	2:leaf=-0.0101918615
+booster[516]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.00517649716
+	2:leaf=-0.0145958615
+booster[517]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0111056026
+	2:leaf=-0.00392488064
+booster[518]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00595662696
+	2:leaf=-0.0082195038
+booster[519]:
+0:[atr<1.23529994] yes=1,no=2,missing=2
+	1:leaf=-0.0128541077
+	2:leaf=0.00767385447
+booster[520]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.0052255867
+	2:leaf=0.00566429645
+booster[521]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.00850780588
+	2:leaf=-0.00875795912
+booster[522]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.00621033227
+	2:leaf=-0.010670187
+booster[523]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00739030959
+	2:leaf=-0.00583214173
+booster[524]:
+0:[close<175.883453] yes=1,no=2,missing=2
+	1:leaf=0.00519477576
+	2:leaf=-0.0220642444
+booster[525]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00436765002
+	2:leaf=0.00829779077
+booster[526]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.0108359214
+	2:leaf=-0.00376473297
+booster[527]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.010401641
+	2:leaf=-0.00617758743
+booster[528]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.0199004225
+	2:leaf=0.00470164511
+booster[529]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.003823851
+	2:leaf=0.0103477156
+booster[530]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.00420443155
+	2:leaf=0.0110329287
+booster[531]:
+0:[volume_threshold<5644.05127] yes=1,no=2,missing=2
+	1:leaf=0.00636564894
+	2:leaf=-0.00979629997
+booster[532]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.00617830362
+	2:leaf=0.00444266014
+booster[533]:
+0:[volume<4452.56348] yes=1,no=2,missing=2
+	1:leaf=0.0110967224
+	2:leaf=-0.00270422571
+booster[534]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.0154538779
+	2:leaf=-0.0087268874
+booster[535]:
+0:[ema_fast<196.789688] yes=1,no=2,missing=2
+	1:leaf=0.0157739967
+	2:leaf=-0.00114188541
+booster[536]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.00498594111
+	2:leaf=-0.0201651063
+booster[537]:
+0:[atr<1.48689997] yes=1,no=2,missing=2
+	1:leaf=-0.0135102971
+	2:leaf=0.00802394468
+booster[538]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.00377528532
+	2:leaf=0.0105109615
+booster[539]:
+0:leaf=-0.00866647437
+booster[540]:
+0:leaf=0.010374099
+booster[541]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.00509660132
+	2:leaf=0.011922298
+booster[542]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.0144070908
+	2:leaf=-0.006365065
+booster[543]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00695007015
+	2:leaf=-0.00381500204
+booster[544]:
+0:[atr<1.48689997] yes=1,no=2,missing=2
+	1:leaf=-0.0112622743
+	2:leaf=0.0065133688
+booster[545]:
+0:leaf=-0.0103426129
+booster[546]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.00574514689
+	2:leaf=0.0135703618
+booster[547]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.00601838017
+	2:leaf=0.014630843
+booster[548]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.00628648885
+	2:leaf=0.0116766347
+booster[549]:
+0:[close<216.471756] yes=1,no=2,missing=2
+	1:leaf=0.0123803671
+	2:leaf=0.00129186548
+booster[550]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0101322001
+	2:leaf=-0.00398925692
+booster[551]:
+0:[volume_threshold<5657.88916] yes=1,no=2,missing=2
+	1:leaf=-0.00949828699
+	2:leaf=0.0157632641
+booster[552]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00522510521
+	2:leaf=-0.011096403
+booster[553]:
+0:[volume_sma<4725.33203] yes=1,no=2,missing=2
+	1:leaf=0.0115759987
+	2:leaf=-0.00171298871
+booster[554]:
+0:[volume<4606.63672] yes=1,no=2,missing=2
+	1:leaf=-0.00931727048
+	2:leaf=0.00456763385
+booster[555]:
+0:[volume_sma<4714.90771] yes=1,no=2,missing=2
+	1:leaf=-0.00628146389
+	2:leaf=0.0131003577
+booster[556]:
+0:[atr_percent<0.716799974] yes=1,no=2,missing=2
+	1:leaf=-0.0161675122
+	2:leaf=0.00689421454
+booster[557]:
+0:[atr_percent<0.727800012] yes=1,no=2,missing=2
+	1:leaf=0.0194220711
+	2:leaf=0.00391030591
+booster[558]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.00428309711
+	2:leaf=0.0100247022
+booster[559]:
+0:[atr<1.54900002] yes=1,no=2,missing=2
+	1:leaf=0.00336461351
+	2:leaf=-0.000549947785
+booster[560]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.0118790707
+	2:leaf=-0.00527150603
+booster[561]:
+0:[atr<1.48689997] yes=1,no=2,missing=2
+	1:leaf=-0.0137315029
+	2:leaf=0.00660692016
+booster[562]:
+0:[volume_sma<4703.37598] yes=1,no=2,missing=2
+	1:leaf=0.00489534438
+	2:leaf=-0.0235632658
+booster[563]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00643002568
+	2:leaf=-0.00983372703
+booster[564]:
+0:[atr_percent<0.719500005] yes=1,no=2,missing=2
+	1:leaf=0.00307448581
+	2:leaf=-0.00218917639
+booster[565]:
+0:[close<175.883453] yes=1,no=2,missing=2
+	1:leaf=0.00632847892
+	2:leaf=-0.0070963297
+booster[566]:
+0:[atr<1.48689997] yes=1,no=2,missing=2
+	1:leaf=-0.0157975294
+	2:leaf=0.00809720531
+booster[567]:
+0:[rsi<54.3927994] yes=1,no=2,missing=2
+	1:leaf=-0.00571859861
+	2:leaf=0.00284975488
+booster[568]:
+0:leaf=0.0138723366
+booster[569]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00133962533
+	2:leaf=0.0155523773
+booster[570]:
+0:[atr<0.933899999] yes=1,no=2,missing=2
+	1:leaf=-0.00656449236
+	2:leaf=0.000901362277
+booster[571]:
+0:[rsi<55.0012016] yes=1,no=2,missing=2
+	1:leaf=-0.00474885432
+	2:leaf=0.0206003655
+booster[572]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.00703867851
+	2:leaf=-0.00692443457
+booster[573]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.00762060331
+	2:leaf=0.00497733662
+booster[574]:
+0:[close<130.662048] yes=1,no=2,missing=2
+	1:leaf=0.00533008436
+	2:leaf=-0.00764665985
+booster[575]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.0154326512
+	2:leaf=-0.00951781496
+booster[576]:
+0:[volume<4532.84277] yes=1,no=2,missing=2
+	1:leaf=-0.00635105651
+	2:leaf=0.0125158774
+booster[577]:
+0:[atr<1.48689997] yes=1,no=2,missing=2
+	1:leaf=-0.00688800449
+	2:leaf=0.00424453942
+booster[578]:
+0:[volume_threshold<5646.28125] yes=1,no=2,missing=2
+	1:leaf=0.0126119349
+	2:leaf=-0.00939937681
+booster[579]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.00258917059
+	2:leaf=-0.00949729607
+booster[580]:
+0:[volume_threshold<5644.05127] yes=1,no=2,missing=2
+	1:leaf=0.00898484141
+	2:leaf=-0.00842217449
+booster[581]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.014684434
+	2:leaf=0.00252354378
+booster[582]:
+0:[volume<4420.03223] yes=1,no=2,missing=2
+	1:leaf=0.00480480446
+	2:leaf=-0.0157677121
+booster[583]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.010977447
+	2:leaf=-0.00437003234
+booster[584]:
+0:leaf=0.00183993916
+booster[585]:
+0:[atr<1.48689997] yes=1,no=2,missing=2
+	1:leaf=-0.0159115698
+	2:leaf=0.00455860561
+booster[586]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.00856383331
+	2:leaf=0.00544490619
+booster[587]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.00565618742
+	2:leaf=0.0139699765
+booster[588]:
+0:leaf=-0.0122020971
+booster[589]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.00485953875
+	2:leaf=-0.00764004886
+booster[590]:
+0:leaf=0.000928450085
+booster[591]:
+0:[atr<1.48689997] yes=1,no=2,missing=2
+	1:leaf=-0.00419109128
+	2:leaf=0.00578397745
+booster[592]:
+0:leaf=-0.00126755564
+booster[593]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.0204603206
+	2:leaf=0.00488196965
+booster[594]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.00973409135
+	2:leaf=0.0143488701
+booster[595]:
+0:[atr_percent<0.662999988] yes=1,no=2,missing=2
+	1:leaf=0.0113023836
+	2:leaf=-0.00704600802
+booster[596]:
+0:[volume_sma<4717.11621] yes=1,no=2,missing=2
+	1:leaf=-0.0177479461
+	2:leaf=0.00946746487
+booster[597]:
+0:[atr_percent<0.714600027] yes=1,no=2,missing=2
+	1:leaf=-0.00777702965
+	2:leaf=0.0165851358
+booster[598]:
+0:[rsi<56.7274017] yes=1,no=2,missing=2
+	1:leaf=0.0143553382
+	2:leaf=-0.00593441073
+booster[599]:
+0:[rsi<56.0946999] yes=1,no=2,missing=2
+	1:leaf=-0.0134245558
+	2:leaf=0.00698206713

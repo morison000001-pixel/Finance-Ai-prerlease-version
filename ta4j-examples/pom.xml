@@ -52,6 +52,21 @@
             <artifactId>gson</artifactId>
             <version>2.10.1</version>
         </dependency>
+
     </dependencies>
+
+        <build>
+            <plugins>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>exec-maven-plugin</artifactId>
+                    <version>3.3.0</version>
+                    <configuration>
+                        <mainClass>ta4jexamples.solana.SolanaScalperBacktest</mainClass>
+                        <commandlineArgs>${exec.args}</commandlineArgs>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </build>
 
 </project>
