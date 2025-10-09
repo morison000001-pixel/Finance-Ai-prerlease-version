@@ -1,85 +1,196 @@
-# ta4j  [![Build and Test](https://github.com/ta4j/ta4j/actions/workflows/test.yml/badge.svg)](https://github.com/ta4j/ta4j/actions/workflows/test.yml) [![Discord](https://img.shields.io/discord/745552125769023488.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/HX9MbWZ) [![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen.svg)](https://opensource.org/licenses/MIT) ![Maven Central](https://img.shields.io/maven-central/v/org.ta4j/ta4j-parent?color=blue&label=Version) ![Sonatype Nexus (Snapshots)](https://img.shields.io/nexus/s/org.ta4j/ta4j-parent?label=Snapshot&server=https%3A%2F%2Foss.sonatype.org%2F)
+# Finance-AI Stack
 
+End-to-end research playground for **Persian + English trading copilots**. The project stitches together:
 
-***Technical Analysis For Java***
+- 🧠 *Prompt Orchestrator* — A Python bridge that parses natural language requests (for example، «با استراتژی RSI یه بک تست بگیر») and routes them to executable plans.
+- 📈 *TA4J Backtests* — A customized fork of the TA4J Java engine that emits rich trade logs, chart CSVs, and ML-friendly telemetry.
+- 🤖 *ML Filter Pipeline* — Python tooling to train and evaluate XGBoost classifiers that throttle trades before they hit the ledger.
+- 📦 *Artifact Exporters* — Market data caches, chart builders, and audit logs ready to plug into a UI or delivery workflow.
 
-![Ta4j main chart](https://raw.githubusercontent.com/ta4j/ta4j-wiki/master/img/ta4j_main_chart.png)
-
-Ta4j is an open source Java library for [technical analysis](http://en.wikipedia.org/wiki/Technical_analysis). It provides the basic components for creation, evaluation and execution of trading strategies.
+This README replaces the upstream TA4J documentation and focuses on the integrated, multi-language stack that lives in this repository.
 
 ---
 
-### Features
+## 📚 Table of contents
 
- * [x] 100% Pure Java - works on any Java Platform version 11 or later
- * [x] More than 130 technical indicators (Aroon, ATR, moving averages, parabolic SAR, RSI, etc.)
- * [x] A powerful engine for building custom trading strategies
- * [x] Utilities to run and compare strategies
- * [x] Minimal 3rd party dependencies
- * [x] Simple integration
- * [x] One more thing: it's MIT licensed
+1. [Architecture](#-architecture)
+2. [Prerequisites](#-prerequisites)
+3. [Quickstart](#-quickstart)
+4. [Backtesting with TA4J](#-backtesting-with-ta4j)
+5. [Prompt Orchestrator CLI](#-prompt-orchestrator-cli)
+6. [Machine-Learning Pipeline](#-machine-learning-pipeline)
+7. [Repository Map](#-repository-map)
+8. [Data & Artifact Hygiene](#-data--artifact-hygiene)
+9. [Development Tasks](#-development-tasks)
 
-### Maven configuration
+---
 
-Ta4j is available on [Maven Central](http://search.maven.org/#search). You just have to add the following dependency in your `pom.xml` file.
+## 🏗 Architecture
 
-```xml
-<dependency>
-  <groupId>org.ta4j</groupId>
-  <artifactId>ta4j-core</artifactId>
-  <version>0.18</version>
-</dependency>
+| Layer | Tech | Purpose |
+| --- | --- | --- |
+| Natural-language orchestration | Python 3.12 (rule-based core under `orchestrator/`) | Parses prompts, builds execution plans, and runs or simulates jobs. |
+| Backtesting engine | Java 21 + Maven (`ta4j-core`, `ta4j-examples`) | Strategy library extended with Solana & BTC scalper templates, ML hooks, richer exporters. |
+| ML trade filter | Python + XGBoost (`ml/`) | Trains gradient-boosted models on trade CSVs, exposes telemetry/visualization tooling. |
+| Data plumbing | Local caches (`market-data/`, `solana-datasets/`) | Binance klines, chart CSVs, backtest logs. Ignored by git to keep the repo lean. |
+| UI surface (WIP) | `ui/` | Placeholder for dashboards fed by orchestrator JSON envelopes. |
+
+Communication is file + CLI based today (JSON envelopes, CSV artifacts). An API surface can sit on top once the orchestrator graduates from prototype status.
+
+---
+
+## 🧰 Prerequisites
+
+- **Java 21** (Temurin, Oracle, or any OpenJDK 21 build). Install system-wide or unpack under `OpenJDK21/` (ignored by git).
+- **Maven 3.9+**. A cached distribution lives under `apache-maven-3.9.6/` for air-gapped setups—feel free to remove or replace.
+- **Python 3.12** with `pip`. A convenience venv (`gdrive_venv/`) already exists but you can create your own for reproducibility.
+- **Node 18+** *(optional)* if you plan to experiment with the `ui/` folder.
+- Git LFS is *not* required—the heavy binaries were stripped from history.
+
+---
+
+## 🚀 Quickstart
+
+```bash
+# 1. Clone or update your fork, then drop into the repo
+git clone https://github.com/morison000001-pixel/finance-AI-.git
+cd finance-AI-
+
+# 2. Create a fresh Python environment (optional but recommended)
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r orchestrator/requirements.txt -r ml/requirements.txt
+
+# 3. Verify the Java toolchain
+mvn -v
+
+# 4. Run a smoke-test backtest (synthetic data, no downloads)
+mvn -pl ta4j-examples exec:java -Dexec.args="--synthetic --range=3d"
+
+# 5. Ask the orchestrator to interpret a Persian prompt
+python -m orchestrator.cli "با استراتژی rsi برای من یک بک تست روی BTCUSDT در تایم فریم 1h و بازه 90d انجام بده" --pretty --dry-run
 ```
 
-For ***snapshots***, add the following repository to your `pom.xml` file.
-```xml
-<repository>
-    <id>sonatype snapshots</id>
-    <url>https://oss.sonatype.org/content/repositories/snapshots</url>
-</repository>
+All generated CSVs land in `solana-datasets/` and market data caches under `market-data/`. These directories are git-ignored so you can iterate without polluting history.
+
+---
+
+## 📊 Backtesting with TA4J
+
+The Java side stays close to upstream TA4J while adding:
+
+- Solana/BTC scalper templates that emit ML telemetry.
+- CSV & JSON exporters tuned for downstream visualizers.
+- CLI flags for ML gating (`--ml-model`, `--ml-threshold`).
+
+### Build & test
+
+```bash
+# Compile everything (Java 21 toolchain required)
+mvn clean install
+
+# Run only the example runner with synthetic data
+mvn -pl ta4j-examples exec:java \
+  -Dexec.args="--synthetic --range=3d --ml-threshold=0.6"
+
+# Inspect freshly generated datasets
+ls -1 solana-datasets/
 ```
-The current ***snapshot version*** is `0.19-SNAPSHOT` from the [develop](https://github.com/ta4j/ta4j/tree/develop) branch.
-```xml
-<dependency>
-  <groupId>org.ta4j</groupId>
-  <artifactId>ta4j-core</artifactId>
-  <version>0.19-SNAPSHOT</version>
-</dependency>
+
+Need real Binance klines? Drop `--synthetic` and the runner downloads data on demand, reusing files under `market-data/<SYMBOL>/<TIMEFRAME>/`.
+
+---
+
+## 🗣 Prompt Orchestrator CLI
+
+Located under `orchestrator/`, the CLI turns natural language into executable plans and optionally runs them immediately.
+
+Common workflows:
+
+```bash
+# Pretty-print the interpreted plan (no execution)
+python -m orchestrator.cli "BTCUSDT backtest با استراتژی macd" --pretty --dry-run
+
+# End-to-end execution with cached Binance klines
+python -m orchestrator.cli "بک تست 90 روزه سولانا روی تایم‌فریم 15m" --execute --pretty --save orchestrator/logs/sol_backtest.json
+
+# Force synthetic datasets for fast QA
+python -m orchestrator.cli "یک تست سریع برای rsi می‌خوام" --execute --synthetic
 ```
 
-You can also download ***example code*** from the maven central repository by adding the following dependency to your pom.xml:
-```xml
-<dependency>
-  <groupId>org.ta4j</groupId>
-  <artifactId>ta4j-examples</artifactId>
-  <version>0.18</version>
-</dependency>
+Artifacts:
+
+- JSON responses (stdout or `--save` path) match `orchestrator/response_schema.py`.
+- Audit logs append to `orchestrator/logs/audit.log.jsonl`.
+- Execution drops charts/trades in `solana-datasets/` via the Java runner.
+
+---
+
+## 🧠 Machine-Learning Pipeline
+
+The `ml/` folder trains and evaluates the XGBoost filter used by TA4J strategies.
+
+```bash
+# Train a booster on the latest backtest exports
+python ml/train_xgboost.py \
+  --input solana-datasets/solana_scalper_trades_*.csv \
+  --output-model ml/models/solana_scalper_xgb.json \
+  --output-report ml/models/solana_scalper_training_report.json
+
+# Review feature importance & metrics
+cat ml/models/solana_scalper_training_report.json | jq '.'
+
+# Build an interactive Plotly chart from CSV exports
+python ml/visualize_chart.py \
+  --chart-csv solana-datasets/solana_scalper_chart_*.csv \
+  --trades-csv solana-datasets/solana_scalper_trades_*.csv \
+  --limit 20000 > chart.html
 ```
-### Getting Help
-The [wiki](https://ta4j.github.io/ta4j-wiki/) is the best place to start learning about ta4j. For more detailed questions, please use the [issues tracker](https://github.com/ta4j/ta4j/issues).
 
-### Contributing to ta4j
+The Java runner understands the saved booster via `--ml-model=PATH` or defaults to the classpath resource if you copy it under `ta4j-examples/src/main/resources/models/`.
 
-Here are some ways for you to contribute to ta4j:
-  * Take a look at the [Roadmap items](https://ta4j.github.io/ta4j-wiki/Roadmap-and-Tasks.html)
-  * [Fork this repository](http://help.github.com/forking/) and submit pull requests.
-  * Take a look at [How to contribute](https://ta4j.github.io/ta4j-wiki/How-to-contribute)
+---
 
-See also: the [contribution policy](.github/CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md)
+## 🗂 Repository Map
 
-&nbsp;
-&nbsp;
+```
+.
+├── ta4j-core/                 # Core Java indicators & strategy engine (MIT)
+├── ta4j-examples/             # Example runners (Solana/BTC scalper, exporters)
+├── orchestrator/              # Prompt interpreter, planner, execution bridge
+├── ml/                        # XGBoost training scripts + visualization helpers
+├── market-data/               # Binance cache (gitignored)
+├── solana-datasets/           # Generated trade/chart CSVs (gitignored)
+├── ui/                        # Experimental dashboard shell
+├── OpenJDK21/, apache-maven/  # Optional local toolchains (gitignored)
+└── ROADMAP.md                 # High-level delivery milestones
+```
 
-### Powered by
+---
 
-[![JetBrains logo.](https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg)](https://jb.gg/OpenSource)
+## 🧼 Data & Artifact Hygiene
 
-&nbsp;
-&nbsp;
-&nbsp;
-&nbsp;
+To keep pushes painless, `.gitignore` already excludes heavy assets:
 
-<a href = https://github.com/ta4j/ta4j/graphs/contributors>
-  <img src = https://contrib.rocks/image?repo=ta4j/ta4j>
-</a>
+- `.venv/`, `gdrive_venv/` — Python environments
+- `market-data/`, `solana-datasets/`, `ta4j-examples/solana-datasets/` — download caches & outputs
+- `OpenJDK21*/`, `apache-maven*/` — optional local toolchains
+
+If you add new generators (for example custom indicators exporting CSV/HTML), update `.gitignore` accordingly and avoid committing multi-hundred-MB binaries.
+
+---
+
+## 🛠 Development Tasks
+
+- **Run Java tests:** `mvn -pl ta4j-core test`
+- **Format Python code:** `ruff check orchestrator ml` *(install Ruff locally)*
+- **Replay orchestrator audits:** `jq '.' orchestrator/logs/audit.log.jsonl`
+- **Document plan contracts:** keep a `docs/` entry in sync when you extend the envelope schema.
+
+Bug reports & feature requests live in the GitHub issue tracker. PRs are welcome—please include before/after artifacts (backtest CSVs, charts, JSON envelopes) when changing strategy logic so reviewers can verify signal quality.
+
+---
+
+Happy trading, and enjoy building bilingual research assistants! ⚡
 
