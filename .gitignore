@@ -13,8 +13,11 @@ bin/
 target/
 out/
 orchestrator/logs/
+# Virtual environments
+.venv/
 # Generated datasets & caches
 solana-datasets/
+ta4j-examples/solana-datasets/
 market-data/
 ml/models/tmp*.json
 __pycache__/
