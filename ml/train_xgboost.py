@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,7 +11,8 @@ from typing import Iterable, List, Sequence
 import numpy as np
 import pandas as pd
 from sklearn.metrics import (classification_report, confusion_matrix,
-                             precision_recall_curve, roc_auc_score)
+                             precision_recall_curve, roc_auc_score,
+                             average_precision_score)
 from sklearn.model_selection import train_test_split
 import xgboost as xgb
 @dataclass
@@ -319,12 +319,12 @@ def fit_model(bundle: DatasetBundle, args: argparse.Namespace) -> tuple[xgb.XGBC
 
 
 def average_precision(y_true: np.ndarray, y_score: np.ndarray) -> float:
-    precision, recall, _ = precision_recall_curve(y_true, y_score)
-    # Numerical integration over recall.
-    ap = np.trapezoid(precision, recall)
-    if math.isnan(ap):
+    if y_true.size == 0 or y_score.size == 0:
         return float("nan")
-    return float(ap)
+    try:
+        return float(average_precision_score(y_true, y_score))
+    except ValueError:
+        return float("nan")
 
 
 def safe_roc_auc(y_true: np.ndarray, y_score: np.ndarray) -> float:

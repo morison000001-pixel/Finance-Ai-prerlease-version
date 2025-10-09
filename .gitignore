@@ -12,16 +12,26 @@ log/
 bin/
 target/
 out/
+orchestrator/logs/
+# Generated datasets & caches
+solana-datasets/
+market-data/
+ml/models/tmp*.json
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Local tooling archives (keep out of git history)
+OpenJDK21/
+OpenJDK21.zip
+apache-maven-3.9.6/
+apache-maven-3.9.6-bin.zip
 
 # Compiled class file
 *.class
 
 # Log file
 *.log
-
-# Ignore large binary files and development tools
-OpenJDK21/
-apache-maven-3.9.6/
 
 # BlueJ files
 *.ctxt

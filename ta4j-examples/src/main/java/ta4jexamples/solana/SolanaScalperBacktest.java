@@ -30,10 +30,14 @@ public class SolanaScalperBacktest {
     private static final Logger LOGGER = Logger.getLogger(SolanaScalperBacktest.class.getName());
 
     public static void main(String[] args) {
+                LOGGER.info(() -> "CLI args: " + java.util.Arrays.toString(args));
                 Locale.setDefault(Locale.US);
 
                 DataSource dataSource = SolanaBacktestSupport.resolveDataSource(args);
                 LOGGER.info(() -> "Using data source: " + dataSource);
+
+                String symbol = SolanaBacktestSupport.resolveSymbol(args, LOGGER);
+                LOGGER.info(() -> "Resolved symbol: " + symbol);
 
                 LookbackWindow lookback = SolanaBacktestSupport.resolveLookback(args, LOGGER);
                 LOGGER.info(() -> "Requested lookback: " + lookback.description());
@@ -46,10 +50,11 @@ public class SolanaScalperBacktest {
                 long minuteSpan = SolanaBacktestSupport.computeMinuteSpan(start, end);
                 int expectedBars = (int) Math.min(Integer.MAX_VALUE, minuteSpan);
 
-                Optional<Path> datasetPath = SolanaBacktestSupport.resolveDatasetPath(args, LOGGER);
+                Optional<Path> datasetPath = SolanaBacktestSupport.resolveDatasetPath(args, LOGGER, symbol,
+                        BinanceKlinesClient.Interval.MINUTE_1);
                 datasetPath.ifPresent(path -> LOGGER.info(() -> "Using CSV dataset: " + path));
 
-                BarSeries series1m = SolanaBacktestSupport.loadSeries(dataSource, client, start, end, expectedBars, LOGGER, datasetPath);
+                BarSeries series1m = SolanaBacktestSupport.loadSeries(dataSource, client, symbol, start, end, expectedBars, LOGGER, datasetPath);
                 if (series1m.isEmpty()) {
                         LOGGER.severe("Unable to obtain any bars; aborting backtest.");
                         return;
@@ -58,9 +63,9 @@ public class SolanaScalperBacktest {
         LOGGER.info(() -> "Loaded " + series1m.getBarCount() + " one-minute bars from "
                 + series1m.getSeriesPeriodDescription());
 
-        BarSeries series5m = BarSeriesUtils.aggregateBars(series1m, Duration.ofMinutes(5), "SOLUSDT-5m");
-        BarSeries series15m = BarSeriesUtils.aggregateBars(series1m, Duration.ofMinutes(15), "SOLUSDT-15m");
-        BarSeries series60m = BarSeriesUtils.aggregateBars(series1m, Duration.ofHours(1), "SOLUSDT-60m");
+        BarSeries series5m = BarSeriesUtils.aggregateBars(series1m, Duration.ofMinutes(5), symbol + "-5m");
+        BarSeries series15m = BarSeriesUtils.aggregateBars(series1m, Duration.ofMinutes(15), symbol + "-15m");
+        BarSeries series60m = BarSeriesUtils.aggregateBars(series1m, Duration.ofHours(1), symbol + "-60m");
         if (!series5m.numFactory().getClass().equals(series1m.numFactory().getClass())) {
                 series5m = BarSeriesUtils.convertBarSeries(series5m, series1m.numFactory());
         }
@@ -74,8 +79,11 @@ public class SolanaScalperBacktest {
         BarSeries heikinSeries60m = buildHeikinAshiSeries(series60m);
 
                 var context = SolanaStrategyFactory.buildContext(series1m, series5m, series15m, heikinSeries60m);
-                Path modelPath = SolanaBacktestSupport.resolveModelPath(args).orElse(null);
+                Path modelPath = SolanaBacktestSupport.resolveModelPath(args, LOGGER).orElse(null);
                 double mlThreshold = SolanaBacktestSupport.resolveMlThreshold(args, LOGGER, 0.55);
+                Optional<String> runLabelOpt = SolanaBacktestSupport.resolveRunLabel(args, LOGGER);
+                runLabelOpt.ifPresent(value -> LOGGER.info(() -> "Run label: " + value));
+                String runLabel = runLabelOpt.orElse("");
 
                         try (MlTradeFilter mlFilter = XGBoostMlTradeFilter.load(modelPath, LOGGER)) {
                                 if (mlFilter.isReady()) {
@@ -87,12 +95,19 @@ public class SolanaScalperBacktest {
                                         LOGGER.info("Proceeding without ML filter (rules-only mode).");
                                 }
                         Strategy strategy = SolanaStrategyFactory.buildScalperStrategy(context, mlFilter, mlThreshold);
-                        TradingRecord record = SolanaBacktestSupport.executeAndReport(series1m, strategy, LOGGER);
+                        TradingRecord record = SolanaBacktestSupport.executeAndReport(series1m, strategy, LOGGER, context.telemetry());
 
+                        Path exportDir = Paths.get("solana-datasets");
                         try {
-                                SolanaFeatureLogger.exportTradeDataset(context, record, Paths.get("solana-datasets"), LOGGER);
+                                SolanaFeatureLogger.exportTradeDataset(symbol, context, record, exportDir, runLabel, LOGGER);
                         } catch (IOException e) {
                                 LOGGER.log(Level.SEVERE, "Failed to export feature dataset", e);
+                        }
+
+                        try {
+                                SolanaChartExporter.exportSeriesWithSignals(symbol, series1m, record, exportDir, runLabel, LOGGER);
+                        } catch (IOException e) {
+                                LOGGER.log(Level.SEVERE, "Failed to export chart dataset", e);
                         }
                 } catch (Exception e) {
                         LOGGER.log(Level.SEVERE, "Unexpected ML filter failure", e);

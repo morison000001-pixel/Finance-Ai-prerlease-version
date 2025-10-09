@@ -2,13 +2,15 @@ package ta4jexamples.solana;
 
 import java.time.Duration;
 import java.time.ZonedDateTime;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.Random;
 
 import org.ta4j.core.BarSeries;
 import org.ta4j.core.BaseBarSeriesBuilder;
 
 /**
- * Generates synthetic SOL/USDT minute bars when live market data is unavailable.
+ * Generates synthetic minute bars when live market data is unavailable.
  */
 public final class SyntheticBarSeriesGenerator {
 
@@ -26,20 +28,20 @@ public final class SyntheticBarSeriesGenerator {
         var series = new BaseBarSeriesBuilder()
                 .withName(name)
                 .build();
-
-        Random random = new Random(2025);
-        double currentPrice = 150.0;
+        SyntheticProfile profile = profileFor(name);
+        Random random = new Random(seedFor(name));
+        double currentPrice = profile.basePrice();
         ZonedDateTime barStart = start;
 
         for (int i = 0; i < barCount; i++) {
             double open = currentPrice;
-            double delta = (random.nextDouble() - 0.5) * 0.012; // +/- 0.6%
+            double delta = (random.nextDouble() - 0.5) * profile.volatility();
             double close = Math.max(5.0, open * (1.0 + delta));
             double highBase = Math.max(open, close);
             double lowBase = Math.min(open, close);
             double high = Math.max(5.0, highBase * (1.0 + random.nextDouble() * 0.004));
             double low = Math.max(5.0, lowBase * (1.0 - random.nextDouble() * 0.004));
-            double volume = 3500 + random.nextDouble() * 2500;
+            double volume = profile.baseVolume() + random.nextDouble() * profile.baseVolume() * 0.7;
             double typicalPrice = (open + close + high + low) / 4.0;
             double amount = typicalPrice * volume;
             long trades = 120 + random.nextInt(240);
@@ -62,5 +64,36 @@ public final class SyntheticBarSeriesGenerator {
         }
 
         return series;
+    }
+
+    private static SyntheticProfile profileFor(String rawName) {
+        String name = rawName == null ? "" : rawName.toUpperCase(Locale.ROOT);
+        if (name.contains("BTC")) {
+            return new SyntheticProfile(30000.0, 950.0, 0.008);
+        }
+        if (name.contains("ETH")) {
+            return new SyntheticProfile(2000.0, 1800.0, 0.012);
+        }
+        if (name.contains("SOL")) {
+            return new SyntheticProfile(150.0, 3500.0, 0.012);
+        }
+        if (name.contains("XRP")) {
+            return new SyntheticProfile(0.55, 120000.0, 0.025);
+        }
+        if (name.contains("DOGE")) {
+            return new SyntheticProfile(0.2, 95000.0, 0.03);
+        }
+        if (name.contains("ADA")) {
+            return new SyntheticProfile(0.5, 80000.0, 0.02);
+        }
+        return new SyntheticProfile(100.0, 5000.0, 0.015);
+    }
+
+    private static long seedFor(String rawName) {
+        String base = Objects.requireNonNullElse(rawName, "synthetic");
+        return 2025L ^ base.toUpperCase(Locale.ROOT).hashCode();
+    }
+
+    private record SyntheticProfile(double basePrice, double baseVolume, double volatility) {
     }
 }

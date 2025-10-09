@@ -25,10 +25,15 @@ package ta4jexamples.indicators;
 
 import org.junit.Test;
 
+import java.awt.GraphicsEnvironment;
+
+import static org.junit.Assume.assumeFalse;
+
 public class CandlestickChartTest {
 
     @Test
     public void test() {
+        assumeFalse(GraphicsEnvironment.isHeadless());
         CandlestickChart.main(null);
     }
 }

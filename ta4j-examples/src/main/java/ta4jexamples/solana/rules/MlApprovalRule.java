@@ -4,6 +4,7 @@ import org.ta4j.core.Trade;
 import org.ta4j.core.TradingRecord;
 import org.ta4j.core.rules.AbstractRule;
 import ta4jexamples.solana.SolanaStrategyFactory;
+import ta4jexamples.solana.ml.MlTelemetry;
 import ta4jexamples.solana.ml.MlTradeFilter;
 
 import java.util.Objects;
@@ -30,10 +31,14 @@ public final class MlApprovalRule extends AbstractRule {
 
     @Override
     public boolean isSatisfied(int index, TradingRecord tradingRecord) {
+        MlTelemetry telemetry = context.telemetry();
         if (!filter.isReady()) {
+            telemetry.recordBypassed();
             return true;
         }
         double probability = filter.score(context, index, side);
-        return Double.isNaN(probability) || probability >= threshold;
+        boolean approved = Double.isNaN(probability) || probability >= threshold;
+        telemetry.recordEvaluation(probability, threshold);
+        return approved;
     }
 }

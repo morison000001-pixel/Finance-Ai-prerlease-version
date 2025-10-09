@@ -1,0 +1,202 @@
+# Indicator registry defines the available technical indicators, their parameters,
+# supported timeframes, and default configuration values. This acts as the single
+# source of truth for strategy compilation, indicator exploration, and backtest
+# execution.
+
+indicators:
+  - id: rsi
+    name: Relative Strength Index
+    category: momentum
+    description: "Momentum oscillator measuring the speed and change of price movements."
+    ta4j_class: ta4j.indicators.RSIIndicator
+    inputs:
+      - type: price_series
+        field: close
+    parameters:
+      period:
+        type: int
+        default: 14
+        min: 2
+        max: 200
+      overbought:
+        type: float
+        default: 70.0
+        min: 50.0
+        max: 99.0
+      oversold:
+        type: float
+        default: 30.0
+        min: 1.0
+        max: 50.0
+    supported_timeframes: ["1m", "5m", "15m", "1h", "4h", "1d", "1w"]
+    tags: [oscillator, default]
+
+  - id: macd
+    name: Moving Average Convergence Divergence
+    category: trend
+    description: "Trend-following momentum indicator showing the relationship between two EMAs."
+    ta4j_class: ta4j.indicators.MACDIndicator
+    inputs:
+      - type: price_series
+        field: close
+    parameters:
+      fast_period:
+        type: int
+        default: 12
+        min: 2
+        max: 100
+      slow_period:
+        type: int
+        default: 26
+        min: 3
+        max: 200
+      signal_period:
+        type: int
+        default: 9
+        min: 2
+        max: 50
+    supported_timeframes: ["5m", "15m", "1h", "4h", "1d", "1w"]
+    tags: [trend, oscillator]
+
+  - id: bollinger_bands
+    name: Bollinger Bands
+    category: volatility
+    description: "Moving average envelope defining price standard deviation bands."
+    ta4j_class: ta4j.indicators.bollinger.BollingerBandsUpperIndicator
+    inputs:
+      - type: price_series
+        field: close
+    parameters:
+      period:
+        type: int
+        default: 20
+        min: 5
+        max: 200
+      std_dev:
+        type: float
+        default: 2.0
+        min: 0.5
+        max: 4.0
+    supported_timeframes: ["1m", "5m", "15m", "1h", "4h", "1d", "1w"]
+    tags: [volatility, bands]
+
+  - id: ema
+    name: Exponential Moving Average
+    category: trend
+    description: "Weighted moving average that gives more weight to recent prices."
+    ta4j_class: ta4j.indicators.EMAIndicator
+    inputs:
+      - type: price_series
+        field: close
+    parameters:
+      period:
+        type: int
+        default: 21
+        min: 2
+        max: 400
+    supported_timeframes: ["1m", "5m", "15m", "1h", "4h", "1d", "1w"]
+    tags: [trend]
+
+  - id: adx
+    name: Average Directional Index
+    category: trend_strength
+    description: "Measures trend strength regardless of direction."
+    ta4j_class: ta4j.indicators.adx.ADXIndicator
+    inputs:
+      - type: price_series
+        field: high
+      - type: price_series
+        field: low
+      - type: price_series
+        field: close
+    parameters:
+      period:
+        type: int
+        default: 14
+        min: 5
+        max: 200
+    supported_timeframes: ["15m", "1h", "4h", "1d", "1w"]
+    tags: [trend, strength]
+
+  - id: ichimoku
+    name: Ichimoku Cloud
+    category: trend
+    description: "Comprehensive indicator defining support/resistance and momentum."
+    ta4j_class: ta4j.indicators.ichimoku.IchimokuKijunSenIndicator
+    inputs:
+      - type: price_series
+        field: high
+      - type: price_series
+        field: low
+      - type: price_series
+        field: close
+    parameters:
+      conversion_period:
+        type: int
+        default: 9
+        min: 2
+        max: 100
+      base_period:
+        type: int
+        default: 26
+        min: 2
+        max: 200
+      leading_span_period:
+        type: int
+        default: 52
+        min: 2
+        max: 260
+    supported_timeframes: ["1h", "4h", "1d", "1w"]
+    tags: [trend, support_resistance]
+
+  - id: stochastic
+    name: Stochastic Oscillator
+    category: momentum
+    description: "Momentum indicator comparing a particular closing price to a range of prices."
+    ta4j_class: ta4j.indicators.StochasticOscillatorKIndicator
+    inputs:
+      - type: price_series
+        field: high
+      - type: price_series
+        field: low
+      - type: price_series
+        field: close
+    parameters:
+      k_period:
+        type: int
+        default: 14
+        min: 2
+        max: 200
+      k_smoothing:
+        type: int
+        default: 3
+        min: 1
+        max: 50
+      d_period:
+        type: int
+        default: 3
+        min: 1
+        max: 50
+    supported_timeframes: ["1m", "5m", "15m", "1h", "4h", "1d"]
+    tags: [oscillator, momentum]
+
+  - id: atr
+    name: Average True Range
+    category: volatility
+    description: "Measures market volatility by decomposing the entire range of an asset price."
+    ta4j_class: ta4j.indicators.ATRIndicator
+    inputs:
+      - type: price_series
+        field: high
+      - type: price_series
+        field: low
+      - type: price_series
+        field: close
+    parameters:
+      period:
+        type: int
+        default: 14
+        min: 2
+        max: 200
+    supported_timeframes: ["5m", "15m", "1h", "4h", "1d", "1w"]
+    tags: [volatility, risk]

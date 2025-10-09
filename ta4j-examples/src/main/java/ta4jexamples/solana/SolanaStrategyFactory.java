@@ -29,6 +29,7 @@ import org.ta4j.core.rules.TrailingStopLossRule;
 import org.ta4j.core.rules.UnderIndicatorRule;
 import ta4jexamples.solana.rules.LossCooldownRule;
 import ta4jexamples.solana.rules.MlApprovalRule;
+import ta4jexamples.solana.ml.MlTelemetry;
 import ta4jexamples.solana.ml.MlTradeFilter;
 
 import java.util.Objects;
@@ -152,6 +153,8 @@ public final class SolanaStrategyFactory {
                 .or(trailing)
                 .or(timeStop);
 
+        var telemetry = new MlTelemetry();
+
         return new SolanaScalperContext(
                 baseSeries,
                 series5m,
@@ -186,7 +189,8 @@ public final class SolanaStrategyFactory {
                 stopLossPercent,
                 takeProfitPercent,
                 trailPercent,
-                trailActivationPercent
+                trailActivationPercent,
+                telemetry
         );
     }
 
@@ -237,7 +241,7 @@ public final class SolanaStrategyFactory {
             MultiTimeframeIndicator impulseSlowMTF,
             MultiTimeframeIndicator haCloseMTF,
             MultiTimeframeIndicator haOpenMTF,
-            Rule longEntryRule,
+                        Rule longEntryRule,
                         Rule shortEntryRule,
                         Rule exitRule,
                         double rsiBuyThreshold,
@@ -246,7 +250,8 @@ public final class SolanaStrategyFactory {
                         double stopLossPercent,
                         double takeProfitPercent,
                         double trailPercent,
-                        double trailActivationPercent
+                        double trailActivationPercent,
+                        MlTelemetry telemetry
     ) {
     }
 }

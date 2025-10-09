@@ -24,21 +24,51 @@ public final class XGBoostMlTradeFilter implements MlTradeFilter {
     }
 
     public static MlTradeFilter load(Path modelPath, Logger logger) {
-        if (modelPath == null) {
-            logger.info("No ML model path provided; ML filter disabled.");
+        XGBoostJsonPredictor predictor = null;
+
+        if (modelPath != null) {
+            predictor = loadFromFilesystem(modelPath, logger);
+        } else {
+            logger.info("No ML model path provided; attempting to load from classpath.");
+        }
+
+        if (predictor == null) {
+            predictor = loadFromClasspath("models/solana_scalper_xgb.json", logger);
+        }
+
+        if (predictor == null) {
+            logger.warning("ML filter disabled; no model could be loaded from filesystem or classpath.");
             return MlTradeFilter.noop();
         }
+
+        return new XGBoostMlTradeFilter(predictor, logger);
+    }
+
+    private static XGBoostJsonPredictor loadFromFilesystem(Path modelPath, Logger logger) {
         if (!Files.exists(modelPath)) {
             logger.warning(() -> "ML model file not found at: " + modelPath.toAbsolutePath());
-            return MlTradeFilter.noop();
+            return null;
         }
         try (InputStream in = Files.newInputStream(modelPath)) {
-            XGBoostJsonPredictor predictor = XGBoostJsonPredictor.load(in);
             logger.info(() -> "Loaded ML model from " + modelPath.toAbsolutePath());
-            return new XGBoostMlTradeFilter(predictor, logger);
+            return XGBoostJsonPredictor.load(in);
         } catch (IOException | RuntimeException ex) {
-            logger.log(Level.SEVERE, "Failed to load ML model; reverting to rules-only mode.", ex);
-            return MlTradeFilter.noop();
+            logger.log(Level.SEVERE, "Failed to load ML model from filesystem.", ex);
+            return null;
+        }
+    }
+
+    private static XGBoostJsonPredictor loadFromClasspath(String resourceName, Logger logger) {
+        try (InputStream in = XGBoostMlTradeFilter.class.getClassLoader().getResourceAsStream(resourceName)) {
+            if (in == null) {
+                logger.fine(() -> "Classpath resource not found for ML model: " + resourceName);
+                return null;
+            }
+            logger.info(() -> "Loaded ML model from classpath resource: " + resourceName);
+            return XGBoostJsonPredictor.load(in);
+        } catch (IOException | RuntimeException ex) {
+            logger.log(Level.SEVERE, "Failed to load ML model from classpath resource: " + resourceName, ex);
+            return null;
         }
     }
 

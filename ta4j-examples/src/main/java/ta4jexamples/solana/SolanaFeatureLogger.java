@@ -34,9 +34,11 @@ final class SolanaFeatureLogger {
     private SolanaFeatureLogger() {
     }
 
-    static void exportTradeDataset(SolanaStrategyFactory.SolanaScalperContext context,
+    static void exportTradeDataset(String symbol,
+                                   SolanaStrategyFactory.SolanaScalperContext context,
                                    TradingRecord record,
                                    Path outputDirectory,
+                                   String runLabel,
                                    Logger logger) throws IOException {
         Objects.requireNonNull(context, "context");
         Objects.requireNonNull(record, "record");
@@ -49,12 +51,11 @@ final class SolanaFeatureLogger {
             return;
         }
 
-        Files.createDirectories(outputDirectory);
         Instant lastBarEnd = context.baseSeries()
                 .getBar(context.baseSeries().getEndIndex())
                 .getEndTime();
-        String fileName = "solana_scalper_trades_" + FILE_NAME_FORMAT.format(lastBarEnd) + ".csv";
-        Path outputFile = outputDirectory.resolve(fileName);
+        String baseName = buildBaseName(symbol, runLabel, "scalper_trades", lastBarEnd);
+    Path outputFile = ArtifactRotation.resolveUniqueFile(outputDirectory, baseName, "csv", logger);
 
         try (BufferedWriter writer = Files.newBufferedWriter(outputFile, StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE_NEW)) {
@@ -160,6 +161,33 @@ final class SolanaFeatureLogger {
         }
 
         logger.info(() -> "Exported trade feature dataset to " + outputFile.toAbsolutePath());
+    }
+
+    private static String buildBaseName(String symbol,
+                                        String runLabel,
+                                        String suffix,
+                                        Instant timestamp) {
+        StringBuilder builder = new StringBuilder(symbol.toLowerCase(Locale.ROOT));
+        String sanitizedLabel = sanitizeLabel(runLabel);
+        if (!sanitizedLabel.isEmpty()) {
+            builder.append('_').append(sanitizedLabel);
+        }
+        builder.append('_').append(suffix).append('_').append(FILE_NAME_FORMAT.format(timestamp));
+        return builder.toString();
+    }
+
+    private static String sanitizeLabel(String label) {
+        if (label == null) {
+            return "";
+        }
+        String trimmed = label.trim().toLowerCase(Locale.ROOT);
+        if (trimmed.isEmpty()) {
+            return "";
+        }
+        String collapsed = trimmed.replaceAll("[^a-z0-9-_]+", "-");
+        collapsed = collapsed.replaceAll("-+", "-");
+        collapsed = collapsed.replaceAll("^[-_]+|[-_]+$", "");
+        return collapsed;
     }
 
     private static String header() {

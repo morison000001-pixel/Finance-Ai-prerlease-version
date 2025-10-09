@@ -45,9 +45,12 @@ public final class AlphaVantageDailyExporter {
                 LOGGER.warning("Alpha Vantage returned no data. Check symbol/market and API key limits.");
                 return;
             }
-            Path output = options.output();
-            if (output.getParent() != null) {
-                Files.createDirectories(output.getParent());
+            Path output;
+            try {
+                output = ArtifactRotation.prepare(options.output(), LOGGER);
+            } catch (IOException rotationEx) {
+                LOGGER.log(Level.SEVERE, "Unable to prepare Alpha Vantage output path", rotationEx);
+                return;
             }
             exportSeries(series, output);
             Bar first = series.getBar(series.getBeginIndex());

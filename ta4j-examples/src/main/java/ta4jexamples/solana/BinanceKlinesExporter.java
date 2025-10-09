@@ -37,12 +37,21 @@ public final class BinanceKlinesExporter {
     public static void main(String[] args) {
         Locale.setDefault(Locale.US);
         CliOptions options = CliOptions.parse(args);
+        Path outputPath;
+        try {
+            outputPath = ArtifactRotation.prepare(options.output(), LOGGER);
+        } catch (IOException ex) {
+            LOGGER.log(Level.SEVERE, "Unable to prepare output path", ex);
+            return;
+        }
+
+        Path finalOutput = outputPath;
         LOGGER.info(() -> String.format(Locale.US,
                 "Exporting %s klines from %s to %s into %s",
                 options.symbol(),
                 options.from(),
                 options.to(),
-                options.output().toAbsolutePath()));
+                finalOutput.toAbsolutePath()));
 
         BinanceKlinesClient client = options.proxyConfig() == null
                 ? new BinanceKlinesClient()
@@ -59,10 +68,7 @@ public final class BinanceKlinesExporter {
         int chunkIndex = 0;
 
         try {
-            if (options.output().getParent() != null) {
-                Files.createDirectories(options.output().getParent());
-            }
-            try (BufferedWriter writer = Files.newBufferedWriter(options.output())) {
+            try (BufferedWriter writer = Files.newBufferedWriter(finalOutput)) {
                 writer.write("timestamp,open,high,low,close,volume,trades\n");
                 while (cursor.isBefore(end)) {
                     ZonedDateTime chunkEnd = cursor.plusDays(options.chunkDays());
@@ -101,7 +107,7 @@ public final class BinanceKlinesExporter {
                     }
                 }
             }
-            LOGGER.info("Export complete.");
+            LOGGER.info(() -> String.format(Locale.US, "Export complete. Output written to %s", finalOutput.toAbsolutePath()));
         } catch (IOException ex) {
             LOGGER.log(Level.SEVERE, "Failed to export Binance klines", ex);
         }

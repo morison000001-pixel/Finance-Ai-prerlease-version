@@ -30,16 +30,21 @@ import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAmount;
 import java.time.format.DateTimeParseException;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import ta4jexamples.solana.ml.MlTelemetry;
+
 /**
- * Shared utilities for SOL/USDT backtest entry points.
+ * Shared utilities for scalper backtest entry points.
  */
 final class SolanaBacktestSupport {
 
@@ -54,40 +59,72 @@ final class SolanaBacktestSupport {
         return DataSource.fromArgs(args);
     }
 
-    static BarSeries loadSeries(DataSource source, BinanceKlinesClient client, ZonedDateTime start, ZonedDateTime end,
-                                int expectedBars, Logger logger, Optional<Path> csvDataset) {
+    static String resolveSymbol(String[] args, Logger logger) {
+        String fallback = "SOLUSDT";
+        if (args == null) {
+            return fallback;
+        }
+        for (int i = 0; i < args.length; i++) {
+            String arg = args[i];
+            if (arg == null) {
+                continue;
+            }
+            String trimmed = arg.trim();
+            String value = null;
+            if (trimmed.startsWith("--symbol=")) {
+                value = trimmed.substring("--symbol=".length());
+            } else if ("--symbol".equals(trimmed) && i + 1 < args.length) {
+                value = args[++i];
+            }
+            if (value == null) {
+                continue;
+            }
+            value = value.trim();
+            if (value.isEmpty()) {
+                logger.warning("--symbol argument provided without a value; defaulting to SOLUSDT.");
+                return fallback;
+            }
+            return value.toUpperCase(Locale.ROOT);
+        }
+        return fallback;
+    }
+
+    static BarSeries loadSeries(DataSource source, BinanceKlinesClient client, String symbol,
+                                ZonedDateTime start, ZonedDateTime end, int expectedBars, Logger logger,
+                                Optional<Path> csvDataset) {
         if (source == DataSource.SYNTHETIC) {
-            return SyntheticBarSeriesGenerator.generate("SOLUSDT", start, Duration.ofMinutes(1), expectedBars);
+            return SyntheticBarSeriesGenerator.generate(symbol, start, Duration.ofMinutes(1), expectedBars);
         }
 
         if (csvDataset.isPresent()) {
-            BarSeries csvSeries = loadSeriesFromCsv(csvDataset.get(), start, end, logger);
+            BarSeries csvSeries = loadSeriesFromCsv(symbol, csvDataset.get(), start, end, logger);
             if (!csvSeries.isEmpty()) {
                 return csvSeries;
             }
             logger.warning(() -> "CSV dataset " + csvDataset.get() + " produced no bars; attempting Binance fetch.");
         }
 
-        BarSeries liveSeries = client.loadSeries("SOLUSDT", BinanceKlinesClient.Interval.MINUTE_1, start, end);
+        BarSeries liveSeries = client.loadSeries(symbol, BinanceKlinesClient.Interval.MINUTE_1, start, end);
         if (!liveSeries.isEmpty()) {
             return liveSeries;
         }
 
         if (csvDataset.isPresent()) {
             logger.warning("No bars returned from Binance; retrying with CSV dataset fallback.");
-            BarSeries csvSeries = loadSeriesFromCsv(csvDataset.get(), start, end, logger);
+            BarSeries csvSeries = loadSeriesFromCsv(symbol, csvDataset.get(), start, end, logger);
             if (!csvSeries.isEmpty()) {
                 return csvSeries;
             }
         }
 
         logger.warning("No bars returned from Binance or CSV; falling back to synthetic data.");
-        return SyntheticBarSeriesGenerator.generate("SOLUSDT", start, Duration.ofMinutes(1), expectedBars);
+        return SyntheticBarSeriesGenerator.generate(symbol, start, Duration.ofMinutes(1), expectedBars);
     }
 
-    static Optional<Path> resolveDatasetPath(String[] args, Logger logger) {
+    static Optional<Path> resolveDatasetPath(String[] args, Logger logger, String symbol,
+                                             BinanceKlinesClient.Interval interval) {
         if (args == null) {
-            return Optional.empty();
+            return findMergedDataset(symbol, interval, logger);
         }
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];
@@ -120,7 +157,34 @@ final class SolanaBacktestSupport {
 
             return Optional.of(path.toAbsolutePath().normalize());
         }
-        return Optional.empty();
+        return findMergedDataset(symbol, interval, logger);
+    }
+
+    private static Optional<Path> findMergedDataset(String symbol,
+                                                    BinanceKlinesClient.Interval interval,
+                                                    Logger logger) {
+        if (symbol == null) {
+            return Optional.empty();
+        }
+    Path workingDir = Path.of(System.getProperty("user.dir", "."));
+    Path intervalDir = workingDir.resolve(Path.of("solana-datasets", "binance_archives",
+        symbol.toUpperCase(Locale.ROOT), interval.getCode()));
+        if (!Files.exists(intervalDir)) {
+            return Optional.empty();
+        }
+        try (Stream<Path> stream = Files.list(intervalDir)) {
+            String prefix = symbol.toUpperCase(Locale.ROOT) + "-" + interval.getCode().toUpperCase(Locale.ROOT);
+            Optional<Path> candidate = stream
+                    .filter(path -> Files.isRegularFile(path)
+                            && path.getFileName().toString().toUpperCase(Locale.ROOT).startsWith(prefix)
+                            && path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".csv"))
+                    .max(Comparator.naturalOrder());
+            candidate.ifPresent(path -> logger.info(() -> "Using merged dataset " + path.toAbsolutePath()));
+            return candidate;
+        } catch (IOException ex) {
+            logger.log(Level.WARNING, "Failed to scan merged dataset directory " + intervalDir, ex);
+            return Optional.empty();
+        }
     }
 
     static Optional<ZonedDateTime> resolveEndTime(String[] args, Logger logger) {
@@ -158,6 +222,48 @@ final class SolanaBacktestSupport {
         return Optional.empty();
     }
 
+    static Optional<String> resolveRunLabel(String[] args, Logger logger) {
+        if (args == null) {
+            return Optional.empty();
+        }
+        for (int i = 0; i < args.length; i++) {
+            String arg = args[i];
+            if (arg == null) {
+                continue;
+            }
+            String trimmed = arg.trim();
+            String value = null;
+            if (trimmed.startsWith("--run-label=")) {
+                value = trimmed.substring("--run-label=".length());
+            } else if ("--run-label".equals(trimmed) && i + 1 < args.length) {
+                value = args[++i];
+            }
+
+            if (value == null) {
+                continue;
+            }
+
+            String sanitized = sanitizeLabel(value);
+            if (sanitized.isEmpty()) {
+                logger.warning(() -> "Run label provided but no valid characters after sanitization; ignoring.");
+                continue;
+            }
+            return Optional.of(sanitized);
+        }
+        return Optional.empty();
+    }
+
+    private static String sanitizeLabel(String raw) {
+        String trimmed = raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT);
+        if (trimmed.isEmpty()) {
+            return "";
+        }
+        String collapsed = trimmed.replaceAll("[^a-z0-9-_]+", "-");
+        collapsed = collapsed.replaceAll("-+", "-");
+        collapsed = collapsed.replaceAll("^[-_]+|[-_]+$", "");
+        return collapsed;
+    }
+
     private static Optional<ZonedDateTime> parseEndValue(String value, Logger logger) {
         try {
             return Optional.of(ZonedDateTime.parse(value));
@@ -183,19 +289,20 @@ final class SolanaBacktestSupport {
         return Optional.empty();
     }
 
-    private static BarSeries loadSeriesFromCsv(Path csvPath, ZonedDateTime start, ZonedDateTime end, Logger logger) {
+    private static BarSeries loadSeriesFromCsv(String symbol, Path csvPath, ZonedDateTime start, ZonedDateTime end,
+                                               Logger logger) {
         if (!Files.exists(csvPath)) {
             logger.warning(() -> "CSV dataset path " + csvPath + " does not exist.");
-        return new BaseBarSeriesBuilder()
-            .withName("SOLUSDT-CSV-empty")
-            .withNumFactory(DoubleNumFactory.getInstance())
-            .build();
+            return new BaseBarSeriesBuilder()
+                    .withName(symbol + "-CSV-empty")
+                    .withNumFactory(DoubleNumFactory.getInstance())
+                    .build();
         }
 
         var builder = new BaseBarSeriesBuilder()
-                .withName("SOLUSDT-CSV")
+                .withName(symbol + "-CSV")
         .withNumFactory(DoubleNumFactory.getInstance());
-        var series = builder.build();
+    var series = builder.build();
         NumFactory numFactory = series.numFactory();
 
         long rows = 0;
@@ -261,12 +368,20 @@ final class SolanaBacktestSupport {
             return series;
         }
     logger.info(String.format(Locale.US,
-        "Loaded %d one-minute bars from CSV dataset %s spanning %s -> %s",
-        rows, csvPath.toAbsolutePath(), start, end));
+        "Loaded %d one-minute bars from CSV dataset %s for %s spanning %s -> %s",
+        rows,
+        csvPath.toAbsolutePath(),
+        symbol,
+        start,
+        end));
         return series;
     }
 
     static TradingRecord executeAndReport(BarSeries series, Strategy strategy, Logger logger) {
+        return executeAndReport(series, strategy, logger, null);
+    }
+
+    static TradingRecord executeAndReport(BarSeries series, Strategy strategy, Logger logger, MlTelemetry telemetry) {
         BarSeriesManager manager = new BarSeriesManager(series);
         TradingRecord record = manager.run(strategy, Trade.TradeType.BUY, series.numFactory().numOf(1000));
 
@@ -380,12 +495,52 @@ final class SolanaBacktestSupport {
         }
         System.out.printf("Max consecutive losses: %d%n", maxConsecutiveLosses);
 
+        if (telemetry != null) {
+            var snapshot = telemetry.snapshot();
+            System.out.println("ML gate telemetry:");
+            System.out.printf(Locale.US, "  total evaluations: %d%n", snapshot.totalEvaluations());
+            System.out.printf(Locale.US, "    approvals: %d%n", snapshot.approvals());
+            System.out.printf(Locale.US, "    rejections: %d%n", snapshot.rejections());
+            System.out.printf(Locale.US, "    NaN pass-through: %d%n", snapshot.nanPassThrough());
+            System.out.printf(Locale.US, "    bypassed: %d%n", snapshot.bypassed());
+            System.out.printf(Locale.US, "    scored evaluations: %d%n", snapshot.scoredEvaluations());
+            System.out.printf(Locale.US, "  average probability: %s%n", formatOptional(snapshot.averageProbability()));
+            System.out.printf(Locale.US, "  min probability: %s%n", formatOptional(snapshot.minProbability()));
+            System.out.printf(Locale.US, "  max probability: %s%n", formatOptional(snapshot.maxProbability()));
+            System.out.printf(Locale.US, "  approval rate: %s%n", formatPercent(snapshot.approvalRate()));
+            System.out.printf(Locale.US, "  rejection rate: %s%n", formatPercent(snapshot.rejectionRate()));
+
+            if (logger != null) {
+                logger.info(() -> String.format(Locale.US,
+                        "ML gate evaluated %d trades (approved=%d, rejected=%d, nan=%d, bypassed=%d, thresholded=%d, avgProb=%s, minProb=%s, maxProb=%s, approvalRate=%s, rejectionRate=%s)",
+                        snapshot.totalEvaluations(),
+                        snapshot.approvals(),
+                        snapshot.rejections(),
+                        snapshot.nanPassThrough(),
+                        snapshot.bypassed(),
+                        snapshot.scoredEvaluations(),
+                        formatOptional(snapshot.averageProbability()),
+                        formatOptional(snapshot.minProbability()),
+                        formatOptional(snapshot.maxProbability()),
+                        formatPercent(snapshot.approvalRate()),
+                        formatPercent(snapshot.rejectionRate())));
+            }
+        }
+
         return record;
     }
 
-    static Optional<Path> resolveModelPath(String[] args) {
+    private static String formatOptional(OptionalDouble optional) {
+        return optional.isPresent() ? String.format(Locale.US, "%.4f", optional.getAsDouble()) : "n/a";
+    }
+
+    private static String formatPercent(OptionalDouble optional) {
+        return optional.isPresent() ? String.format(Locale.US, "%.2f%%", optional.getAsDouble() * 100d) : "n/a";
+    }
+
+    static Optional<Path> resolveModelPath(String[] args, Logger logger) {
         if (args == null) {
-            return Optional.empty();
+            return resolveDefaultModelPath(logger);
         }
         for (String arg : args) {
             if (arg == null) {
@@ -395,10 +550,27 @@ final class SolanaBacktestSupport {
             if (trimmed.startsWith("--ml-model=")) {
                 String path = trimmed.substring("--ml-model=".length());
                 if (!path.isBlank()) {
-                    return Optional.of(Paths.get(path));
+                    Path resolved = Paths.get(path).toAbsolutePath().normalize();
+                    if (!Files.exists(resolved)) {
+                        logger.warning(() -> "ML model path provided but file does not exist: " + resolved);
+                        return Optional.empty();
+                    }
+                    return Optional.of(resolved);
                 }
             }
         }
+        return resolveDefaultModelPath(logger);
+    }
+
+    private static Optional<Path> resolveDefaultModelPath(Logger logger) {
+        Path defaultPath = Paths.get("ml", "models", "solana_scalper_xgb.json");
+        if (Files.exists(defaultPath)) {
+            Path normalized = defaultPath.toAbsolutePath().normalize();
+            logger.info(() -> "Using default ML model at " + normalized);
+            return Optional.of(normalized);
+        }
+        logger.warning(() -> "No ML model argument provided and default model not found at "
+                + defaultPath.toAbsolutePath().normalize());
         return Optional.empty();
     }
 

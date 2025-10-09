@@ -25,9 +25,14 @@ package ta4jexamples.analysis;
 
 import org.junit.Test;
 
+import java.awt.GraphicsEnvironment;
+
+import static org.junit.Assume.assumeFalse;
+
 public class BuyAndSellSignalsToChartTest {
     @Test
     public void test() {
+        assumeFalse(GraphicsEnvironment.isHeadless());
         BuyAndSellSignalsToChart.main(null);
     }
 

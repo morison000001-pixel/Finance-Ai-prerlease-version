@@ -1,0 +1,4 @@
+dash>=2.16.1
+fastapi>=0.110.0
+uvicorn>=0.29.0
+kaleido>=0.2.1

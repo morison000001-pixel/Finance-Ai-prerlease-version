@@ -25,10 +25,15 @@ package ta4jexamples.analysis;
 
 import org.junit.Test;
 
+import java.awt.GraphicsEnvironment;
+
+import static org.junit.Assume.assumeFalse;
+
 public class CashFlowToChartTest {
 
     @Test
     public void test() {
+        assumeFalse(GraphicsEnvironment.isHeadless());
         CashFlowToChart.main(null);
     }
 }

@@ -48,6 +48,9 @@ public class SolanaReversalBacktest {
         DataSource dataSource = SolanaBacktestSupport.resolveDataSource(args);
         LOGGER.info(() -> "Using data source: " + dataSource);
 
+    String symbol = SolanaBacktestSupport.resolveSymbol(args, LOGGER);
+    LOGGER.info(() -> "Resolved symbol: " + symbol);
+
         LookbackWindow lookback = SolanaBacktestSupport.resolveLookback(args, LOGGER);
         LOGGER.info(() -> "Requested lookback: " + lookback.description());
 
@@ -59,10 +62,11 @@ public class SolanaReversalBacktest {
         long minuteSpan = SolanaBacktestSupport.computeMinuteSpan(start, end);
         int expectedBars = (int) Math.min(Integer.MAX_VALUE, minuteSpan);
 
-    Optional<Path> datasetPath = SolanaBacktestSupport.resolveDatasetPath(args, LOGGER);
+    Optional<Path> datasetPath = SolanaBacktestSupport.resolveDatasetPath(args, LOGGER, symbol,
+        BinanceKlinesClient.Interval.MINUTE_1);
     datasetPath.ifPresent(path -> LOGGER.info(() -> "Using CSV dataset: " + path));
 
-    BarSeries series1m = SolanaBacktestSupport.loadSeries(dataSource, client, start, end, expectedBars, LOGGER, datasetPath);
+    BarSeries series1m = SolanaBacktestSupport.loadSeries(dataSource, client, symbol, start, end, expectedBars, LOGGER, datasetPath);
         if (series1m.isEmpty()) {
             LOGGER.severe("Unable to obtain any bars; aborting backtest.");
             return;

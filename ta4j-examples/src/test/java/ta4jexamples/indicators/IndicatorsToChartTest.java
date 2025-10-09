@@ -25,10 +25,15 @@ package ta4jexamples.indicators;
 
 import org.junit.Test;
 
+import java.awt.GraphicsEnvironment;
+
+import static org.junit.Assume.assumeFalse;
+
 public class IndicatorsToChartTest {
 
     @Test
     public void test() {
+        assumeFalse(GraphicsEnvironment.isHeadless());
         IndicatorsToChart.main(null);
     }
 }
