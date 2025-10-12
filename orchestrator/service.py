@@ -1,0 +1,358 @@
+"""Shared orchestration helpers for CLI and API entrypoints."""
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+from .audit import write_audit_entry
+from .behaviour import BehaviourStore
+from .coach import (
+    PersonaConfig,
+    follow_up_from_preferences,
+    follow_up_metadata,
+    next_follow_up_timestamp,
+    persona_metadata,
+    resolve_persona,
+)
+from .coach_followups import ensure_next_follow_up
+from .executor import ExecutionError, execute_plan
+from .intent_router import interpret_prompt
+from .plan_builder import build_plan
+from .response_schema import build_response_envelope
+from .market_pulse import attach_market_pulse
+from .psychology.sentiment import classify_sentiment
+from .psychology.bias import detect_biases
+from .psychology.score import compute_psychology_score
+from .psychology.recommendations import generate_recommendations
+
+
+def orchestrate_prompt(
+    prompt: str,
+    user_id: str = "demo-user",
+    *,
+    execute: bool = False,
+    dry_run: bool = False,
+    synthetic: bool = False,
+    audit: bool = True,
+    audit_base_dir: Optional[Path] = None,
+    override_cooldown: bool = False,
+    persona: Optional[str] = None,
+    tone: Optional[str] = None,
+    follow_up_opt_in: Optional[bool] = None,
+) -> Dict[str, Any]:
+    """Run the prompt orchestrator pipeline and return the response envelope.
+
+    The implementation mirrors the CLI behaviour while exposing a reusable
+    function for API consumers. Heavy execution hooks remain lazy—plans are
+    only executed when explicitly requested via ``execute`` or ``dry_run``.
+    """
+
+    request_started = datetime.now(tz=UTC)
+    intent_result = interpret_prompt(prompt)
+    plan = build_plan(intent_result, user_id=user_id)
+
+    if synthetic:
+        for job in plan.jobs:
+            payload = job.setdefault("payload", {})
+            dataset = payload.setdefault("dataset", {})
+            dataset["source"] = "synthetic"
+            dataset.setdefault("lookback", "3d")
+
+    execution: Optional[Dict[str, Any]] = None
+
+    behaviour_store = BehaviourStore.from_env()
+    behaviour_profile = behaviour_store.fetch_profile(user_id) if behaviour_store else None
+    active_cooldown = behaviour_store.get_active_cooldown(user_id) if behaviour_store else None
+    coach_settings = behaviour_store.get_coach_settings(user_id) if behaviour_store else None
+    cooldown_blocked = bool(active_cooldown and not override_cooldown)
+
+    if execute or dry_run:
+        if cooldown_blocked:
+            execution = {
+                "status": "BLOCKED_COOLDOWN",
+                "jobs": [],
+                "post_processors": plan.post_processors,
+                "errors": [
+                    {
+                        "code": "PsychologyCooldown",
+                        "message": "Active psychology cooldown prevents execution",
+                    }
+                ],
+            }
+        else:
+            try:
+                execution = execute_plan(plan, dry_run=dry_run)
+            except ExecutionError as exc:
+                execution = {
+                    "status": "FAILED",
+                    "jobs": [],
+                    "post_processors": plan.post_processors,
+                    "errors": [
+                        {
+                            "code": "ExecutionError",
+                            "message": str(exc),
+                        }
+                    ],
+                }
+
+    data_fetch = execution.get("data_fetch") if execution else None
+
+    envelope = build_response_envelope(
+        prompt=prompt,
+        user_id=user_id,
+        intent=intent_result,
+        plan=plan,
+        execution=execution,
+        started_at=request_started,
+        finished_at=datetime.now(tz=UTC),
+        data_fetch=data_fetch,
+        flags={
+            "dry_run": dry_run,
+            "execute": execute,
+            "synthetic": synthetic,
+            "override_cooldown": override_cooldown,
+        },
+    )
+
+    attach_market_pulse(envelope)
+
+    sentiment = classify_sentiment(prompt)
+    envelope.setdefault("metadata", {}).setdefault("sentiment", {
+        "score": sentiment.score,
+        "label": sentiment.label,
+    })
+
+    bias_flags = detect_biases(sentiment_score=sentiment.score, behaviour_profile=behaviour_profile)
+
+    psychology_artifacts = envelope.setdefault("artifacts", {}).setdefault("psychology", {})
+
+    bias_payload = [
+        {
+            "bias": flag.bias,
+            "severity": flag.severity,
+            "rationale": flag.rationale,
+        }
+        for flag in bias_flags
+    ]
+
+    if bias_payload:
+        psychology_artifacts.setdefault("bias_flags", []).extend(bias_payload)
+
+    score = compute_psychology_score(
+        sentiment_score=sentiment.score,
+        behaviour_profile=behaviour_profile,
+        bias_flags=bias_flags,
+    )
+    psychology_artifacts["score_card"] = score.as_dict()
+
+    recommendations = generate_recommendations(
+        score=score,
+        bias_flags=bias_flags,
+        behaviour_profile=behaviour_profile,
+    )
+    recommendation_payload = [recommendation.as_dict() for recommendation in recommendations]
+    if recommendation_payload:
+        psychology_artifacts.setdefault("recommendations", []).extend(recommendation_payload)
+
+    metadata = envelope.setdefault("metadata", {})
+    psychology_meta = metadata.setdefault("psychology", {})
+    if active_cooldown:
+        psychology_meta["cooldown"] = {
+            **active_cooldown,
+            "override_used": override_cooldown,
+        }
+        psychology_artifacts["cooldown"] = active_cooldown
+        warning_message = (
+            "Psychology cooldown active; execution blocked"
+            if cooldown_blocked and (execute or dry_run)
+            else "Psychology cooldown active"
+        )
+        envelope.setdefault("warnings", []).append(warning_message)
+    elif cooldown_blocked:
+        envelope.setdefault("warnings", []).append("Psychology cooldown blocked execution")
+
+    persona_settings = (coach_settings or {}).get("persona") or {}
+    follow_settings = (coach_settings or {}).get("follow_up") or {}
+
+    persona_name = persona or persona_settings.get("name")
+    persona_tone = tone or persona_settings.get("tone")
+    persona_config = resolve_persona(persona_name, persona_tone)
+
+    stored_traits = tuple(persona_settings.get("traits") or ())
+    stored_language = persona_settings.get("language")
+    if stored_traits:
+        persona_config = PersonaConfig(
+            name=persona_config.name,
+            tone=persona_config.tone,
+            traits=stored_traits,
+            language=persona_config.language,
+        )
+    if stored_language:
+        persona_config = PersonaConfig(
+            name=persona_config.name,
+            tone=persona_config.tone,
+            traits=persona_config.traits,
+            language=stored_language,
+        )
+
+    if follow_up_opt_in is None:
+        follow_up_enabled = bool(follow_settings.get("enabled")) if follow_settings else False
+    else:
+        follow_up_enabled = follow_up_opt_in
+
+    follow_up_config = follow_up_from_preferences(follow_up_enabled, follow_settings)
+
+    persona_meta = persona_metadata(persona_config)
+    follow_meta = follow_up_metadata(follow_up_config)
+
+    coach_meta = metadata.setdefault("coach", {})
+    coach_meta["persona"] = persona_meta
+    coach_meta["follow_up"] = follow_meta
+
+    conversation_meta = metadata.setdefault("conversation", {})
+    conversation_meta.setdefault("persona", persona_meta["persona"])
+    conversation_meta.setdefault("tone", persona_meta["tone"])
+    conversation_meta.setdefault("follow_up_enabled", follow_meta["enabled"])
+
+    coach_artifacts = envelope.setdefault("artifacts", {}).setdefault("coach", {})
+    coach_artifacts["persona"] = persona_meta
+    coach_artifacts["follow_up"] = follow_meta
+
+    if coach_settings and coach_settings.get("updated_at"):
+        coach_meta["updated_at"] = coach_settings["updated_at"]
+        coach_artifacts["updated_at"] = coach_settings["updated_at"]
+
+    pending_follow_up: Optional[Dict[str, Any]] = None
+
+    if behaviour_store:
+        if override_cooldown and active_cooldown:
+            behaviour_store.clear_cooldown(user_id)
+
+        pending_follow_up = behaviour_store.get_next_pending_follow_up(user_id)
+
+        should_persist_coach = (
+            coach_settings is None
+            or persona is not None
+            or tone is not None
+            or follow_up_opt_in is not None
+        )
+
+        if should_persist_coach:
+            behaviour_store.upsert_coach_settings(
+                user_id=user_id,
+                persona=persona_config.name,
+                tone=persona_config.tone,
+                traits=list(persona_config.traits),
+                language=persona_config.language,
+                follow_up_enabled=follow_meta["enabled"],
+                follow_up_frequency=follow_meta["frequency"],
+                follow_up_time=follow_meta["local_time"],
+                follow_up_topics=follow_meta["topics"],
+            )
+            coach_settings = behaviour_store.get_coach_settings(user_id)
+            if coach_settings and coach_settings.get("updated_at"):
+                coach_meta["updated_at"] = coach_settings["updated_at"]
+                coach_artifacts["updated_at"] = coach_settings["updated_at"]
+
+        cooldown_recs = [
+            rec
+            for rec in recommendation_payload
+            if rec.get("type") == "COOLDOWN" and rec.get("cooldown_minutes")
+        ]
+        if cooldown_recs:
+            longest = max(cooldown_recs, key=lambda rec: rec.get("cooldown_minutes", 0))
+            minutes = int(longest.get("cooldown_minutes", 0))
+            if minutes > 0:
+                behaviour_store.upsert_cooldown(
+                    user_id=user_id,
+                    minutes=minutes,
+                    reason=longest.get("title") or "Psychology cooldown",
+                )
+
+        behaviour_store.record_psychology_snapshot(
+            user_id=user_id,
+            sentiment_score=sentiment.score,
+            sentiment_label=sentiment.label,
+            psychology_score=score.score,
+            psychology_level=score.level,
+            bias_flags=bias_payload,
+            recommendations=recommendation_payload,
+        )
+
+        summary = behaviour_store.fetch_psychology_summary(user_id=user_id)
+        psychology_artifacts["summary"] = summary
+
+        behaviour_store.update_from_envelope(envelope)
+        behaviour_profile = behaviour_store.fetch_profile(user_id)
+        behaviour_insights = behaviour_store.fetch_behaviour_insights(user_id=user_id)
+
+        behaviour_artifacts = envelope.setdefault("artifacts", {}).setdefault("behaviour", {})
+        if behaviour_profile:
+            behaviour_artifacts["profile"] = behaviour_profile
+        behaviour_artifacts["insights"] = behaviour_insights
+
+        behaviour_meta = metadata.setdefault("behaviour", {})
+        if behaviour_insights:
+            behaviour_meta["execution_rate"] = behaviour_insights["metrics"].get("execution_rate")
+            behaviour_meta["failure_rate"] = behaviour_insights["metrics"].get("failure_rate")
+
+        accepted_recommendation = bool(conversation_meta.get("accepted_recommendation", False))
+        intent_name_value = getattr(intent_result, "name", None) or getattr(intent_result, "intent", None)
+
+        behaviour_store.record_conversation_memory(
+            user_id=user_id,
+            prompt=prompt,
+            intent_name=intent_name_value,
+            sentiment_score=sentiment.score,
+            sentiment_label=sentiment.label,
+            psychology_level=score.level,
+            accepted_recommendation=accepted_recommendation,
+        )
+        memory_artifacts = envelope.setdefault("artifacts", {}).setdefault("memory", {})
+        memory_data = behaviour_store.fetch_conversation_memory(user_id=user_id, limit=10)
+        memory_artifacts.update(memory_data)
+        overview = memory_data.get("overview", {})
+        if overview:
+            conversation_meta.setdefault("recent_mood", overview.get("recent_mood"))
+            conversation_meta.setdefault("memory_entries", overview.get("total_entries"))
+
+        follow_up_context = {
+            "trigger": "prompt_logged",
+            "sentiment": {
+                "score": sentiment.score,
+                "label": sentiment.label,
+            },
+            "psychology_level": score.level,
+        }
+        if prompt:
+            follow_up_context["prompt_preview"] = prompt[:160]
+
+        ensured = ensure_next_follow_up(
+            store=behaviour_store,
+            user_id=user_id,
+            persona=persona_config,
+            follow_up=follow_up_config,
+            reference_time=request_started,
+            extra_context=follow_up_context,
+        )
+        if ensured:
+            pending_follow_up = ensured
+
+    next_follow_at = pending_follow_up["scheduled_at"] if pending_follow_up else next_follow_up_timestamp(follow_up_config)
+    if next_follow_at:
+        coach_meta["next_follow_up_at"] = next_follow_at
+        coach_artifacts["next_follow_up_at"] = next_follow_at
+    else:
+        coach_meta.pop("next_follow_up_at", None)
+        coach_artifacts.pop("next_follow_up_at", None)
+
+    if pending_follow_up:
+        coach_artifacts["pending_follow_up"] = pending_follow_up
+    else:
+        coach_artifacts.pop("pending_follow_up", None)
+
+    if audit:
+        write_audit_entry(envelope, base_dir=audit_base_dir)
+
+    return envelope

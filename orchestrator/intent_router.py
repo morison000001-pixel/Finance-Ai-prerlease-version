@@ -10,6 +10,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from typing import Dict, Optional
+from time import monotonic
+
+from .intent_router_llm import IntentRouterLLM, LLMIntentResponse
+from .intent_telemetry import log_intent_decision
 
 
 _INTENT_KEYWORDS = {
@@ -146,7 +150,64 @@ def _extract_strategy(prompt: str) -> Optional[str]:
     return next(filter(None, match.groups()), None)
 
 
+_llm_router: Optional[IntentRouterLLM] = None
+
+
+def _get_llm_router() -> IntentRouterLLM:
+    global _llm_router
+    if _llm_router is None:
+        _llm_router = IntentRouterLLM()
+    return _llm_router
+
+
 def interpret_prompt(prompt: str, default_confidence: float = 0.6) -> IntentResult:
+    llm_router = _get_llm_router()
+    llm_result: Optional[LLMIntentResponse] = None
+    llm_latency_ms: Optional[int] = None
+    if llm_router.enabled():
+        start = monotonic()
+        try:
+            llm_result = llm_router.classify(prompt)
+            llm_latency_ms = int((monotonic() - start) * 1000)
+        except Exception:
+            llm_latency_ms = int((monotonic() - start) * 1000)
+            log_intent_decision(
+                prompt=prompt,
+                intent="Unknown",
+                confidence=0.0,
+                entities={},
+                source="llm_error",
+                llm_latency_ms=llm_latency_ms,
+                error="LLM classify failure",
+            )
+            llm_result = None
+
+    if llm_result:
+        entities = extract_entities(prompt)
+        merged_entities = {**entities, **llm_result.entities}
+        clarifications = list(llm_result.clarifications or [])
+        if "symbol" not in merged_entities:
+            clarifications.append({
+                "question": "کدوم جفت ارز مدنظرت هست؟",
+                "reason": "MissingSymbol",
+            })
+        confidence = max(llm_result.confidence, default_confidence if llm_result.intent != "Unknown" else 0.2)
+        log_intent_decision(
+            prompt=prompt,
+            intent=llm_result.intent,
+            confidence=confidence,
+            entities=merged_entities,
+            source="llm",
+            llm_latency_ms=llm_latency_ms,
+        )
+        return IntentResult(
+            intent=llm_result.intent,
+            confidence=confidence,
+            entities=merged_entities,
+            clarifications=clarifications,
+            prompt=prompt,
+        )
+
     intent = classify_intent(prompt)
     entities = extract_entities(prompt)
     confidence = default_confidence
@@ -162,6 +223,14 @@ def interpret_prompt(prompt: str, default_confidence: float = 0.6) -> IntentResu
             "question": "کدوم جفت ارز مدنظرت هست؟",
             "reason": "MissingSymbol",
         })
+
+    log_intent_decision(
+        prompt=prompt,
+        intent=intent,
+        confidence=confidence,
+        entities=entities,
+        source="heuristic",
+    )
 
     return IntentResult(
         intent=intent,

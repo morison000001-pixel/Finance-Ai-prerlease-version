@@ -1,0 +1,271 @@
+"""Pydantic models powering the conversational API."""
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field, ConfigDict
+
+
+class ConversationRequest(BaseModel):
+    user_id: str = Field(..., description="Unique identifier for the user/session")
+    message: str = Field(..., description="Raw natural-language prompt")
+    execute: bool = Field(False, description="Run the resulting plan immediately")
+    dry_run: bool = Field(False, description="Simulate execution without side effects")
+    synthetic: bool = Field(False, description="Use synthetic data shortcuts where possible")
+    override_cooldown: bool = Field(False, description="Force execution even if a cooldown is active")
+    persona: Optional[str] = Field(None, description="Preferred coaching persona name")
+    tone: Optional[str] = Field(None, description="Tone override for responses (e.g., calm, strict)")
+    follow_up_opt_in: Optional[bool] = Field(
+        None,
+        description="Allow system-initiated follow-up messages; None preserves stored preference",
+    )
+
+    model_config = ConfigDict(title="ConversationRequest")
+
+
+class ConversationResponse(BaseModel):
+    envelope: Dict[str, Any]
+    cached: bool = Field(False, description="Whether the response served cached artifacts")
+    message_echo: Optional[str] = Field(None, description="Echo of the original message for tracing")
+
+    model_config = ConfigDict(title="ConversationResponse", arbitrary_types_allowed=True)
+
+
+class ConversationHistoryItem(BaseModel):
+    request_id: Optional[str] = None
+    logged_at: Optional[str] = None
+    prompt: Optional[str] = None
+    intent_name: Optional[str] = None
+    intent_confidence: Optional[float] = None
+    entities: Dict[str, Any] = Field(default_factory=dict)
+    clarifications: List[Dict[str, Any]] = Field(default_factory=list)
+    execution_status: Optional[str] = None
+    sentiment_score: Optional[float] = None
+    sentiment_label: Optional[str] = None
+    psychology_score: Optional[float] = None
+    psychology_level: Optional[str] = None
+    market_pulse: Optional[Dict[str, Any]] = None
+    behaviour_execution_rate: Optional[float] = None
+    behaviour_failure_rate: Optional[float] = None
+    warnings: List[Any] = Field(default_factory=list)
+    errors: List[Any] = Field(default_factory=list)
+
+    model_config = ConfigDict(title="ConversationHistoryItem")
+
+
+class ConversationHistoryResponse(BaseModel):
+    user_id: str
+    items: List[ConversationHistoryItem] = Field(default_factory=list)
+
+    model_config = ConfigDict(title="ConversationHistoryResponse")
+
+
+class ConversationMemoryItem(BaseModel):
+    logged_at: Optional[str] = None
+    prompt: Optional[str] = None
+    intent_name: Optional[str] = None
+    sentiment_score: Optional[float] = None
+    sentiment_label: Optional[str] = None
+    psychology_level: Optional[str] = None
+    accepted_recommendation: bool = False
+    mood_label: Optional[str] = None
+
+    model_config = ConfigDict(title="ConversationMemoryItem")
+
+
+class ConversationMemoryOverview(BaseModel):
+    total_entries: int = 0
+    accepted_recommendations: int = 0
+    mood_histogram: Dict[str, int] = Field(default_factory=dict)
+    recent_mood: Optional[str] = None
+
+    model_config = ConfigDict(title="ConversationMemoryOverview")
+
+
+class ConversationMemoryResponse(BaseModel):
+    user_id: str
+    items: List[ConversationMemoryItem] = Field(default_factory=list)
+    overview: ConversationMemoryOverview = Field(default_factory=ConversationMemoryOverview)
+
+    model_config = ConfigDict(title="ConversationMemoryResponse")
+
+
+class PsychologySentiment(BaseModel):
+    score: float = Field(..., description="Blended sentiment score in range -1..1")
+    label: str = Field(..., description="Sentiment label (NEGATIVE/NEUTRAL/POSITIVE)")
+
+
+class PsychologyScoreCard(BaseModel):
+    score: int = Field(..., description="Composite psychology score 0..100")
+    level: str = Field(..., description="Qualitative bucket (STABLE/CAUTION/CRITICAL)")
+
+
+class PsychologySnapshot(BaseModel):
+    logged_at: str = Field(..., description="ISO8601 timestamp of snapshot")
+    sentiment: PsychologySentiment
+    psychology: PsychologyScoreCard
+    bias_flags: List[Dict[str, Any]] = Field(default_factory=list)
+    recommendations: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class PsychologyHistoryResponse(BaseModel):
+    user_id: str
+    history: List[PsychologySnapshot] = Field(default_factory=list)
+
+    model_config = ConfigDict(title="PsychologyHistoryResponse")
+
+
+class PsychologySummary(BaseModel):
+    user_id: str
+    samples: int
+    window_days: int = Field(..., ge=1)
+    average_score: Optional[float] = None
+    average_sentiment: Optional[float] = None
+    latest_level: Optional[str] = None
+    latest_logged_at: Optional[str] = None
+    latest_score: Optional[float] = None
+    latest_sentiment: Optional[float] = None
+    score_delta: Optional[float] = None
+    sentiment_delta: Optional[float] = None
+    trend: Optional[str] = None
+    bias_frequencies: Dict[str, int] = Field(default_factory=dict)
+    recommendation_frequencies: Dict[str, int] = Field(default_factory=dict)
+
+
+class PsychologySummaryResponse(PsychologySummary):
+    model_config = ConfigDict(title="PsychologySummaryResponse")
+
+
+class PsychologyCooldownResponse(BaseModel):
+    user_id: str
+    reason: Optional[str] = Field(None, description="Reason for the active cooldown")
+    expires_at: str = Field(..., description="ISO8601 timestamp when the cooldown expires")
+
+    model_config = ConfigDict(title="PsychologyCooldownResponse")
+
+
+class MarketPulseSnapshotResponse(BaseModel):
+    timestamp: str = Field(..., description="ISO8601 timestamp of the market pulse snapshot")
+    pulse: int = Field(..., ge=0, le=100, description="Composite fear/greed style index (0-100)")
+    components: Dict[str, float] = Field(default_factory=dict, description="Component contribution scores")
+
+    model_config = ConfigDict(title="MarketPulseSnapshotResponse")
+
+
+class BehaviourMetrics(BaseModel):
+    prompts_total: int = 0
+    executions_total: int = 0
+    executions_failed: int = 0
+    execution_rate: Optional[float] = None
+    failure_rate: Optional[float] = None
+
+
+class BehaviourBenchmarks(BaseModel):
+    users: int = 0
+    execution_rate: Optional[float] = None
+    failure_rate: Optional[float] = None
+    execution_rate_delta: Optional[float] = None
+    failure_rate_delta: Optional[float] = None
+
+
+class BehaviourMistakeInsights(BaseModel):
+    bias_counts: Dict[str, int] = Field(default_factory=dict)
+    cohort_bias_counts: Dict[str, int] = Field(default_factory=dict)
+    top_biases: List[Dict[str, Any]] = Field(default_factory=list)
+    negative_sentiment_rate: Optional[float] = None
+    cohort_negative_sentiment_rate: Optional[float] = None
+    bias_heatmap: Dict[str, Dict[str, int]] = Field(default_factory=dict)
+    cohort_bias_heatmap: Dict[str, Dict[str, int]] = Field(default_factory=dict)
+
+
+class BehaviourInsightsResponse(BaseModel):
+    user_id: str
+    lookback_days: int
+    metrics: BehaviourMetrics
+    cohort: BehaviourBenchmarks
+    mistakes: BehaviourMistakeInsights
+    trends: Dict[str, Any] = Field(default_factory=dict)
+
+    model_config = ConfigDict(title="BehaviourInsightsResponse")
+
+
+class BehaviourProfileResponse(BaseModel):
+    user_id: str
+    prompts_total: int
+    executions_total: int
+    executions_failed: int
+    last_prompt: Optional[str] = None
+    last_plan_id: Optional[str] = None
+    last_status: Optional[str] = None
+    updated_at: Optional[str] = None
+
+    model_config = ConfigDict(title="BehaviourProfileResponse")
+
+
+class PersonaStyle(BaseModel):
+    name: str = Field(..., description="Persona identifier (e.g., calm_coach)")
+    tone: str = Field(..., description="Tone keyword (calm, strict, upbeat)")
+    traits: List[str] = Field(default_factory=list, description="Descriptive traits to inform LLMS")
+    language: Optional[str] = Field(None, description="Preferred reply language override")
+
+
+class FollowUpSchedule(BaseModel):
+    frequency: str = Field(..., description="Recurrence descriptor (daily, weekly, custom)")
+    local_time: Optional[str] = Field(None, description="Preferred local-time trigger in HH:MM format")
+    topics: List[str] = Field(default_factory=list, description="Focus areas for proactive follow-ups")
+
+
+class CoachSettingsResponse(BaseModel):
+    user_id: str
+    persona: PersonaStyle
+    follow_up_enabled: bool = False
+    follow_up_schedule: Optional[FollowUpSchedule] = None
+    updated_at: Optional[str] = Field(None, description="ISO8601 timestamp of the last update")
+
+    model_config = ConfigDict(title="CoachSettingsResponse")
+
+
+class FollowUpSettingsUpdate(BaseModel):
+    enabled: Optional[bool] = Field(None, description="Enable or disable proactive follow-ups")
+    frequency: Optional[str] = Field(None, description="New recurrence descriptor when enabled")
+    local_time: Optional[str] = Field(None, description="Local time trigger in HH:MM format")
+    topics: Optional[List[str]] = Field(None, description="Override focus topics for follow-ups")
+
+
+class CoachSettingsUpdateRequest(BaseModel):
+    persona: Optional[str] = Field(None, description="Persona identifier to adopt")
+    tone: Optional[str] = Field(None, description="Tone override for the persona")
+    language: Optional[str] = Field(None, description="Preferred language override")
+    traits: Optional[List[str]] = Field(None, description="Explicit trait overrides for the persona")
+    follow_up: Optional[FollowUpSettingsUpdate] = Field(
+        None,
+        description="Follow-up scheduling preferences",
+    )
+
+    model_config = ConfigDict(title="CoachSettingsUpdateRequest")
+
+
+class FollowUpItem(BaseModel):
+    id: int
+    user_id: str
+    status: str
+    scheduled_at: str
+    template: str
+    context: Dict[str, Any] = Field(default_factory=dict)
+    created_at: str
+    delivered_at: Optional[str] = None
+
+    model_config = ConfigDict(title="FollowUpItem")
+
+
+class FollowUpDueResponse(BaseModel):
+    items: List[FollowUpItem] = Field(default_factory=list)
+    fetched_at: str
+
+    model_config = ConfigDict(title="FollowUpDueResponse")
+
+
+class FollowUpDeliveryRequest(BaseModel):
+    delivered_at: Optional[str] = Field(None, description="Override delivery timestamp in ISO8601 format")
+
+    model_config = ConfigDict(title="FollowUpDeliveryRequest")

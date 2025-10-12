@@ -1,0 +1,459 @@
+"""FastAPI surface that exposes the orchestrator as a conversational service."""
+from __future__ import annotations
+
+import asyncio
+from datetime import UTC, datetime
+from typing import Any, Dict, Optional
+
+from fastapi import FastAPI, HTTPException, Query
+
+from ..behaviour import BehaviourStore
+from ..coach import resolve_persona
+from ..market_pulse import compute_market_pulse
+from ..service import orchestrate_prompt
+from .models import (
+    ConversationHistoryResponse,
+    ConversationMemoryResponse,
+    BehaviourInsightsResponse,
+    BehaviourProfileResponse,
+    ConversationRequest,
+    ConversationResponse,
+    CoachSettingsResponse,
+    CoachSettingsUpdateRequest,
+    FollowUpDeliveryRequest,
+    FollowUpDueResponse,
+    FollowUpItem,
+    FollowUpSchedule,
+    PersonaStyle,
+    MarketPulseSnapshotResponse,
+    PsychologyCooldownResponse,
+    PsychologyHistoryResponse,
+    PsychologySummaryResponse,
+)
+from .history import fetch_conversation_history
+
+app = FastAPI(
+    title="Finance-AI Conversation API",
+    version="0.1.0",
+    summary="Lazy orchestration layer for chat-driven trading copilots.",
+)
+
+
+def _build_coach_settings_response(user_id: str, settings: Optional[Dict[str, Any]]) -> CoachSettingsResponse:
+    if not settings:
+        default_persona = resolve_persona(None, None)
+        default_style = PersonaStyle(
+            name=default_persona.name,
+            tone=default_persona.tone,
+            traits=list(default_persona.traits),
+            language=default_persona.language,
+        )
+        return CoachSettingsResponse(
+            user_id=user_id,
+            persona=default_style,
+            follow_up_enabled=False,
+            follow_up_schedule=None,
+            updated_at=None,
+        )
+
+    persona_info = settings.get("persona") or {}
+    base_persona = resolve_persona(None, None)
+    persona_style = PersonaStyle(
+        name=persona_info.get("name") or base_persona.name,
+        tone=persona_info.get("tone") or base_persona.tone,
+        traits=list(persona_info.get("traits") or []),
+        language=persona_info.get("language"),
+    )
+
+    follow_info = settings.get("follow_up") or {}
+    enabled = bool(follow_info.get("enabled"))
+    schedule = None
+    if enabled:
+        schedule = FollowUpSchedule(
+            frequency=follow_info.get("frequency") or "daily",
+            local_time=follow_info.get("time") or follow_info.get("local_time"),
+            topics=list(follow_info.get("topics") or []),
+        )
+
+    return CoachSettingsResponse(
+        user_id=user_id,
+        persona=persona_style,
+        follow_up_enabled=enabled,
+        follow_up_schedule=schedule,
+        updated_at=settings.get("updated_at"),
+    )
+
+
+@app.get("/healthz", tags=["system"])
+def healthcheck() -> Dict[str, str]:
+    """Lightweight health endpoint for probes."""
+
+    return {"status": "ok"}
+
+
+@app.post("/v1/chat", response_model=ConversationResponse, tags=["chat"])
+async def chat_endpoint(payload: ConversationRequest) -> ConversationResponse:
+    """Interpret a chat message and return the orchestrator envelope.
+
+    Heavy execution remains opt-in—unless the caller toggles ``execute`` or
+    ``dry_run`` we only interpret the prompt and build the plan.
+    """
+
+    envelope = await asyncio.to_thread(
+        orchestrate_prompt,
+        payload.message,
+        user_id=payload.user_id,
+        execute=payload.execute,
+        dry_run=payload.dry_run,
+        synthetic=payload.synthetic,
+        audit=True,
+        override_cooldown=payload.override_cooldown,
+        persona=payload.persona,
+        tone=payload.tone,
+        follow_up_opt_in=payload.follow_up_opt_in,
+    )
+
+    return ConversationResponse(
+        envelope=envelope,
+        cached=False,
+        message_echo=payload.message,
+    )
+
+
+@app.get(
+    "/v1/users/{user_id}/psychology",
+    response_model=PsychologyHistoryResponse,
+    tags=["psychology"],
+)
+async def psychology_history_endpoint(
+    user_id: str,
+    limit: int = Query(5, ge=1, le=50, description="Number of recent psychology snapshots to fetch"),
+) -> PsychologyHistoryResponse:
+    """Return the recent psychology snapshots for a given user.
+
+    Requires ``AI_BEHAVIOUR_STORE_PATH`` to be configured so the orchestrator can
+    persist behavioural analytics into the SQLite store.
+    """
+
+    store = BehaviourStore.from_env()
+    if store is None:
+        raise HTTPException(status_code=503, detail="Behaviour store not configured")
+
+    history = await asyncio.to_thread(
+        store.fetch_recent_psychology,
+        user_id,
+        limit=limit,
+    )
+
+    return PsychologyHistoryResponse(user_id=user_id, history=history)
+
+
+@app.get(
+    "/v1/users/{user_id}/psychology/summary",
+    response_model=PsychologySummaryResponse,
+    tags=["psychology"],
+)
+async def psychology_summary_endpoint(
+    user_id: str,
+    lookback_days: int = Query(7, ge=1, le=90, description="Number of days to include in the summary"),
+) -> PsychologySummaryResponse:
+    """Return aggregate psychology metrics for a user within a window."""
+
+    store = BehaviourStore.from_env()
+    if store is None:
+        raise HTTPException(status_code=503, detail="Behaviour store not configured")
+
+    summary = await asyncio.to_thread(
+        store.fetch_psychology_summary,
+        user_id,
+        lookback_days=lookback_days,
+    )
+
+    return PsychologySummaryResponse(**summary)
+
+
+@app.get(
+    "/v1/users/{user_id}/psychology/cooldown",
+    response_model=PsychologyCooldownResponse,
+    tags=["psychology"],
+)
+async def psychology_cooldown_endpoint(
+    user_id: str,
+) -> PsychologyCooldownResponse:
+    """Return the active psychology cooldown for a user if present."""
+
+    store = BehaviourStore.from_env()
+    if store is None:
+        raise HTTPException(status_code=503, detail="Behaviour store not configured")
+
+    cooldown = await asyncio.to_thread(store.get_active_cooldown, user_id)
+    if not cooldown:
+        raise HTTPException(status_code=404, detail="No active psychology cooldown")
+
+    return PsychologyCooldownResponse(user_id=user_id, **cooldown)
+
+
+@app.get(
+    "/v1/market/pulse",
+    response_model=MarketPulseSnapshotResponse,
+    tags=["market"],
+)
+async def market_pulse_endpoint(
+    allow_cache: bool = Query(True, description="Use cached snapshot when available within 5 minutes"),
+) -> MarketPulseSnapshotResponse:
+    """Return the latest AI Market Pulse snapshot."""
+
+    snapshot = await asyncio.to_thread(compute_market_pulse, allow_cache=allow_cache)
+    return MarketPulseSnapshotResponse(**snapshot.as_dict())
+
+
+@app.get(
+    "/v1/users/{user_id}/behaviour/insights",
+    response_model=BehaviourInsightsResponse,
+    tags=["behaviour"],
+)
+async def behaviour_insights_endpoint(
+    user_id: str,
+    lookback_days: int = Query(30, ge=1, le=180, description="Days of behavioural data to include"),
+) -> BehaviourInsightsResponse:
+    """Return behavioural metrics with cohort benchmarks and mistake hotspots."""
+
+    store = BehaviourStore.from_env()
+    if store is None:
+        raise HTTPException(status_code=503, detail="Behaviour store not configured")
+
+    insights = await asyncio.to_thread(
+        store.fetch_behaviour_insights,
+        user_id,
+        lookback_days=lookback_days,
+    )
+
+    return BehaviourInsightsResponse(**insights)
+
+
+@app.get(
+    "/v1/users/{user_id}/behaviour/profile",
+    response_model=BehaviourProfileResponse,
+    tags=["behaviour"],
+)
+async def behaviour_profile_endpoint(user_id: str) -> BehaviourProfileResponse:
+    """Return the stored behaviour profile for the requested user."""
+
+    store = BehaviourStore.from_env()
+    if store is None:
+        raise HTTPException(status_code=503, detail="Behaviour store not configured")
+
+    profile = await asyncio.to_thread(store.fetch_profile, user_id)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Behaviour profile not found")
+
+    return BehaviourProfileResponse(**profile)
+
+
+@app.get(
+    "/v1/users/{user_id}/coach/settings",
+    response_model=CoachSettingsResponse,
+    tags=["coach"],
+)
+async def coach_settings_get_endpoint(user_id: str) -> CoachSettingsResponse:
+    store = BehaviourStore.from_env()
+    if store is None:
+        raise HTTPException(status_code=503, detail="Behaviour store not configured")
+
+    settings = await asyncio.to_thread(store.get_coach_settings, user_id)
+    return _build_coach_settings_response(user_id, settings)
+
+
+@app.put(
+    "/v1/users/{user_id}/coach/settings",
+    response_model=CoachSettingsResponse,
+    tags=["coach"],
+)
+async def coach_settings_update_endpoint(user_id: str, payload: CoachSettingsUpdateRequest) -> CoachSettingsResponse:
+    store = BehaviourStore.from_env()
+    if store is None:
+        raise HTTPException(status_code=503, detail="Behaviour store not configured")
+
+    existing = await asyncio.to_thread(store.get_coach_settings, user_id)
+    persona_info = (existing or {}).get("persona") or {}
+    follow_info = (existing or {}).get("follow_up") or {}
+
+    persona_name = payload.persona if payload.persona is not None else persona_info.get("name")
+    persona_tone = payload.tone if payload.tone is not None else persona_info.get("tone")
+    persona_config = resolve_persona(persona_name, persona_tone)
+
+    language = payload.language if payload.language is not None else persona_info.get("language") or persona_config.language
+    traits_source = payload.traits if payload.traits is not None else persona_info.get("traits")
+    traits_list = list(traits_source or persona_config.traits)
+
+    follow_payload = payload.follow_up
+    if follow_payload and follow_payload.enabled is not None:
+        follow_enabled = follow_payload.enabled
+    elif follow_payload and any(
+        value is not None
+        for value in (follow_payload.frequency, follow_payload.local_time, follow_payload.topics)
+    ):
+        follow_enabled = True
+    else:
+        follow_enabled = bool(follow_info.get("enabled"))
+
+    if follow_payload and follow_payload.frequency is not None:
+        follow_frequency = follow_payload.frequency
+    else:
+        follow_frequency = follow_info.get("frequency")
+
+    if follow_payload and follow_payload.local_time is not None:
+        follow_time = follow_payload.local_time
+    else:
+        follow_time = follow_info.get("time") or follow_info.get("local_time")
+
+    if follow_payload and follow_payload.topics is not None:
+        follow_topics = list(follow_payload.topics)
+    else:
+        follow_topics = list(follow_info.get("topics") or [])
+
+    if not follow_enabled:
+        follow_frequency = "none"
+        follow_time = None
+        follow_topics = []
+    else:
+        if not follow_frequency or follow_frequency.lower() == "none":
+            follow_frequency = "daily"
+        follow_topics = list(follow_topics or [])
+
+    await asyncio.to_thread(
+        store.upsert_coach_settings,
+        user_id=user_id,
+        persona=persona_config.name,
+        tone=persona_config.tone,
+        traits=traits_list,
+        language=language,
+        follow_up_enabled=follow_enabled,
+        follow_up_frequency=follow_frequency,
+        follow_up_time=follow_time,
+        follow_up_topics=follow_topics,
+    )
+
+    updated = await asyncio.to_thread(store.get_coach_settings, user_id)
+    return _build_coach_settings_response(user_id, updated)
+
+
+@app.get(
+    "/v1/coach/follow-ups/due",
+    response_model=FollowUpDueResponse,
+    tags=["coach"],
+)
+async def coach_follow_ups_due_endpoint(
+    limit: int = Query(20, ge=1, le=200, description="Maximum number of due follow-ups to return"),
+    before: Optional[str] = Query(
+        None,
+        description="Optional ISO8601 timestamp to bound the due window; defaults to current time",
+    ),
+) -> FollowUpDueResponse:
+    store = BehaviourStore.from_env()
+    if store is None:
+        raise HTTPException(status_code=503, detail="Behaviour store not configured")
+
+    records = await asyncio.to_thread(
+        store.fetch_due_follow_ups,
+        before=before,
+        limit=limit,
+    )
+    items = [
+        FollowUpItem(
+            **{
+                **record,
+                "context": record.get("context") or {},
+            }
+        )
+        for record in records
+    ]
+    return FollowUpDueResponse(items=items, fetched_at=datetime.now(tz=UTC).isoformat())
+
+
+@app.post(
+    "/v1/coach/follow-ups/{follow_up_id}/deliver",
+    response_model=FollowUpItem,
+    tags=["coach"],
+)
+async def coach_follow_up_deliver_endpoint(
+    follow_up_id: int,
+    payload: FollowUpDeliveryRequest,
+) -> FollowUpItem:
+    store = BehaviourStore.from_env()
+    if store is None:
+        raise HTTPException(status_code=503, detail="Behaviour store not configured")
+
+    record = await asyncio.to_thread(store.get_follow_up_by_id, follow_up_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Follow-up not found")
+
+    await asyncio.to_thread(
+        store.mark_follow_up_sent,
+        follow_up_id,
+        delivered_at=payload.delivered_at,
+    )
+
+    updated = await asyncio.to_thread(store.get_follow_up_by_id, follow_up_id)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Follow-up not found after update")
+
+    return FollowUpItem(
+        **{
+            **updated,
+            "context": updated.get("context") or {},
+        }
+    )
+
+
+@app.get(
+    "/v1/users/{user_id}/conversation/history",
+    response_model=ConversationHistoryResponse,
+    tags=["chat"],
+)
+async def conversation_history_endpoint(
+    user_id: str,
+    limit: int = Query(10, ge=1, le=100, description="Max number of recent conversation envelopes to return"),
+) -> ConversationHistoryResponse:
+    """Return recent sanitized conversation envelopes for the requested user."""
+
+    items = await asyncio.to_thread(
+        fetch_conversation_history,
+        user_id,
+        limit=limit,
+    )
+
+    return ConversationHistoryResponse(user_id=user_id, items=items)
+
+
+@app.get(
+    "/v1/users/{user_id}/memory",
+    response_model=ConversationMemoryResponse,
+    tags=["chat"],
+)
+async def conversation_memory_endpoint(
+    user_id: str,
+    limit: int = Query(20, ge=1, le=200, description="Number of memory entries to return"),
+) -> ConversationMemoryResponse:
+    """Return aggregated conversation memory entries for a user."""
+
+    store = BehaviourStore.from_env()
+    if store is None:
+        raise HTTPException(status_code=503, detail="Behaviour store not configured")
+
+    memory = await asyncio.to_thread(
+        store.fetch_conversation_memory,
+        user_id,
+        limit=limit,
+    )
+
+    return ConversationMemoryResponse(user_id=user_id, **memory)
+
+
+if __name__ == "__main__":  # pragma: no cover - convenience launcher
+    try:
+        import uvicorn  # type: ignore
+    except ImportError as exc:  # pragma: no cover - CLI guard
+        raise SystemExit("uvicorn must be installed to launch the API") from exc
+
+    uvicorn.run("orchestrator.conversation.api:app", host="0.0.0.0", port=8000, reload=False)

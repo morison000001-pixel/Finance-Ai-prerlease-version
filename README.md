@@ -117,6 +117,9 @@ python -m orchestrator.cli "بک تست 90 روزه سولانا روی تایم
 
 # Force synthetic datasets for fast QA
 python -m orchestrator.cli "یک تست سریع برای rsi می‌خوام" --execute --synthetic
+
+# Override an active psychology cooldown (use sparingly)
+python -m orchestrator.cli "می‌خوام همین الان ترید کنم" --execute --override-cooldown
 ```
 
 Artifacts:
@@ -124,6 +127,94 @@ Artifacts:
 - JSON responses (stdout or `--save` path) match `orchestrator/response_schema.py`.
 - Audit logs append to `orchestrator/logs/audit.log.jsonl`.
 - Execution drops charts/trades in `solana-datasets/` via the Java runner.
+
+---
+
+### Conversation API (lazy stub)
+
+A lightweight FastAPI surface mirrors the CLI without forcing plan execution or
+heavy data pulls until explicitly requested.
+
+```bash
+# Launch the API (install dependencies from orchestrator/requirements.txt)
+uvicorn orchestrator.conversation.api:app --reload
+
+# Example call
+curl -X POST http://localhost:8000/v1/chat \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": "demo-user", "message": "برای SOLUSDT بک تست بگیر", "dry_run": true}'
+
+# Force through an active cooldown (not recommended for production callers)
+curl -X POST http://localhost:8000/v1/chat \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": "demo-user", "message": "همین الان بک تست بزن", "execute": true, "override_cooldown": true}'
+
+# Fetch aggregate psychology summary (7-day window by default)
+curl http://localhost:8000/v1/users/demo-user/psychology/summary
+```
+
+The response returns the orchestration envelope; set `execute=true` to trigger
+real runs. Audit logs remain intact, and if `AI_EVENT_STREAM_URL` is present the
+sanitized payload is published to the configured Redis stream.
+
+Set `AI_BEHAVIOUR_STORE_PATH` to persist lightweight user metrics in a local
+SQLite feature store (`data/feature_store/behaviour.sqlite`, for example). The
+store tracks prompt counts, execution totals, and last-plan metadata for quick
+behavioural summaries.
+
+When the behaviour store is configured you can also retrieve recent psychology
+snapshots (sentiment, score, bias flags, recommendations) for a user via:
+
+```bash
+curl http://localhost:8000/v1/users/demo-user/psychology?limit=5
+```
+
+Need quick aggregates? Query the summary endpoint:
+
+```bash
+curl http://localhost:8000/v1/users/demo-user/psychology/summary?lookback_days=7
+```
+
+Enable the Market Pulse card by toggling:
+
+- `AI_MARKET_PULSE_ENABLED=1`
+- optional metrics inputs: `AI_NEWS_SENTIMENT_PATH` (file containing value -1..1),
+  `AI_ONCHAIN_HEAT_PATH` (0..1), and a cache location via `AI_MARKET_PULSE_CACHE_PATH`.
+- optional news feed enrichment: set `AI_NEWS_FEED_PATH` to a JSON/JSONL feed of
+  articles including `sentiment` (-1..1), `impact` (>=0), and `published_at`
+  timestamps; tune freshness with `AI_NEWS_FEED_MAX_AGE_HOURS` (default 12) and
+  decay weighting via `AI_NEWS_FEED_HALF_LIFE_HOURS` (default 6).
+- optional LLM intent router: configure `AI_INTENT_LLM_ENDPOINT`,
+  `AI_INTENT_LLM_API_KEY`, and optionally `AI_INTENT_LLM_MODEL`; when absent the
+  rule-based heuristics handle classification.
+
+Once enabled you can retrieve the snapshot directly from the conversation API:
+
+```bash
+curl "http://localhost:8000/v1/market/pulse?allow_cache=true"
+```
+
+Looking for execution benchmarks and mistake hotspots? The behaviour insight
+endpoint returns user metrics, cohort comparisons, and common bias flags:
+
+```bash
+curl "http://localhost:8000/v1/users/demo-user/behaviour/insights?lookback_days=30"
+```
+
+Every orchestrated prompt now enriches the response envelope with
+`artifacts.behaviour` data (`profile`, `insights`) so client applications can
+surface execution rates, failure deltas vs. cohort, and the top three bias
+signals detected during the lookback window.
+
+A financial-psychology stub also runs inline: the orchestrator labels each
+message’s sentiment (Persian + English), raises early bias flags (e.g.
+emotional distress, overconfidence), computes a 0–100 psychology score with
+qualitative guidance, and emits behaviour-aware recommendations (cooldowns,
+risk nudges) plus a rolling summary (`artifacts.psychology.summary`). These appear in the response envelope under
+`metadata.sentiment` and `artifacts.psychology`. When `AI_BEHAVIOUR_STORE_PATH`
+is configured the snapshots are appended to the SQLite store so you can track
+psychology trends over time. Active cooldowns automatically block executions
+unless the caller provides the override flag shown above.
 
 ---
 
