@@ -433,7 +433,7 @@ class BehaviourStore:
                    bias_flags, recommendations
             FROM psychology_snapshots
             WHERE user_id = ?
-            ORDER BY logged_at DESC
+            ORDER BY logged_at DESC, ROWID DESC
             LIMIT ?
             """,
             (user_id, limit),
@@ -533,7 +533,7 @@ class BehaviourStore:
             SELECT logged_at, sentiment_score, psychology_score, psychology_level, bias_flags, recommendations
             FROM psychology_snapshots
             WHERE user_id = ? AND logged_at >= ?
-            ORDER BY logged_at DESC
+            ORDER BY logged_at DESC, ROWID DESC
             """,
             (user_id, cutoff_iso),
         )
