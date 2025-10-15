@@ -87,3 +87,38 @@ def fetch_latest_dataset(base_url: str) -> Optional[ChartDataset]:
         svg_url=svg_url,
         last_modified=latest_entry.get("last_modified", ""),
     )
+
+
+def fetch_indicator_leaderboard(base_url: str, dataset_id: str) -> Optional[Dict[str, Any]]:
+    try:
+        payload = _http_get_json(f"{base_url}/charts/{dataset_id}/indicators")
+    except (URLError, HTTPError, TimeoutError, json.JSONDecodeError, ValueError):
+        return None
+
+    if not isinstance(payload, dict):
+        return None
+
+    payload.setdefault("dataset_id", dataset_id)
+
+    indicators = payload.get("indicators")
+    if indicators is None:
+        payload["indicators"] = []
+
+    return payload
+
+
+def fetch_dataset_summary(base_url: str, dataset_id: str) -> Optional[Dict[str, Any]]:
+    try:
+        payload = _http_get_json(f"{base_url}/charts/{dataset_id}/summary")
+    except (URLError, HTTPError, TimeoutError, json.JSONDecodeError, ValueError):
+        return None
+
+    if not isinstance(payload, dict):
+        return None
+
+    payload.setdefault("dataset_id", dataset_id)
+    summary = payload.get("summary")
+    if isinstance(summary, dict):
+        return summary
+
+    return None

@@ -1,7 +1,8 @@
 # Solana Scalper ML Pipeline
 
 This directory hosts the machine learning workflow that augments the TA4J scalper
-strategy with a gradient-boosted trade filter.
+strategy with gradient-boosted trade filters. The original XGBoost model now has a
+sequence-aware LightGBM counterpart for cross-asset prompts.
 
 ## Prerequisites
 
@@ -62,6 +63,27 @@ The backtest run also emits `solana_scalper_chart_*.csv` alongside the trade
 dataset, containing one-minute OHLC bars with entry/exit signal counts and the
 running equity curve—perfect for downstream chart rendering.
 
+### Sequence-aware LightGBM model
+
+Complement the XGBoost trade filter with a lagged-feature LightGBM classifier:
+
+```bash
+python train_sequence_model.py \
+  --input ../solana-datasets/solana_scalper_trades_*.csv \
+  --output-model models/solana_scalper_lgbm.txt \
+  --output-report models/solana_scalper_lgbm_report.json
+```
+
+- `--lags` controls how many historical steps to include (default `1,2,3`).
+- `--lag-columns` lets you customise the indicator fields that receive lagged
+  copies. By default the script lags fast/slow EMAs, RSI, multi-timeframe trend
+  flags, and volume/ATR signals.
+- Set `--dry-run` to inspect the dataset after lag augmentation without fitting
+  a model.
+
+The resulting model file (`.txt`) can be loaded via LightGBM’s Python runtime or
+converted to other formats (JSON/ONNX) for integration with downstream services.
+
 ### Interactive charts
 
 Convert the exported CSVs into a zoomable HTML chart:
@@ -96,24 +118,3 @@ After the trade log, the backtest prints an **ML gate telemetry** section that
 captures total evaluations, approvals, rejections, NaN pass-throughs, and
 probability statistics. The same data is written to the Java logger, and you can
 serialize it downstream via `MlTelemetrySnapshot.asMap()`.
-
-The backtest run also emits `solana_scalper_chart_*.csv` alongside the trade
-dataset, containing one-minute OHLC bars with entry/exit signal counts and the
-running equity curve—perfect for downstream chart rendering.
-
-### Interactive charts
-
-Convert the exported CSVs into a zoomable HTML chart:
-
-```bash
-python visualize_chart.py \
-  --chart-csv ../solana-datasets/solana_scalper_chart_20251008_000000.csv \
-  --trades-csv ../solana-datasets/solana_scalper_trades_20251008_000000.csv \
-  --limit 20000
-```
-
-By default the HTML markup is streamed to stdout—pipe it directly to your web
-server response layer or to `less` for a quick peek. Pass `--output` only when
-you explicitly need a file on disk. Adjust `--limit` (or omit it) depending on
-how much history you want to load at once; very large files remain interactive
-thanks to Plotly’s range slider and zoom controls.

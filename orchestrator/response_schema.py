@@ -8,7 +8,12 @@ from uuid import uuid4
 
 from .intent_router import IntentResult
 from .plan_builder import Plan
-from .dashboard_client import fetch_latest_dataset, get_facade_base_url
+from .dashboard_client import (
+    fetch_latest_dataset,
+    fetch_indicator_leaderboard,
+    fetch_dataset_summary,
+    get_facade_base_url,
+)
 
 
 def _to_iso(dt: datetime | None) -> Optional[str]:
@@ -80,7 +85,21 @@ def _fetch_dashboard_artifacts(plan: Plan, execution: Dict[str, Any] | None) -> 
     if not dataset:
         return []
 
-    return [dataset.as_artifact()]
+    artifact = dataset.as_artifact()
+    analytics: dict[str, Any] = {}
+
+    summary = fetch_dataset_summary(base_url, dataset.dataset_id)
+    if summary:
+        analytics["summary"] = summary
+
+    indicator_leaderboard = fetch_indicator_leaderboard(base_url, dataset.dataset_id)
+    if indicator_leaderboard and indicator_leaderboard.get("indicators"):
+        analytics["indicator_leaderboard"] = indicator_leaderboard
+
+    if analytics:
+        artifact["analytics"] = analytics
+
+    return [artifact]
 
 
 def _collect_errors(execution: Dict[str, Any] | None) -> list[Dict[str, Any]]:

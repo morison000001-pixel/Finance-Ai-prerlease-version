@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import subprocess
 from datetime import UTC, datetime
+import json
+import sys
 from time import monotonic
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -106,6 +108,91 @@ def execute_job(job: Dict[str, Any], *, base_dir: Path, dry_run: bool) -> Dict[s
     return result
 
 
+def _run_python_ml(job_id: str, job_type: str, payload: Dict[str, Any], base_dir: Path) -> Dict[str, Any]:
+    runner_script = base_dir / "ml" / "service_runner.py"
+    if not runner_script.exists():
+        return {
+            "job_id": job_id,
+            "type": job_type,
+            "runner": "python-ml",
+            "status": "FAILED",
+            "error": "ML service runner script not found",
+        }
+
+    command = [sys.executable, str(runner_script), "--job-type", job_type]
+    envelope = {
+        "job_id": job_id,
+        "job_type": job_type,
+        "payload": payload,
+    }
+
+    try:
+        process = subprocess.run(
+            command,
+            cwd=base_dir / "ml",
+            input=json.dumps(envelope),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        return {
+            "job_id": job_id,
+            "type": job_type,
+            "runner": "python-ml",
+            "status": "FAILED",
+            "error": f"Failed to invoke ML runner: {exc}",
+        }
+
+    stdout = process.stdout or ""
+    stderr = process.stderr or ""
+
+    if process.returncode != 0:
+        message = stderr.strip() or stdout.strip() or "ML job failed"
+        return {
+            "job_id": job_id,
+            "type": job_type,
+            "runner": "python-ml",
+            "status": "FAILED",
+            "error": message,
+            "stdout": stdout,
+            "stderr": stderr,
+        }
+
+    try:
+        payload_out = json.loads(stdout or "{}")
+    except json.JSONDecodeError as exc:
+        return {
+            "job_id": job_id,
+            "type": job_type,
+            "runner": "python-ml",
+            "status": "FAILED",
+            "error": f"Invalid ML runner output: {exc}",
+            "stdout": stdout,
+            "stderr": stderr,
+        }
+
+    if not isinstance(payload_out, dict):
+        return {
+            "job_id": job_id,
+            "type": job_type,
+            "runner": "python-ml",
+            "status": "FAILED",
+            "error": "ML runner output must be a JSON object",
+            "stdout": stdout,
+            "stderr": stderr,
+        }
+
+    payload_out.setdefault("job_id", job_id)
+    payload_out.setdefault("type", job_type)
+    payload_out.setdefault("runner", "python-ml")
+    if stdout:
+        payload_out.setdefault("stdout", stdout)
+    if stderr:
+        payload_out.setdefault("stderr", stderr)
+    return payload_out
+
+
 def _run_backtest(job_id: str, job_type: str, payload: Dict[str, Any], base_dir: Path) -> Dict[str, Any]:
     mvn_path = base_dir / "apache-maven-3.9.6" / "apache-maven-3.9.6" / "bin" / "mvn"
     data_dir = base_dir / "solana-datasets"
@@ -167,20 +254,6 @@ def _run_backtest(job_id: str, job_type: str, payload: Dict[str, Any], base_dir:
             "datasets": dataset_files,
         },
     }
-
-
-def _run_python_ml(job_id: str, job_type: str, payload: Dict[str, Any], base_dir: Path) -> Dict[str, Any]:
-    # Placeholder for ML service invocation.
-    return {
-        "job_id": job_id,
-        "type": job_type,
-        "runner": "python-ml",
-        "status": "SKIPPED",
-        "message": "ML executor not yet implemented",
-        "payload": payload,
-    }
-
-
 def _prepare_datasets(plan: Plan) -> List[Dict[str, Any]]:
     service = BinanceDataService()
     reports: List[Dict[str, Any]] = []

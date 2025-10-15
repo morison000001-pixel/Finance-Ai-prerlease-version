@@ -4,3 +4,4 @@ pydantic>=2.6
 redis>=5.0
 uvicorn[standard]>=0.29
 vaderSentiment>=3.3
+duckdb>=0.10

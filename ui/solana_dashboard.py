@@ -9,6 +9,7 @@ candlestick chart with entry/exit markers, plus basic trade statistics.
 from __future__ import annotations
 
 import math
+import os
 from io import BytesIO
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
@@ -18,6 +19,13 @@ from dash import Dash, Input, Output, State, dcc, html
 import plotly.graph_objects as go
 import plotly.io as pio
 from plotly.subplots import make_subplots
+
+from analytics import IndicatorLeaderboardRecord, PortfolioHeatmapRecord
+from analytics.feature_store import (
+    FeatureStoreUnavailable,
+    list_indicator_leaderboard,
+    list_portfolio_heatmap,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "solana-datasets"
@@ -75,6 +83,18 @@ TRADE_COLUMNS = [
     "gross_return_pct",
     "is_profitable",
 ]
+
+INDICATOR_FLAG_LABELS = {
+    "volume_ok": "حجم مطلوب",
+    "volatility_ok": "نوسان قابل قبول",
+    "trend_long": "روند همسو",
+    "impulse_long": "شتاب حرکتی",
+    "bias_long": "سوگیری تایید شده",
+    "price_above_vwap_band": "قیمت بالای باند VWAP",
+    "price_below_vwap_band": "قیمت پایین باند VWAP",
+    "rsi_above_buy": "RSI بالای آستانه خرید",
+    "rsi_below_sell": "RSI پایین آستانه فروش",
+}
 
 
 def find_chart_files(data_dir: Path) -> List[Path]:
@@ -264,31 +284,35 @@ def render_stats_cards(stats: Dict[str, Optional[float]], has_trades: bool) -> L
     return cards
 
 
-def render_signal_cards(df_chart: pd.DataFrame, df_trades: Optional[pd.DataFrame]) -> List[html.Div]:
+def summarize_signal_context(df_chart: pd.DataFrame, df_trades: Optional[pd.DataFrame]) -> Dict[str, object]:
+    cards: List[Dict[str, object]] = []
+
     if df_chart is None or df_chart.empty:
-        return [
-            _signal_card(
-                "Signal overview",
-                "Waiting for chart",
-                ["Load a dataset to surface the most recent signal context."],
-                muted=True,
-            )
-        ]
+        cards.append(
+            {
+                "title": "Signal overview",
+                "headline": "Waiting for chart",
+                "details": ["Load a dataset to surface the most recent signal context."],
+                "muted": True,
+            }
+        )
+        return {"status": "no_chart", "cards": cards, "latest_trade": None, "confidence": None, "rationale": []}
 
     if df_trades is None or df_trades.empty:
         last_price = df_chart["close"].iloc[-1]
         last_time = df_chart["timestamp_iso"].iloc[-1]
-        return [
-            _signal_card(
-                "Signal overview",
-                "No trades exported",
-                [
+        cards.append(
+            {
+                "title": "Signal overview",
+                "headline": "No trades exported",
+                "details": [
                     f"Latest bar {last_time.strftime('%Y-%m-%d %H:%M UTC')} at {last_price:.4f} USDT.",
                     "Run the strategy with trade export enabled to see entry/exit guidance.",
                 ],
-                muted=True,
-            )
-        ]
+                "muted": True,
+            }
+        )
+        return {"status": "no_trades", "cards": cards, "latest_trade": None, "confidence": None, "rationale": []}
 
     latest_trade = df_trades.iloc[-1]
     entry_idx = _safe_index(latest_trade, "entry_index")
@@ -302,52 +326,125 @@ def render_signal_cards(df_chart: pd.DataFrame, df_trades: Optional[pd.DataFrame
     side = str(latest_trade.get("side", "n/a")).upper()
 
     confidence_window = df_trades.tail(12)
-    hit_rate = confidence_window["is_profitable"].mean()
-    expectancy = confidence_window["gross_return_pct"].mean()
+    hit_rate = float("nan")
+    expectancy = float("nan")
+    if "is_profitable" in confidence_window.columns:
+        hit_rate = confidence_window["is_profitable"].mean()
+    if "gross_return_pct" in confidence_window.columns:
+        expectancy = confidence_window["gross_return_pct"].mean()
     confidence_label = _confidence_label(hit_rate)
 
     rationale_items = list(_rationale_messages(latest_trade))
     if not rationale_items:
         rationale_items.append("No qualitative signals exported for this trade.")
 
-    clean_hit_rate = None if hit_rate is None or math.isnan(hit_rate) else float(hit_rate)
-    clean_expectancy = None if expectancy is None or math.isnan(expectancy) else float(expectancy)
-    clean_gross = None if gross_return is None or math.isnan(gross_return) else float(gross_return)
+    clean_hit_rate = _coerce_optional_float(hit_rate)
+    clean_expectancy = _coerce_optional_float(expectancy)
+    clean_gross = _coerce_optional_float(gross_return)
+    clean_holding = _coerce_optional_int(holding)
 
-    cards = [
-        _signal_card(
-            "Latest signal",
-            f"{side} @ {_format_optional(entry_price, precision=2)} USDT",
-            [
-                f"Entry: {entry_time}" if entry_time else "Entry time unavailable",
-                f"Exit target: {_format_optional(exit_price, precision=2)} USDT" if exit_price is not None else "Exit target unavailable",
-                f"Holding window: {int(holding)} bars" if holding is not None and not math.isnan(holding) else "Holding window unavailable",
-            ],
-        ),
-        _signal_card(
-            "Confidence",
-            confidence_label,
-            [
-                f"Hit rate (last {len(confidence_window)} trades): {_format_optional(clean_hit_rate, suffix='%', precision=0, scale=100)}",
-                f"Avg return: {_format_optional(clean_expectancy, suffix='%', precision=2)}",
-                f"Latest trade PnL: {_format_optional(clean_gross, suffix='%', precision=2)}",
-            ],
-        ),
-        _signal_card(
-            "Rationale",
-            "Context",
-            rationale_items,
-        ),
-    ]
+    latest_summary = {
+        "side": side,
+        "entry_price": entry_price,
+        "exit_price": exit_price,
+        "entry_time": entry_time,
+        "exit_time": exit_time,
+        "bars_held": clean_holding,
+        "gross_return_pct": clean_gross,
+    }
 
-    return cards
+    confidence_summary = {
+        "label": confidence_label,
+        "window": len(confidence_window),
+        "hit_rate": clean_hit_rate,
+        "avg_return_pct": clean_expectancy,
+    }
+
+    cards.extend(
+        [
+            {
+                "title": "Latest signal",
+                "headline": f"{side} @ {_format_optional(entry_price, precision=2)} USDT",
+                "details": [
+                    f"Entry: {entry_time}" if entry_time else "Entry time unavailable",
+                    f"Exit target: {_format_optional(exit_price, precision=2)} USDT" if exit_price is not None else "Exit target unavailable",
+                    f"Holding window: {clean_holding} bars" if clean_holding is not None else "Holding window unavailable",
+                ],
+                "muted": False,
+            },
+            {
+                "title": "Confidence",
+                "headline": confidence_label,
+                "details": [
+                    f"Hit rate (last {len(confidence_window)} trades): {_format_optional(clean_hit_rate, suffix='%', precision=0, scale=100)}",
+                    f"Avg return: {_format_optional(clean_expectancy, suffix='%', precision=2)}",
+                    f"Latest trade PnL: {_format_optional(clean_gross, suffix='%', precision=2)}",
+                ],
+                "muted": False,
+            },
+            {
+                "title": "Rationale",
+                "headline": "Context",
+                "details": rationale_items,
+                "muted": False,
+            },
+        ]
+    )
+
+    return {
+        "status": "ready",
+        "cards": cards,
+        "latest_trade": latest_summary,
+        "confidence": confidence_summary,
+        "rationale": rationale_items,
+    }
+
+
+def render_signal_cards(df_chart: pd.DataFrame, df_trades: Optional[pd.DataFrame]) -> List[html.Div]:
+    summary = summarize_signal_context(df_chart, df_trades)
+    html_cards: List[html.Div] = []
+    for card in summary.get("cards", []):
+        html_cards.append(
+            _signal_card(
+                card.get("title", ""),
+                card.get("headline", ""),
+                card.get("details", []),
+                muted=bool(card.get("muted")),
+            )
+        )
+    return html_cards
 
 
 def _format_optional(value: Optional[float], suffix: str = "", precision: int = 2, scale: Optional[float] = None) -> str:
     if value is None:
         return "n/a"
-    scaled = value * scale if scale is not None else value
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError):
+        return "n/a"
+    if math.isnan(numeric):
+        return "n/a"
+    scaled = numeric * scale if scale is not None else numeric
     return f"{scaled:.{precision}f}{suffix}"
+
+
+def _coerce_optional_float(value: object) -> Optional[float]:
+    if value is None:
+        return None
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError):
+        return None
+    if math.isnan(numeric):
+        return None
+    return numeric
+
+
+def _coerce_optional_int(value: object) -> Optional[int]:
+    numeric = _coerce_optional_float(value)
+    if numeric is None:
+        return None
+    return int(numeric)
 
 
 def _stat_card(title: str, value: str) -> html.Div:
@@ -454,11 +551,489 @@ def _rationale_messages(trade_row: pd.Series) -> Iterable[str]:
             yield message
 
 
+def compute_indicator_leaderboard(df_trades: Optional[pd.DataFrame]) -> tuple[List[Dict[str, float]], Optional[float]]:
+    if df_trades is None or df_trades.empty:
+        return [], None
+
+    if "is_profitable" not in df_trades.columns:
+        return [], None
+
+    total_trades = int(len(df_trades))
+    baseline_win_rate = df_trades["is_profitable"].mean()
+    leaderboard: List[Dict[str, float]] = []
+
+    for column, label in INDICATOR_FLAG_LABELS.items():
+        if column not in df_trades.columns:
+            continue
+
+        active_mask = df_trades[column] == 1
+        activation_count = int(active_mask.sum())
+        if activation_count == 0:
+            continue
+
+        active_subset = df_trades.loc[active_mask]
+        win_rate = active_subset["is_profitable"].mean()
+        avg_return = active_subset["gross_return_pct"].mean() if "gross_return_pct" in active_subset else float("nan")
+
+        leaderboard.append(
+            {
+                "id": column,
+                "label": label,
+                "activations": activation_count,
+                "activation_share": activation_count / total_trades if total_trades else 0.0,
+                "win_rate": win_rate,
+                "avg_return": avg_return,
+            }
+        )
+
+    leaderboard.sort(key=lambda row: (row["win_rate"] if row["win_rate"] is not None and not math.isnan(row["win_rate"]) else -1), reverse=True)
+    return leaderboard, baseline_win_rate
+
+
+def build_indicator_leaderboard_chart(leaderboard: List[Dict[str, float]], baseline: Optional[float]) -> go.Figure:
+    if not leaderboard:
+        fig = go.Figure()
+        fig.update_layout(
+            template="plotly_white",
+            xaxis_title="Win rate (%)",
+            yaxis_title="Indicator",
+            annotations=[
+                dict(
+                    text="Indicator statistics unavailable",
+                    xref="paper",
+                    yref="paper",
+                    x=0.5,
+                    y=0.5,
+                    showarrow=False,
+                    font=dict(size=16, color="#6c757d"),
+                )
+            ],
+        )
+        return fig
+
+    top_items = leaderboard[:8]
+    y = [item["label"] for item in top_items]
+    win_rates = [item["win_rate"] * 100 if item["win_rate"] is not None and not math.isnan(item["win_rate"]) else None for item in top_items]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=win_rates,
+            y=y,
+            orientation="h",
+            marker_color="#1f77b4",
+            text=[f"{wr:.1f}%" if wr is not None else "n/a" for wr in win_rates],
+            textposition="auto",
+            hovertemplate="Win rate: %{x:.2f}%<extra></extra>",
+        )
+    )
+
+    if baseline is not None and not math.isnan(baseline):
+        fig.add_shape(
+            type="line",
+            x0=baseline * 100,
+            x1=baseline * 100,
+            y0=-0.5,
+            y1=len(top_items) - 0.5,
+            line=dict(color="#6c757d", dash="dash"),
+        )
+        fig.add_annotation(
+            x=baseline * 100,
+            y=len(top_items) - 0.4,
+            text=f"Baseline {baseline * 100:.1f}%",
+            showarrow=False,
+            font=dict(size=11, color="#6c757d"),
+            xanchor="left",
+        )
+
+    fig.update_layout(
+        template="plotly_white",
+        xaxis_title="Win rate (%)",
+        yaxis_title="Indicator",
+        margin=dict(l=10, r=10, t=30, b=10),
+    )
+    fig.update_yaxes(autorange="reversed")
+    return fig
+
+
+def render_indicator_table(leaderboard: List[Dict[str, float]], baseline: Optional[float]) -> html.Div:
+    if not leaderboard:
+        return html.Div("Indicator metrics will appear after importing a trade dataset.", className="muted")
+
+    header = ["Indicator", "Activations", "Share", "Win rate", "Δ vs baseline", "Avg return"]
+    rows = []
+    for item in leaderboard:
+        win_rate = item["win_rate"]
+        delta = None
+        if win_rate is not None and not math.isnan(win_rate) and baseline is not None and not math.isnan(baseline):
+            delta = (win_rate - baseline) * 100
+        rows.append(
+            html.Tr(
+                [
+                    html.Td(item["label"]),
+                    html.Td(f"{int(item['activations']):,}"),
+                    html.Td(f"{item['activation_share'] * 100:.1f}%"),
+                    html.Td("n/a" if win_rate is None or math.isnan(win_rate) else f"{win_rate * 100:.1f}%"),
+                    html.Td("n/a" if delta is None else f"{delta:+.1f}%"),
+                    html.Td(
+                        "n/a"
+                        if item["avg_return"] is None or math.isnan(item["avg_return"])
+                        else f"{item['avg_return']:.2f}%"
+                    ),
+                ]
+            )
+        )
+
+    table = html.Table(
+        [
+            html.Thead(html.Tr([html.Th(col) for col in header])),
+            html.Tbody(rows),
+        ],
+        style={
+            "width": "100%",
+            "borderCollapse": "collapse",
+            "marginTop": "12px",
+        },
+    )
+
+    return html.Div(
+        table,
+        style={
+            "overflowX": "auto",
+        },
+    )
+
+
+def _fetch_global_indicator_leaderboard(per_group: int = 4) -> Tuple[List[IndicatorLeaderboardRecord], Optional[str]]:
+    store_env = os.getenv("AI_FEATURE_STORE_PATH")
+    if not store_env:
+        return [], "AI_FEATURE_STORE_PATH is not configured."
+
+    try:
+        records = list_indicator_leaderboard(Path(store_env), per_group=per_group)
+    except FeatureStoreUnavailable as exc:
+        return [], f"Feature store unavailable: {exc}"
+    except Exception as exc:  # pragma: no cover - defensive guard for unexpected errors
+        return [], f"Failed to load indicator leaderboard: {exc}"
+
+    if not records:
+        return [], "Indicator leaderboard is empty. Ingest trade CSVs into the feature store first."
+
+    return records, None
+
+
+def build_global_indicator_chart(records: List[IndicatorLeaderboardRecord], error: Optional[str]) -> go.Figure:
+    if error:
+        fig = go.Figure()
+        fig.update_layout(
+            template="plotly_white",
+            xaxis_title="Expectancy (%)",
+            yaxis_title="Symbol / Timeframe",
+            annotations=[
+                dict(
+                    text=error,
+                    xref="paper",
+                    yref="paper",
+                    x=0.5,
+                    y=0.5,
+                    showarrow=False,
+                    font=dict(size=15, color="#6c757d"),
+                )
+            ],
+        )
+        return fig
+
+    if not records:
+        return build_global_indicator_chart(records, "Indicator leaderboard is empty. Ingest trade CSVs into the feature store first.")
+
+    top_records = records[:12]
+    y_labels = [f"{rec.symbol} {rec.timeframe} • #{rec.rank}" for rec in top_records]
+    expectancy_values = [rec.expectancy for rec in top_records]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=expectancy_values,
+            y=y_labels,
+            orientation="h",
+            marker_color="#17becf",
+            text=[f"{value:.2f}%" for value in expectancy_values],
+            textposition="auto",
+            hovertemplate="Expectancy: %{x:.2f}%<br>%{y}<extra></extra>",
+        )
+    )
+
+    fig.update_layout(
+        template="plotly_white",
+        xaxis_title="Expectancy (%)",
+        yaxis_title="Symbol / Timeframe",
+        margin=dict(l=10, r=10, t=30, b=10),
+    )
+    fig.update_yaxes(autorange="reversed")
+    return fig
+
+
+def render_global_indicator_table(records: List[IndicatorLeaderboardRecord], error: Optional[str]) -> html.Div:
+    if error:
+        return html.Div(error, className="muted")
+
+    if not records:
+        return html.Div("Indicator leaderboard is empty.", className="muted")
+
+    header = [
+        "Symbol",
+        "Timeframe",
+        "Rank",
+        "Run label",
+        "Trades",
+        "Win rate",
+        "Expectancy",
+        "Avg return",
+    ]
+
+    body_rows = []
+    for rec in records:
+        run_label = rec.run_label or rec.dataset_id
+        body_rows.append(
+            html.Tr(
+                [
+                    html.Td(rec.symbol),
+                    html.Td(rec.timeframe),
+                    html.Td(f"#{rec.rank}"),
+                    html.Td(run_label),
+                    html.Td(f"{rec.trades_total:,}"),
+                    html.Td(f"{rec.win_rate * 100:.1f}%"),
+                    html.Td(f"{rec.expectancy:.2f}%"),
+                    html.Td("n/a" if rec.avg_return_pct is None else f"{rec.avg_return_pct:.2f}%"),
+                ]
+            )
+        )
+
+    table = html.Table(
+        [
+            html.Thead(html.Tr([html.Th(col) for col in header])),
+            html.Tbody(body_rows),
+        ],
+        style={
+            "width": "100%",
+            "borderCollapse": "collapse",
+            "marginTop": "12px",
+        },
+    )
+
+    return html.Div(table, style={"overflowX": "auto"})
+
+
 def _marker_price(row: pd.Series, signal_type: str) -> float:
     buffer = (row["high"] - row["low"]) * 0.02 or 0.0001
     if signal_type == "entry_signals":
         return row["low"] - buffer
     return row["high"] + buffer
+
+
+def _timeframe_sort_key(timeframe: str) -> Tuple[int, int]:
+    if not timeframe:
+        return (999, 0)
+    unit = timeframe[-1].lower()
+    magnitude_part = timeframe[:-1]
+    try:
+        magnitude = int(magnitude_part)
+    except ValueError:
+        magnitude = 0
+    unit_order = {"m": 0, "h": 1, "d": 2, "w": 3}
+    return (unit_order.get(unit, 4), magnitude)
+
+
+def _fetch_portfolio_heatmap(min_trades: int = 5) -> Tuple[List[PortfolioHeatmapRecord], Optional[str]]:
+    store_env = os.getenv("AI_FEATURE_STORE_PATH")
+    if not store_env:
+        return [], "AI_FEATURE_STORE_PATH is not configured."
+
+    try:
+        records = list_portfolio_heatmap(Path(store_env), min_trades=min_trades)
+    except FeatureStoreUnavailable as exc:
+        return [], f"Feature store unavailable: {exc}"
+    except Exception as exc:  # pragma: no cover - defensive guard for unexpected errors
+        return [], f"Failed to load portfolio heatmap: {exc}"
+
+    if not records:
+        return [], "Portfolio heatmap is empty. Ingest trade CSVs into the feature store first."
+
+    return records, None
+
+
+def build_portfolio_heatmap_chart(records: List[PortfolioHeatmapRecord], error: Optional[str]) -> go.Figure:
+    if error:
+        fig = go.Figure()
+        fig.update_layout(
+            template="plotly_white",
+            xaxis_title="Timeframe",
+            yaxis_title="Symbol",
+            annotations=[
+                dict(
+                    text=error,
+                    xref="paper",
+                    yref="paper",
+                    x=0.5,
+                    y=0.5,
+                    showarrow=False,
+                    font=dict(size=15, color="#6c757d"),
+                )
+            ],
+        )
+        return fig
+
+    if not records:
+        return build_portfolio_heatmap_chart(records, "Portfolio heatmap is empty. Ingest trade CSVs into the feature store first.")
+
+    symbols = sorted({record.symbol for record in records})
+    timeframes = sorted({record.timeframe for record in records}, key=_timeframe_sort_key)
+    record_map = {(record.symbol, record.timeframe): record for record in records}
+
+    all_values = [record.expectancy_best for record in records if record.expectancy_best is not None and not math.isnan(record.expectancy_best)]
+    if all_values:
+        zmin = min(all_values)
+        zmax = max(all_values)
+        if math.isclose(zmin, zmax):
+            zmax = zmin + 1.0
+    else:
+        zmin = 0.0
+        zmax = 1.0
+
+    z_matrix: List[List[Optional[float]]] = []
+    text_matrix: List[List[str]] = []
+
+    for symbol in symbols:
+        row_values: List[Optional[float]] = []
+        row_text: List[str] = []
+        for timeframe in timeframes:
+            record = record_map.get((symbol, timeframe))
+            if record is None:
+                row_values.append(None)
+                row_text.append(f"{symbol} {timeframe}<br>No data")
+                continue
+
+            best_expectancy = record.expectancy_best
+            display_value = None if best_expectancy is None or math.isnan(best_expectancy) else float(best_expectancy)
+            row_values.append(display_value)
+
+            text_lines = [
+                f"{symbol} {timeframe}",
+                f"Best expectancy: {_format_optional(best_expectancy, suffix='%', precision=2)}",
+                f"Avg expectancy: {_format_optional(record.expectancy_avg, suffix='%', precision=2)}",
+                f"Win rate avg: {_format_optional(record.win_rate_avg, suffix='%', precision=1, scale=100)}",
+                f"Runs: {record.run_count:,} • Trades: {record.trades_total:,}",
+            ]
+            row_text.append("<br>".join(text_lines))
+
+        z_matrix.append(row_values)
+        text_matrix.append(row_text)
+
+    fig = go.Figure(
+        data=
+        [
+            go.Heatmap(
+                z=z_matrix,
+                x=timeframes,
+                y=symbols,
+                colorscale="Viridis",
+                zmin=zmin,
+                zmax=zmax,
+                colorbar=dict(title="Best expectancy (%)"),
+                hovertemplate="%{text}<extra></extra>",
+                text=text_matrix,
+            )
+        ]
+    )
+
+    fig.update_layout(
+        template="plotly_white",
+        xaxis_title="Timeframe",
+        yaxis_title="Symbol",
+        margin=dict(l=10, r=10, t=30, b=10),
+    )
+
+    return fig
+
+
+def render_portfolio_heatmap_summary(records: List[PortfolioHeatmapRecord], error: Optional[str]) -> List[html.Div]:
+    if error:
+        return [html.Div(error, className="muted")]
+
+    if not records:
+        return [html.Div("Portfolio heatmap is empty. Ingest trade CSVs into the feature store first.", className="muted")]
+
+    total_runs = sum(record.run_count for record in records)
+    total_trades = sum(record.trades_total for record in records)
+    buckets = len(records)
+
+    valid_records = [record for record in records if record.expectancy_best is not None and not math.isnan(record.expectancy_best)]
+    best_record = max(valid_records, key=lambda rec: rec.expectancy_best) if valid_records else None
+
+    cards = [
+        _stat_card("Buckets", f"{buckets:,}"),
+        _stat_card("Runs aggregated", f"{total_runs:,}"),
+        _stat_card("Trades aggregated", f"{total_trades:,}"),
+    ]
+
+    if best_record is not None:
+        best_text = f"{best_record.symbol} {best_record.timeframe} • {_format_optional(best_record.expectancy_best, suffix='%', precision=2)}"
+        cards.append(_stat_card("Top expectancy", best_text))
+
+    return cards
+
+
+def render_portfolio_heatmap_table(records: List[PortfolioHeatmapRecord], error: Optional[str]) -> html.Div:
+    if error:
+        return html.Div(error, className="muted")
+
+    if not records:
+        return html.Div("Portfolio heatmap is empty.", className="muted")
+
+    sorted_records = sorted(
+        records,
+        key=lambda record: (record.expectancy_best if record.expectancy_best is not None and not math.isnan(record.expectancy_best) else float("-inf")),
+        reverse=True,
+    )
+
+    header = [
+        "Symbol",
+        "Timeframe",
+        "Best expectancy",
+        "Avg expectancy",
+        "Win rate avg",
+        "Trades",
+        "Runs",
+    ]
+
+    rows = []
+    for record in sorted_records[:20]:
+        rows.append(
+            html.Tr(
+                [
+                    html.Td(record.symbol),
+                    html.Td(record.timeframe),
+                    html.Td(_format_optional(record.expectancy_best, suffix="%", precision=2)),
+                    html.Td(_format_optional(record.expectancy_avg, suffix="%", precision=2)),
+                    html.Td(_format_optional(record.win_rate_avg, suffix="%", precision=1, scale=100)),
+                    html.Td(f"{record.trades_total:,}"),
+                    html.Td(f"{record.run_count:,}"),
+                ]
+            )
+        )
+
+    table = html.Table(
+        [
+            html.Thead(html.Tr([html.Th(col) for col in header])),
+            html.Tbody(rows),
+        ],
+        style={
+            "width": "100%",
+            "borderCollapse": "collapse",
+        },
+    )
+
+    return html.Div(table, style={"overflowX": "auto"})
 
 
 def create_app(chart_files: List[Path]) -> Dash:
@@ -494,6 +1069,46 @@ def create_app(chart_files: List[Path]) -> Dash:
                     html.Div(id="signal-card-container", style={"display": "flex", "flexWrap": "wrap", "gap": "16px"}),
                 ]
             ),
+            html.Div(
+                [
+                    html.H2("Indicator leaderboard", style={"marginTop": "32px", "marginBottom": "12px"}),
+                    html.P(
+                        "Top guardrails ranked by win rate when active. Baseline line reflects overall trade win rate.",
+                        className="muted",
+                        style={"marginBottom": "8px"},
+                    ),
+                    dcc.Graph(id="indicator-leaderboard-chart", style={"height": "360px"}),
+                    html.Div(id="indicator-leaderboard-table", style={"marginTop": "8px"}),
+                ]
+            ),
+            html.Div(
+                [
+                    html.H2("Feature store leaderboard", style={"marginTop": "32px", "marginBottom": "12px"}),
+                    html.P(
+                        "Aggregated top-performing strategy runs from the DuckDB feature store.",
+                        className="muted",
+                        style={"marginBottom": "8px"},
+                    ),
+                    dcc.Graph(id="global-indicator-leaderboard-chart", style={"height": "360px"}),
+                    html.Div(id="global-indicator-leaderboard-table", style={"marginTop": "8px"}),
+                ]
+            ),
+            html.Div(
+                [
+                    html.H2("Portfolio opportunity heatmap", style={"marginTop": "32px", "marginBottom": "12px"}),
+                    html.P(
+                        "Expectancy-focused view across symbols/timeframes using feature-store aggregates.",
+                        className="muted",
+                        style={"marginBottom": "8px"},
+                    ),
+                    html.Div(
+                        id="portfolio-heatmap-summary",
+                        style={"display": "flex", "flexWrap": "wrap", "gap": "16px", "marginBottom": "12px"},
+                    ),
+                    dcc.Graph(id="portfolio-heatmap-chart", style={"height": "420px"}),
+                    html.Div(id="portfolio-heatmap-table", style={"marginTop": "8px"}),
+                ]
+            ),
             dcc.Download(id="download-png-file"),
             dcc.Download(id="download-svg-file"),
         ],
@@ -504,11 +1119,37 @@ def create_app(chart_files: List[Path]) -> Dash:
         Output("chart-graph", "figure"),
         Output("stats-container", "children"),
         Output("signal-card-container", "children"),
+        Output("indicator-leaderboard-chart", "figure"),
+        Output("indicator-leaderboard-table", "children"),
+        Output("global-indicator-leaderboard-chart", "figure"),
+        Output("global-indicator-leaderboard-table", "children"),
+        Output("portfolio-heatmap-summary", "children"),
+        Output("portfolio-heatmap-chart", "figure"),
+        Output("portfolio-heatmap-table", "children"),
         Input("chart-selector", "value"),
     )
     def update_chart(selected_value: Optional[str]):
+        global_records, global_error = _fetch_global_indicator_leaderboard()
+        global_chart = build_global_indicator_chart(global_records, global_error)
+        global_table = render_global_indicator_table(global_records, global_error)
+        portfolio_records, portfolio_error = _fetch_portfolio_heatmap()
+        portfolio_summary = render_portfolio_heatmap_summary(portfolio_records, portfolio_error)
+        portfolio_chart = build_portfolio_heatmap_chart(portfolio_records, portfolio_error)
+        portfolio_table = render_portfolio_heatmap_table(portfolio_records, portfolio_error)
+
         if not selected_value:
-            return go.Figure(), [], []
+            return (
+                go.Figure(),
+                [],
+                [],
+                go.Figure(),
+                html.Div("Select a dataset to view indicator metrics", className="muted"),
+                global_chart,
+                global_table,
+                portfolio_summary,
+                portfolio_chart,
+                portfolio_table,
+            )
 
         chart_path = DATA_DIR / selected_value
         df_chart = load_chart_df(chart_path)
@@ -519,7 +1160,21 @@ def create_app(chart_files: List[Path]) -> Dash:
         stats = summarize_stats(df_chart, df_trades)
         cards = render_stats_cards(stats, df_trades is not None and not df_trades.empty)
         signal_cards = render_signal_cards(df_chart, df_trades)
-        return figure, cards, signal_cards
+        leaderboard, baseline = compute_indicator_leaderboard(df_trades)
+        leaderboard_chart = build_indicator_leaderboard_chart(leaderboard, baseline)
+        leaderboard_table = render_indicator_table(leaderboard, baseline)
+        return (
+            figure,
+            cards,
+            signal_cards,
+            leaderboard_chart,
+            leaderboard_table,
+            global_chart,
+            global_table,
+            portfolio_summary,
+            portfolio_chart,
+            portfolio_table,
+        )
 
     @app.callback(
         Output("download-png-file", "data"),

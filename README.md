@@ -175,6 +175,20 @@ Need quick aggregates? Query the summary endpoint:
 curl http://localhost:8000/v1/users/demo-user/psychology/summary?lookback_days=7
 ```
 
+Need high-level signal context without rendering the Dash app? The façade now exposes structured signal cards and indicator statistics:
+
+```bash
+curl http://localhost:8000/charts/<DATASET_ID>/signals | jq
+```
+The response includes the latest trade snapshot, rolling hit-rate confidence, and rationale flags so downstream clients can mirror the dashboard cards.
+
+For raw artifacts, request JSON exports of chart bars or trade logs (with optional row limits) to integrate into notebooks or downstream analytics:
+
+```bash
+curl "http://localhost:8000/charts/<DATASET_ID>/chart.json?limit=100" | jq
+curl "http://localhost:8000/charts/<DATASET_ID>/trades.json?limit=200" | jq
+```
+
 Enable the Market Pulse card by toggling:
 
 - `AI_MARKET_PULSE_ENABLED=1`
@@ -278,6 +292,14 @@ If you add new generators (for example custom indicators exporting CSV/HTML), up
 - **Format Python code:** `ruff check orchestrator ml` *(install Ruff locally)*
 - **Replay orchestrator audits:** `jq '.' orchestrator/logs/audit.log.jsonl`
 - **Document plan contracts:** keep a `docs/` entry in sync when you extend the envelope schema.
+- **Render chart overlays:** batch-generate PNG/SVG exports from existing datasets.
+  ```powershell
+  python -m analytics.chart_export --output-dir solana-datasets/overlays --formats png svg --overwrite
+  ```
+- **Launch a parameter sweep:** explore combinations without manual Maven loops.
+  ```powershell
+  python -m analytics.parameter_sweep --symbols SOLUSDT BTCUSDT --lookbacks 90d 180d --timeframes 1m 5m --ml-thresholds 0.55 0.65 --dry-run
+  ```
 
 Bug reports & feature requests live in the GitHub issue tracker. PRs are welcome—please include before/after artifacts (backtest CSVs, charts, JSON envelopes) when changing strategy logic so reviewers can verify signal quality.
 

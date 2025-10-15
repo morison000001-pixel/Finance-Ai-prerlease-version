@@ -269,3 +269,59 @@ class FollowUpDeliveryRequest(BaseModel):
     delivered_at: Optional[str] = Field(None, description="Override delivery timestamp in ISO8601 format")
 
     model_config = ConfigDict(title="FollowUpDeliveryRequest")
+
+
+class TradeMetricsEntry(BaseModel):
+    dataset_id: str
+    source_path: str
+    symbol: Optional[str] = None
+    timeframe: Optional[str] = None
+    run_label: Optional[str] = None
+    trades_total: int
+    wins: int
+    losses: int
+    win_rate: float
+    avg_win: float
+    avg_loss: float
+    expectancy: float
+    avg_return_pct: float
+    net_return_pct: Optional[float] = None
+    hold_minutes_avg: Optional[float] = None
+    ingested_at: str
+    tags: Dict[str, str] = Field(default_factory=dict)
+
+    model_config = ConfigDict(title="TradeMetricsEntry")
+
+
+class TradeMetricsListResponse(BaseModel):
+    count: int
+    items: List[TradeMetricsEntry] = Field(default_factory=list)
+
+    model_config = ConfigDict(title="TradeMetricsListResponse")
+
+
+class IndicatorLeaderboardEntry(BaseModel):
+    symbol: str
+    timeframe: str
+    dataset_id: str
+    source_path: str
+    run_label: Optional[str] = None
+    rank: int = Field(..., ge=1)
+    trades_total: int = Field(..., ge=0)
+    win_rate: float
+    expectancy: float
+    avg_return_pct: float
+    net_return_pct: Optional[float] = None
+    hold_minutes_avg: Optional[float] = None
+    ingested_at: str
+    tags: Dict[str, str] = Field(default_factory=dict)
+
+    model_config = ConfigDict(title="IndicatorLeaderboardEntry")
+
+
+class IndicatorLeaderboardResponse(BaseModel):
+    count: int
+    per_group: int
+    items: List[IndicatorLeaderboardEntry] = Field(default_factory=list)
+
+    model_config = ConfigDict(title="IndicatorLeaderboardResponse")

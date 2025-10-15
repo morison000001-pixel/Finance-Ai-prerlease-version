@@ -35,6 +35,10 @@ any exported chart. The view now includes:
 - Semi-transparent trade duration highlights (green for winners, red for losses)
 - Responsive stat cards summarizing bars processed, signal counts, win rate,
   average hold, and average return
+- Signal insight cards showing the latest trade context, confidence window, and rationale flags
+- Local indicator leaderboard ranking guardrails by win rate within the selected dataset
+- Feature store leaderboard aggregating top strategy runs across symbols/timeframes (requires `AI_FEATURE_STORE_PATH`)
+- Portfolio opportunity heatmap highlighting the best expectancy buckets across the feature store
 
 Use the **Download PNG/SVG** buttons to capture a static snapshot of the current
 chart (requires `kaleido`, bundled in `requirements.txt`). All statistics are
@@ -54,3 +58,11 @@ across backtest windows.
 - The companion FastAPI façade in `ui/http_facade.py` surfaces chart/trade
   metadata and file links. Launch it with `uvicorn ui.http_facade:app --reload`
   to provide JSON endpoints that orchestrator responses can embed directly.
+- Portfolio heatmap and feature store leaderboards depend on DuckDB aggregates.
+  Point the dashboard at your feature store by exporting `AI_FEATURE_STORE_PATH`
+  before launching:
+
+  ```bash
+  export AI_FEATURE_STORE_PATH=$PWD/analytics/feature_store.duckdb
+  python ui/solana_dashboard.py
+  ```

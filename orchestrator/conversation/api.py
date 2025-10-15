@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import asyncio
+import os
+from pathlib import Path
 from datetime import UTC, datetime
 from typing import Any, Dict, Optional
 
 from fastapi import FastAPI, HTTPException, Query
+
+from analytics.feature_store import FeatureStoreUnavailable, list_indicator_leaderboard, list_trade_metrics
 
 from ..behaviour import BehaviourStore
 from ..coach import resolve_persona
@@ -29,6 +33,10 @@ from .models import (
     PsychologyCooldownResponse,
     PsychologyHistoryResponse,
     PsychologySummaryResponse,
+    TradeMetricsEntry,
+    TradeMetricsListResponse,
+    IndicatorLeaderboardEntry,
+    IndicatorLeaderboardResponse,
 )
 from .history import fetch_conversation_history
 
@@ -448,6 +456,107 @@ async def conversation_memory_endpoint(
     )
 
     return ConversationMemoryResponse(user_id=user_id, **memory)
+
+
+@app.get(
+    "/v1/analytics/trade-metrics",
+    response_model=TradeMetricsListResponse,
+    tags=["analytics"],
+)
+async def trade_metrics_endpoint(
+    limit: int = Query(20, ge=1, le=200, description="Maximum number of trade metric records to return"),
+    symbol: Optional[str] = Query(None, description="Filter by symbol (case-insensitive)"),
+    timeframe: Optional[str] = Query(None, description="Filter by timeframe (case-insensitive)"),
+) -> TradeMetricsListResponse:
+    store_env = os.getenv("AI_FEATURE_STORE_PATH")
+    if not store_env:
+        raise HTTPException(status_code=503, detail="Feature store not configured")
+
+    try:
+        records = await asyncio.to_thread(
+            list_trade_metrics,
+            Path(store_env),
+            limit=limit,
+            symbol=symbol,
+            timeframe=timeframe,
+        )
+    except FeatureStoreUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    items = [
+        TradeMetricsEntry(
+            dataset_id=record.dataset_id,
+            source_path=record.source_path,
+            symbol=record.symbol,
+            timeframe=record.timeframe,
+            run_label=record.run_label,
+            trades_total=record.trades_total,
+            wins=record.wins,
+            losses=record.losses,
+            win_rate=record.win_rate,
+            avg_win=record.avg_win,
+            avg_loss=record.avg_loss,
+            expectancy=record.expectancy,
+            avg_return_pct=record.avg_return_pct,
+            net_return_pct=record.net_return_pct,
+            hold_minutes_avg=record.hold_minutes_avg,
+            ingested_at=record.ingested_at.astimezone(UTC).isoformat(),
+            tags=record.tags,
+        )
+        for record in records
+    ]
+
+    return TradeMetricsListResponse(count=len(items), items=items)
+
+
+@app.get(
+    "/v1/analytics/indicator-leaderboard",
+    response_model=IndicatorLeaderboardResponse,
+    tags=["analytics"],
+)
+async def indicator_leaderboard_endpoint(
+    per_group: int = Query(3, ge=1, le=10, description="Number of entries per symbol/timeframe bucket"),
+    symbol: Optional[str] = Query(None, description="Filter by symbol (case-sensitive match)"),
+    timeframe: Optional[str] = Query(None, description="Filter by timeframe (case-sensitive match)"),
+    min_trades: int = Query(5, ge=0, le=10_000, description="Discard runs with fewer trades than this threshold"),
+) -> IndicatorLeaderboardResponse:
+    store_env = os.getenv("AI_FEATURE_STORE_PATH")
+    if not store_env:
+        raise HTTPException(status_code=503, detail="Feature store not configured")
+
+    try:
+        records = await asyncio.to_thread(
+            list_indicator_leaderboard,
+            Path(store_env),
+            per_group=per_group,
+            symbol=symbol,
+            timeframe=timeframe,
+            min_trades=min_trades,
+        )
+    except FeatureStoreUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    items = [
+        IndicatorLeaderboardEntry(
+            dataset_id=record.dataset_id,
+            source_path=record.source_path,
+            symbol=record.symbol,
+            timeframe=record.timeframe,
+            run_label=record.run_label,
+            rank=record.rank,
+            trades_total=record.trades_total,
+            win_rate=record.win_rate,
+            expectancy=record.expectancy,
+            avg_return_pct=record.avg_return_pct,
+            net_return_pct=record.net_return_pct,
+            hold_minutes_avg=record.hold_minutes_avg,
+            ingested_at=record.ingested_at.astimezone(UTC).isoformat(),
+            tags=record.tags,
+        )
+        for record in records
+    ]
+
+    return IndicatorLeaderboardResponse(count=len(items), per_group=per_group, items=items)
 
 
 if __name__ == "__main__":  # pragma: no cover - convenience launcher
