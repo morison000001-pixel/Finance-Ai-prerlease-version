@@ -734,6 +734,168 @@ def list_portfolio_heatmap(
     return records
 
 
+@dataclass(slots=True)
+class SymbolTimeframeSummaryRecord:
+    dataset_id: str
+    source_path: str
+    symbol: str
+    timeframe: str
+    run_label: Optional[str]
+    trades_total: int
+    win_rate: float
+    expectancy: float
+    avg_return_pct: float
+    net_return_pct: Optional[float]
+    hold_minutes_avg: Optional[float]
+    ingested_at: datetime
+    tags: Dict[str, str]
+
+    def as_dict(self) -> Dict[str, object]:
+        payload = asdict(self)
+        payload["ingested_at"] = self.ingested_at.astimezone(UTC).isoformat()
+        return payload
+
+
+def list_symbol_timeframe_summary(
+    store_path: Optional[Path] = None,
+    *,
+    symbol: Optional[str] = None,
+    min_trades: int = 5,
+    limit: Optional[int] = None,
+) -> List[SymbolTimeframeSummaryRecord]:
+    """Return the top-performing run per symbol/timeframe bucket."""
+
+    store = _load_feature_store_path(store_path)
+    with _connect(store) as connection:
+        _ensure_schema(connection)
+
+        filters: List[str] = [
+            "symbol IS NOT NULL",
+            "timeframe IS NOT NULL",
+        ]
+        params: List[object] = []
+
+        if symbol:
+            filters.append("symbol = ?")
+            params.append(symbol)
+        if min_trades > 0:
+            filters.append("trades_total >= ?")
+            params.append(min_trades)
+
+        where_clause = " AND ".join(filters) if filters else "TRUE"
+
+        query = [
+            "SELECT",
+            "    dataset_id,",
+            "    source_path,",
+            "    symbol,",
+            "    timeframe,",
+            "    run_label,",
+            "    trades_total,",
+            "    wins,",
+            "    losses,",
+            "    win_rate,",
+            "    avg_win,",
+            "    avg_loss,",
+            "    expectancy,",
+            "    avg_return_pct,",
+            "    net_return_pct,",
+            "    hold_minutes_avg,",
+            "    ingested_at,",
+            "    tags",
+            "FROM (",
+            "    SELECT",
+            "        dataset_id,",
+            "        source_path,",
+            "        symbol,",
+            "        timeframe,",
+            "        run_label,",
+            "        trades_total,",
+            "        wins,",
+            "        losses,",
+            "        win_rate,",
+            "        avg_win,",
+            "        avg_loss,",
+            "        expectancy,",
+            "        avg_return_pct,",
+            "        net_return_pct,",
+            "        hold_minutes_avg,",
+            "        ingested_at,",
+            "        tags,",
+            "        ROW_NUMBER() OVER (",
+            "            PARTITION BY symbol, timeframe",
+            "            ORDER BY expectancy DESC, win_rate DESC, trades_total DESC, ingested_at DESC",
+            "        ) AS row_rank",
+            "    FROM trade_metrics",
+            f"    WHERE {where_clause}",
+            ") ranked",
+            "WHERE row_rank = 1",
+            "ORDER BY symbol, timeframe",
+        ]
+
+        if limit is not None and limit > 0:
+            query.append("LIMIT ?")
+            params.append(limit)
+
+        rows = connection.execute(" ".join(query), params).fetchall()
+
+    records: List[SymbolTimeframeSummaryRecord] = []
+    for row in rows:
+        (
+            dataset_id,
+            source_path,
+            symbol_value,
+            timeframe_value,
+            run_label,
+            trades_total,
+            wins,
+            losses,
+            win_rate,
+            avg_win,
+            avg_loss,
+            expectancy,
+            avg_return_pct,
+            net_return_pct,
+            hold_minutes_avg,
+            ingested_at,
+            tags_json,
+        ) = row
+
+        ingested_at_value = ingested_at
+        if isinstance(ingested_at, datetime):
+            if ingested_at.tzinfo is None:
+                ingested_at_value = ingested_at.replace(tzinfo=UTC)
+            else:
+                ingested_at_value = ingested_at.astimezone(UTC)
+        elif isinstance(ingested_at, str):
+            parsed = _parse_datetime(ingested_at)
+            ingested_at_value = parsed or datetime.now(tz=UTC)
+        else:
+            ingested_at_value = datetime.now(tz=UTC)
+
+        tags_payload = json.loads(tags_json or "{}")
+
+        records.append(
+            SymbolTimeframeSummaryRecord(
+                dataset_id=dataset_id,
+                source_path=source_path,
+                symbol=symbol_value,
+                timeframe=timeframe_value,
+                run_label=run_label,
+                trades_total=int(trades_total),
+                win_rate=float(win_rate),
+                expectancy=float(expectancy),
+                avg_return_pct=float(avg_return_pct),
+                net_return_pct=float(net_return_pct) if net_return_pct is not None else None,
+                hold_minutes_avg=float(hold_minutes_avg) if hold_minutes_avg is not None else None,
+                ingested_at=ingested_at_value,
+                tags={str(k): str(v) for k, v in tags_payload.items()},
+            )
+        )
+
+    return records
+
+
 def ingest_multiple(
     csv_paths: Iterable[Path],
     store_path: Optional[Path] = None,

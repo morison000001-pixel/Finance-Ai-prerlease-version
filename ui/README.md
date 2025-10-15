@@ -38,6 +38,7 @@ any exported chart. The view now includes:
 - Signal insight cards showing the latest trade context, confidence window, and rationale flags
 - Local indicator leaderboard ranking guardrails by win rate within the selected dataset
 - Feature store leaderboard aggregating top strategy runs across symbols/timeframes (requires `AI_FEATURE_STORE_PATH`)
+- Multi-timeframe comparison cards/tables recommending the strongest timeframe per symbol (feature store powered)
 - Portfolio opportunity heatmap highlighting the best expectancy buckets across the feature store
 
 Use the **Download PNG/SVG** buttons to capture a static snapshot of the current

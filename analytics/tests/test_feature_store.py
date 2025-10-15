@@ -13,6 +13,7 @@ from analytics.feature_store import (
     ingest_trade_csv,
     list_indicator_leaderboard,
     list_portfolio_heatmap,
+    list_symbol_timeframe_summary,
     list_trade_metrics,
 )
 
@@ -172,9 +173,8 @@ def test_portfolio_heatmap_aggregates_runs(tmp_path):
     assert pytest.approx(four_hour.expectancy_avg, rel=1e-6) == 1.9
     assert pytest.approx(four_hour.win_rate_avg, rel=1e-6) == 1.0
 
-
 @pytest.mark.skipif(duckdb is None, reason="duckdb not importable")
-def test_portfolio_heatmap_aggregates_runs(tmp_path):
+def test_symbol_timeframe_summary_returns_top_per_bucket(tmp_path):
     store_path = tmp_path / "feature_store.duckdb"
 
     csv_alpha = tmp_path / "solana_scalper_SOLUSDT_1h_alpha.csv"
@@ -183,22 +183,22 @@ def test_portfolio_heatmap_aggregates_runs(tmp_path):
 
     csv_alpha.write_text(
         """trade_id,entry_time_iso,exit_time_iso,gross_return_pct,net_return_pct,is_profitable
-1,2025-01-01T00:00:00+00:00,2025-01-01T00:30:00+00:00,1.8,1.7,1
-2,2025-01-01T01:00:00+00:00,2025-01-01T01:20:00+00:00,1.2,1.1,1
+1,2025-01-01T00:00:00+00:00,2025-01-01T00:30:00+00:00,1.6,1.5,1
+2,2025-01-01T01:00:00+00:00,2025-01-01T01:20:00+00:00,1.0,0.9,1
 """,
         encoding="utf-8",
     )
     csv_beta.write_text(
         """trade_id,entry_time_iso,exit_time_iso,gross_return_pct,net_return_pct,is_profitable
-1,2025-01-02T00:00:00+00:00,2025-01-02T00:45:00+00:00,0.6,0.5,1
-2,2025-01-02T01:00:00+00:00,2025-01-02T01:45:00+00:00,-0.4,-0.5,0
+1,2025-01-02T00:00:00+00:00,2025-01-02T00:45:00+00:00,0.4,0.3,1
+2,2025-01-02T01:00:00+00:00,2025-01-02T01:45:00+00:00,-0.6,-0.7,0
 """,
         encoding="utf-8",
     )
     csv_gamma.write_text(
         """trade_id,entry_time_iso,exit_time_iso,gross_return_pct,net_return_pct,is_profitable
-1,2025-01-03T00:00:00+00:00,2025-01-03T04:00:00+00:00,2.0,1.9,1
-2,2025-01-03T04:00:00+00:00,2025-01-03T08:00:00+00:00,1.8,1.7,1
+1,2025-01-03T00:00:00+00:00,2025-01-03T04:00:00+00:00,1.9,1.8,1
+2,2025-01-03T04:00:00+00:00,2025-01-03T08:00:00+00:00,1.7,1.6,1
 """,
         encoding="utf-8",
     )
@@ -207,28 +207,23 @@ def test_portfolio_heatmap_aggregates_runs(tmp_path):
     ingest_trade_csv(csv_beta, store_path)
     ingest_trade_csv(csv_gamma, store_path)
 
-    records = list_portfolio_heatmap(store_path, min_trades=0)
-    assert len(records) == 2
+    summaries = list_symbol_timeframe_summary(store_path, symbol="SOLUSDT", min_trades=0)
+    assert len(summaries) == 2
 
-    first = records[0]
-    second = records[1]
+    by_tf = {record.timeframe: record for record in summaries}
+    assert set(by_tf) == {"1h", "4h"}
 
-    assert first.symbol == "SOLUSDT"
-    assert first.timeframe == "1h"
-    assert first.run_count == 2
-    assert first.trades_total == 4
-    assert pytest.approx(first.expectancy_best, rel=1e-6) == 1.5
-    assert pytest.approx(first.expectancy_avg, rel=1e-6) == 0.8
-    assert pytest.approx(first.win_rate_avg, rel=1e-6) == 0.75
+    one_hour = by_tf["1h"]
+    assert one_hour.dataset_id.endswith("alpha")
+    assert pytest.approx(one_hour.expectancy, rel=1e-6) == 1.3
+    assert pytest.approx(one_hour.win_rate, rel=1e-6) == 1.0
+    assert one_hour.trades_total == 2
 
-    assert second.symbol == "SOLUSDT"
-    assert second.timeframe == "4h"
-    assert second.run_count == 1
-    assert second.trades_total == 2
-    assert pytest.approx(second.expectancy_best, rel=1e-6) == 1.9
-    assert pytest.approx(second.expectancy_avg, rel=1e-6) == 1.9
-    assert pytest.approx(second.win_rate_avg, rel=1e-6) == 1.0
+    four_hour = by_tf["4h"]
+    assert four_hour.dataset_id.endswith("gamma")
+    assert pytest.approx(four_hour.expectancy, rel=1e-6) == 1.8
+    assert pytest.approx(four_hour.win_rate, rel=1e-6) == 1.0
+    assert four_hour.trades_total == 2
 
-    scoped = list_portfolio_heatmap(store_path, symbol="SOLUSDT", timeframe="4h", min_trades=0)
+    scoped = list_symbol_timeframe_summary(store_path, symbol="SOLUSDT", min_trades=0, limit=1)
     assert len(scoped) == 1
-    assert scoped[0].run_count == 1

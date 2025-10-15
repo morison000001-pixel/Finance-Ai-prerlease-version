@@ -201,3 +201,43 @@ def test_portfolio_heatmap_endpoint(monkeypatch, tmp_path):
     four_hour = buckets[("SOLUSDT", "4h")]
     assert four_hour["run_count"] == 1
     assert four_hour["trades_total"] == 2
+
+
+@pytest.mark.skipif(duckdb is None, reason="duckdb not importable")
+def test_symbol_timeframe_summary_endpoint(monkeypatch, tmp_path):
+    store_path = tmp_path / "feature_store.duckdb"
+
+    csv_alpha = tmp_path / "solana_scalper_SOLUSDT_1h_alpha.csv"
+    csv_beta = tmp_path / "solana_scalper_SOLUSDT_4h_beta.csv"
+
+    csv_alpha.write_text(
+        """trade_id,entry_time_iso,exit_time_iso,gross_return_pct,net_return_pct,is_profitable
+1,2025-01-01T00:00:00+00:00,2025-01-01T00:30:00+00:00,1.5,1.4,1
+2,2025-01-01T01:00:00+00:00,2025-01-01T01:20:00+00:00,1.1,1.0,1
+""",
+        encoding="utf-8",
+    )
+    csv_beta.write_text(
+        """trade_id,entry_time_iso,exit_time_iso,gross_return_pct,net_return_pct,is_profitable
+1,2025-01-02T00:00:00+00:00,2025-01-02T02:00:00+00:00,0.8,0.7,1
+2,2025-01-02T03:00:00+00:00,2025-01-02T05:00:00+00:00,-0.2,-0.3,0
+""",
+        encoding="utf-8",
+    )
+
+    ingest_trade_csv(csv_alpha, store_path)
+    ingest_trade_csv(csv_beta, store_path)
+
+    monkeypatch.setenv("AI_FEATURE_STORE_PATH", str(store_path))
+
+    response = client.get("/analytics/symbol/SOLUSDT/timeframe-summary?min_trades=0")
+    assert response.status_code == 200
+
+    payload = response.json()
+    assert payload["symbol"] == "SOLUSDT"
+    assert payload["count"] == 2
+
+    items = {item["timeframe"]: item for item in payload["items"]}
+    assert "1h" in items
+    assert "4h" in items
+    assert items["1h"]["expectancy"] >= items["4h"]["expectancy"] - 1

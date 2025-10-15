@@ -24,11 +24,16 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from analytics import IndicatorLeaderboardRecord, PortfolioHeatmapRecord
+from analytics import (
+    IndicatorLeaderboardRecord,
+    PortfolioHeatmapRecord,
+    SymbolTimeframeSummaryRecord,
+)
 from analytics.feature_store import (
     FeatureStoreUnavailable,
     list_indicator_leaderboard,
     list_portfolio_heatmap,
+    list_symbol_timeframe_summary,
 )
 
 from .solana_dashboard import (
@@ -246,6 +251,24 @@ def _heatmap_payload(record: PortfolioHeatmapRecord) -> dict:
     }
 
 
+def _timeframe_summary_payload(record: SymbolTimeframeSummaryRecord) -> dict:
+    return {
+        "dataset_id": record.dataset_id,
+        "source_path": record.source_path,
+        "symbol": record.symbol,
+        "timeframe": record.timeframe,
+        "run_label": record.run_label,
+        "trades_total": record.trades_total,
+        "win_rate": _clean_float(record.win_rate),
+        "expectancy": _clean_float(record.expectancy),
+        "avg_return_pct": _clean_float(record.avg_return_pct),
+        "net_return_pct": _clean_float(record.net_return_pct),
+        "hold_minutes_avg": _clean_float(record.hold_minutes_avg),
+        "ingested_at": record.ingested_at.astimezone(UTC).isoformat(),
+        "tags": record.tags,
+    }
+
+
 @app.get("/charts/{dataset_id}/indicators")
 def chart_indicator_stats(dataset_id: str) -> dict:
     chart_path = DATA_DIR / f"{dataset_id}.csv"
@@ -359,6 +382,37 @@ def portfolio_heatmap(
         "timeframe": timeframe,
         "min_trades": min_trades,
         "summary": summary,
+        "items": payload,
+    }
+
+
+@app.get("/analytics/symbol/{symbol}/timeframe-summary")
+def symbol_timeframe_summary(
+    symbol: str,
+    min_trades: int = Query(5, ge=0, le=100_000, description="Discard runs with fewer trades"),
+    limit: int | None = Query(None, ge=1, le=100, description="Optional cap on number of timeframe buckets"),
+) -> dict:
+    store_env = os.getenv("AI_FEATURE_STORE_PATH")
+    if not store_env:
+        raise HTTPException(status_code=503, detail="Feature store not configured")
+
+    try:
+        records = list_symbol_timeframe_summary(
+            Path(store_env),
+            symbol=symbol,
+            min_trades=min_trades,
+            limit=limit,
+        )
+    except FeatureStoreUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    payload = [_timeframe_summary_payload(record) for record in records]
+
+    return {
+        "count": len(payload),
+        "symbol": symbol,
+        "min_trades": min_trades,
+        "limit": limit,
         "items": payload,
     }
 

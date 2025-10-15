@@ -20,11 +20,16 @@ import plotly.graph_objects as go
 import plotly.io as pio
 from plotly.subplots import make_subplots
 
-from analytics import IndicatorLeaderboardRecord, PortfolioHeatmapRecord
+from analytics import (
+    IndicatorLeaderboardRecord,
+    PortfolioHeatmapRecord,
+    SymbolTimeframeSummaryRecord,
+)
 from analytics.feature_store import (
     FeatureStoreUnavailable,
     list_indicator_leaderboard,
     list_portfolio_heatmap,
+    list_symbol_timeframe_summary,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -1036,6 +1041,146 @@ def render_portfolio_heatmap_table(records: List[PortfolioHeatmapRecord], error:
     return html.Div(table, style={"overflowX": "auto"})
 
 
+def _infer_symbol_timeframe_from_name(filename: str) -> Tuple[Optional[str], Optional[str]]:
+    name = Path(filename).stem if filename else ""
+    tokens = name.split("_")
+    symbol: Optional[str] = None
+    timeframe: Optional[str] = None
+
+    for token in tokens[::-1]:
+        if timeframe is None and _looks_like_timeframe_token(token):
+            timeframe = token
+            continue
+        if symbol is None and token.isupper() and 2 < len(token) <= 12:
+            symbol = token
+        if symbol and timeframe:
+            break
+
+    return symbol, timeframe
+
+
+def _looks_like_timeframe_token(token: str) -> bool:
+    if not token:
+        return False
+    unit = token[-1].lower()
+    magnitude = token[:-1]
+    return unit in {"m", "h", "d", "w"} and magnitude.isdigit()
+
+
+def _fetch_symbol_timeframe_summary(
+    symbol: str,
+    *,
+    min_trades: int = 5,
+    limit: int = 12,
+) -> Tuple[List[SymbolTimeframeSummaryRecord], Optional[str]]:
+    store_env = os.getenv("AI_FEATURE_STORE_PATH")
+    if not store_env:
+        return [], "AI_FEATURE_STORE_PATH is not configured."
+
+    try:
+        records = list_symbol_timeframe_summary(
+            Path(store_env),
+            symbol=symbol,
+            min_trades=min_trades,
+            limit=limit,
+        )
+    except FeatureStoreUnavailable as exc:
+        return [], f"Feature store unavailable: {exc}"
+    except Exception as exc:  # pragma: no cover - defensive guard
+        return [], f"Failed to load timeframe summary: {exc}"
+
+    if not records:
+        return [], f"No timeframe summary available for {symbol}. Ingest trade CSVs into the feature store first."
+
+    return records, None
+
+
+def render_timeframe_summary_cards(
+    symbol: Optional[str],
+    records: List[SymbolTimeframeSummaryRecord],
+    error: Optional[str],
+) -> List[html.Div]:
+    if error:
+        return [html.Div(error, className="muted")]
+
+    if not records:
+        message = "Select a dataset to infer symbol and load timeframe comparisons." if symbol is None else f"No timeframe stats available for {symbol}."
+        return [html.Div(message, className="muted")]
+
+    total_timeframes = len(records)
+    best_expectancy = max(records, key=lambda rec: rec.expectancy if not math.isnan(rec.expectancy) else float("-inf"))
+    best_win_rate = max(records, key=lambda rec: rec.win_rate if not math.isnan(rec.win_rate) else float("-inf"))
+
+    cards = [
+        _stat_card("Timeframes", f"{total_timeframes:,}"),
+        _stat_card(
+            "Best expectancy",
+            f"{best_expectancy.timeframe} • {_format_optional(best_expectancy.expectancy, suffix='%', precision=2)}",
+        ),
+        _stat_card(
+            "Best win rate",
+            f"{best_win_rate.timeframe} • {_format_optional(best_win_rate.win_rate, suffix='%', precision=1, scale=100)}",
+        ),
+    ]
+
+    if best_expectancy.run_label:
+        cards.append(_stat_card("Recommended run", best_expectancy.run_label))
+
+    return cards
+
+
+def render_timeframe_summary_table(
+    records: List[SymbolTimeframeSummaryRecord],
+    error: Optional[str],
+) -> html.Div:
+    if error:
+        return html.Div(error, className="muted")
+
+    if not records:
+        return html.Div("Timeframe summary will appear when data is available.", className="muted")
+
+    sorted_records = sorted(records, key=lambda rec: _timeframe_sort_key(rec.timeframe))
+
+    header = [
+        "Timeframe",
+        "Expectancy",
+        "Win rate",
+        "Trades",
+        "Run label",
+        "Dataset",
+        "Ingested",
+    ]
+
+    rows: List[html.Tr] = []
+    for record in sorted_records:
+        rows.append(
+            html.Tr(
+                [
+                    html.Td(record.timeframe),
+                    html.Td(_format_optional(record.expectancy, suffix="%", precision=2)),
+                    html.Td(_format_optional(record.win_rate, suffix="%", precision=1, scale=100)),
+                    html.Td(f"{record.trades_total:,}"),
+                    html.Td(record.run_label or "—"),
+                    html.Td(record.dataset_id),
+                    html.Td(record.ingested_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")),
+                ]
+            )
+        )
+
+    table = html.Table(
+        [
+            html.Thead(html.Tr([html.Th(col) for col in header])),
+            html.Tbody(rows),
+        ],
+        style={
+            "width": "100%",
+            "borderCollapse": "collapse",
+        },
+    )
+
+    return html.Div(table, style={"overflowX": "auto"})
+
+
 def create_app(chart_files: List[Path]) -> Dash:
     app = Dash(__name__)
     default_value = chart_files[-1].name if chart_files else None
@@ -1095,6 +1240,21 @@ def create_app(chart_files: List[Path]) -> Dash:
             ),
             html.Div(
                 [
+                    html.H2("Multi-timeframe comparison", style={"marginTop": "32px", "marginBottom": "12px"}),
+                    html.P(
+                        "Best-performing runs per timeframe for the current symbol (from the feature store).",
+                        className="muted",
+                        style={"marginBottom": "8px"},
+                    ),
+                    html.Div(
+                        id="timeframe-summary-cards",
+                        style={"display": "flex", "flexWrap": "wrap", "gap": "16px", "marginBottom": "12px"},
+                    ),
+                    html.Div(id="timeframe-summary-table"),
+                ]
+            ),
+            html.Div(
+                [
                     html.H2("Portfolio opportunity heatmap", style={"marginTop": "32px", "marginBottom": "12px"}),
                     html.P(
                         "Expectancy-focused view across symbols/timeframes using feature-store aggregates.",
@@ -1123,6 +1283,8 @@ def create_app(chart_files: List[Path]) -> Dash:
         Output("indicator-leaderboard-table", "children"),
         Output("global-indicator-leaderboard-chart", "figure"),
         Output("global-indicator-leaderboard-table", "children"),
+        Output("timeframe-summary-cards", "children"),
+        Output("timeframe-summary-table", "children"),
         Output("portfolio-heatmap-summary", "children"),
         Output("portfolio-heatmap-chart", "figure"),
         Output("portfolio-heatmap-table", "children"),
@@ -1137,6 +1299,15 @@ def create_app(chart_files: List[Path]) -> Dash:
         portfolio_chart = build_portfolio_heatmap_chart(portfolio_records, portfolio_error)
         portfolio_table = render_portfolio_heatmap_table(portfolio_records, portfolio_error)
 
+        inferred_symbol, _ = _infer_symbol_timeframe_from_name(selected_value or "")
+        timeframe_records: List[SymbolTimeframeSummaryRecord] = []
+        timeframe_error: Optional[str] = None
+        if inferred_symbol:
+            timeframe_records, timeframe_error = _fetch_symbol_timeframe_summary(inferred_symbol)
+
+        timeframe_cards = render_timeframe_summary_cards(inferred_symbol, timeframe_records, timeframe_error)
+        timeframe_table = render_timeframe_summary_table(timeframe_records, timeframe_error)
+
         if not selected_value:
             return (
                 go.Figure(),
@@ -1146,6 +1317,8 @@ def create_app(chart_files: List[Path]) -> Dash:
                 html.Div("Select a dataset to view indicator metrics", className="muted"),
                 global_chart,
                 global_table,
+                timeframe_cards,
+                timeframe_table,
                 portfolio_summary,
                 portfolio_chart,
                 portfolio_table,
@@ -1171,6 +1344,8 @@ def create_app(chart_files: List[Path]) -> Dash:
             leaderboard_table,
             global_chart,
             global_table,
+            timeframe_cards,
+            timeframe_table,
             portfolio_summary,
             portfolio_chart,
             portfolio_table,
