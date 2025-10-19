@@ -1,0 +1,193 @@
+export enum Sender {
+  User = 'user',
+  Bot = 'bot',
+}
+
+export enum PlanStatus {
+  InProgress = 'در حال انجام',
+  Success = 'موفق',
+  Error = 'خطا',
+  Warning = 'هشدار',
+  Cooldown = 'بلاک کول‌داون',
+  Idle = 'بیکار'
+}
+
+export interface PlanSummaryData {
+  symbol: string;
+  timeframe: string;
+  strategy: string;
+  outputs: string[];
+}
+
+export interface PsychologyAIData {
+  score: number;
+  level: string;
+  biases: string[];
+  recommendations: string[];
+  cooldown: string;
+}
+
+export interface MarketAIData {
+  marketPulse: string;
+  taSweep: string;
+  forecast: string;
+  notes: string;
+}
+
+export interface FusionSignalData {
+  score: number;
+  posture: string;
+  confidence: number;
+}
+
+export interface DownloadableFile {
+  name: string;
+  type: 'CSV' | 'Chart' | 'Report';
+  url: string;
+  mimeType?: string;
+}
+
+export interface MetricsData {
+    title: string;
+    value: string;
+    trend: number[];
+}
+
+export interface BotResponseData {
+  planStatus?: PlanStatus;
+  planSummary?: PlanSummaryData;
+  psychologyAI?: PsychologyAIData;
+  marketAI?: MarketAIData;
+  fusionSignal?: FusionSignalData;
+  downloads?: DownloadableFile[];
+  metrics?: MetricsData;
+}
+
+export type ChatProviderMode = 'mock' | 'gemini' | 'backend';
+
+export interface ChatCompletionRequest {
+  conversationId: string;
+  provider: ChatProviderMode;
+  message: string;
+  dryRun?: boolean;
+  execute?: boolean;
+  overrideCooldown?: boolean;
+  persona?: string;
+  tone?: string;
+  followUpOptIn?: boolean;
+  acceptDisclaimer?: boolean;
+}
+
+export interface ChatComplianceInfo {
+  disclaimer?: string;
+  acknowledgementRequired?: boolean;
+  acknowledged?: boolean;
+}
+
+export interface ChatCompletionResponse {
+  requestId: string;
+  provider: ChatProviderMode;
+  message: string;
+  data?: BotResponseData;
+  latencyMs?: number;
+  cached?: boolean;
+  warnings?: string[];
+  errors?: string[];
+  compliance?: ChatComplianceInfo;
+}
+
+export interface GuardrailAcknowledgeRequest {
+  conversationId: string;
+  acknowledged: boolean;
+  timestamp: number;
+}
+
+export interface GuardrailAcknowledgeResponse {
+  conversationId: string;
+  acknowledged: boolean;
+  acknowledgedAt: string;
+}
+
+export interface GuardrailOverrideRequest {
+  conversationId: string;
+  reason?: string;
+}
+
+export interface GuardrailOverrideResponse {
+  conversationId: string;
+  overrideId: string;
+  status: 'accepted' | 'rejected' | 'pending';
+  submittedAt: string;
+}
+
+export interface GuardrailStatusResponse {
+  conversationId: string;
+  status: PlanStatus;
+  acknowledged: boolean;
+  cooldownActive: boolean;
+  lastUpdated: string;
+}
+
+export interface ApiErrorPayload {
+  statusCode: number;
+  message: string;
+  details?: string;
+}
+
+
+export interface Message {
+  id: string;
+  sender: Sender;
+  text: string;
+  timestamp: number;
+  isProcessing?: boolean;
+  data?: BotResponseData;
+  latencyMs?: number;
+  warnings?: string[];
+  errors?: string[];
+  compliance?: ChatComplianceInfo;
+}
+
+export interface Conversation {
+    id: string;
+    title: string;
+    messages: Message[];
+    timestamp: number;
+    isPinned: boolean;
+}
+
+// --- New Types for Dashboards ---
+
+export interface TimeSeriesDataPoint {
+  timestamp: number;
+  value: number;
+}
+
+export interface SignalOverlay {
+  name: string;
+  type: 'TA' | 'Psychology' | 'Fusion';
+  data: TimeSeriesDataPoint[];
+}
+
+export interface GuardrailEvent {
+  timestamp: number;
+  description: string;
+}
+
+export interface TechnicalDashboardData {
+  assetName: string;
+  priceData: TimeSeriesDataPoint[];
+  signals: SignalOverlay[];
+  guardrailEvents: GuardrailEvent[];
+}
+
+export interface PsychologyLogEntry {
+  timestamp: number;
+  decision: string;
+  scoreChange: number;
+}
+
+export interface PsychologyInsightsData {
+  scoreHistory: TimeSeriesDataPoint[];
+  decisionLog: PsychologyLogEntry[];
+}

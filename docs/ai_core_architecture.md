@@ -1,6 +1,6 @@
 # Finance-AI Conversational Intelligence Core
 
-_Revision: 2025-10-12_
+_Revision: 2025-10-19_
 
 ## 1. Design Goals
 
@@ -8,6 +8,7 @@ _Revision: 2025-10-12_
 - **Progressive enhancements** that reuse the current backtesting, ML filtering, data exports, and dashboard artifacts instead of rebuilding from scratch.
 - **User-centric intelligence** combining personal trading behaviour, cohort benchmarks, on-chain/network signals, and global sentiment into explainable guidance.
 - **Operational reliability** with modular services that can evolve independently (model retraining, data ingestion, conversation memory, analytics).
+- **Compliance by design** so guardrails, cooldowns, and disclaimers can block execution until the user explicitly acknowledges the surfaced risk.
 - **Resource efficiency** through lazy loading and lightweight code paths so services activate heavy jobs only when the chat flow actually needs them.
 
 ## 2. Existing Assets to Reuse
@@ -33,8 +34,9 @@ User Chat  ──► Conversation API (FastAPI) ──► Orchestrator Gateway �
                                          └─► Artifact Store / Memory Graph
 ```
 
-1. **Conversation API**: single HTTP/WebSocket endpoint wrapping the orchestrator. Manages sessions, persona preferences, mood signals, and conversational memory.
+1. **Conversation API**: single HTTP/WebSocket endpoint wrapping the orchestrator. Manages sessions, persona preferences, mood signals, conversational memory, and compliance prompts.
     - **Intent intelligence**: an LLM-backed router (configurable via `AI_INTENT_LLM_*` env vars) classifies prompts with guardrails, while the legacy heuristic router remains the safety net when the model is offline.
+  - **Compliance hooks**: returns `compliance` metadata (`disclaimer`, `acknowledgementRequired`, `acknowledged`) in every chat envelope so UI clients can force acknowledgement before execution.
 2. **Orchestrator Gateway**: existing planner now with chat-specific intents (`Conversation`, `InsightRequest`, `StrategyExplain`, `MoodCheck`). Routes jobs to the specialised services through an internal event bus or async task queue (Redis Streams / RabbitMQ).
 3. **Specialised Services** (stateless workers orchestrated via tasks):
    - **Behaviour Analytics Service**
@@ -79,13 +81,19 @@ User Chat  ──► Conversation API (FastAPI) ──► Orchestrator Gateway �
 
 1. **Session bootstrap**: chat client sends user ID + persona preference → Conversation API fetches profile + last memory snapshot.
 2. **Intent parsing**: orchestrator’s `intent_router` extended with new intents (`CoachCheckIn`, `MoodReport`, `StrategyRequest`, `DailyReview`).
-3. **Task dispatch**: plan builder generates composite plan (e.g., fetch behaviour profile, compute market pulse, run portfolio update). Jobs enqueued on bus.
-4. **Response aggregation**: specialized services emit artifacts; orchestrator composes response envelope with tiles (text, charts, scores) referencing stored datasets via HTTP façade.
-5. **Memory update**: conversation outcome appended to memory store, including sentiment labels and whether advice was accepted.
-6. **History retrieval**: `/v1/users/{user_id}/conversation/history` tails the audit log to surface recent intents, sentiment, and behaviour metrics for chat clients.
-7. **Memory snapshots**: `/v1/users/{user_id}/memory` aggregates mood labels, accepted recommendations, and recent prompts to support persona & coaching flows.
-8. **Cooldown visibility**: `/v1/users/{user_id}/psychology/cooldown` surfaces active cooldown timers so chat clients can nudge or block high-risk execution attempts.
-9. **Behaviour profile**: `/v1/users/{user_id}/behaviour/profile` returns rolling counts, last prompt metadata, and execution stats for dashboards.
+3. **Compliance negotiation**: if guardrail or policy services demand acknowledgement, the orchestrator injects a `compliance` block and sets `execute=false` until the user signals their approval (captured via `acceptDisclaimer` flag in follow-up requests).
+4. **Task dispatch**: plan builder generates composite plan (e.g., fetch behaviour profile, compute market pulse, run portfolio update). Jobs enqueued on bus.
+5. **Response aggregation**: specialized services emit artifacts; orchestrator composes response envelope with tiles (text, charts, scores) referencing stored datasets via HTTP façade.
+6. **Memory update**: conversation outcome appended to memory store, including sentiment labels and whether advice was accepted.
+7. **History retrieval**: `/v1/users/{user_id}/conversation/history` tails the audit log to surface recent intents, sentiment, and behaviour metrics for chat clients.
+8. **Memory snapshots**: `/v1/users/{user_id}/memory` aggregates mood labels, accepted recommendations, and recent prompts to support persona & coaching flows.
+9. **Cooldown visibility**: `/v1/users/{user_id}/psychology/cooldown` surfaces active cooldown timers so chat clients can nudge or block high-risk execution attempts.
+10. **Behaviour profile**: `/v1/users/{user_id}/behaviour/profile` returns rolling counts, last prompt metadata, and execution stats for dashboards.
+
+### 5.1 Compliance & Guardrail UX Contract
+- UI renders a blocking banner when `compliance.acknowledgementRequired` is true; “Execute” actions are disabled until the user submits a follow-up with `acceptDisclaimer=true`.
+- Guardrail card displays status, cooldown, and override state; backend must echo acknowledgement state so the client can stay in sync after page reloads.
+- All compliance banners and overrides must be persisted to the audit log for legal traceability.
 
 ## 6. Service Responsibilities
 
@@ -199,6 +207,10 @@ User Chat  ──► Conversation API (FastAPI) ──► Orchestrator Gateway �
    - Add acceptance/feedback loop to update user model.
 
 5. **Advanced Fusion**
+6. **Compliance Hardening & QA**
+  - Integrate frontend acceptance telemetry with backend audit store and policy engine.
+  - Extend Vitest suites (`components/__tests__/ChatInterface.test.tsx`) and CI workflow (`.github/workflows/frontend-ci.yml`) to assert compliance banners render for orchestrator-driven disclaimers.
+  - Automate `npm audit --audit-level=high` and bundle-size drift checks once the analyzer lands.
    - Incorporate Glassnode metrics, whale tracking, and meta-model predictors.
    - Enable real-time coach interventions and persona tuning.
 

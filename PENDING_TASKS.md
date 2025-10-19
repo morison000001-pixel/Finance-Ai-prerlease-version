@@ -1,0 +1,98 @@
+# Remaining Work Backlog
+
+_Updated: 2025-10-20_
+
+This backlog consolidates unresolved items across the Finance-AI stack. Tasks are grouped by domain and reference the originating files or discussions when possible.
+
+## 1. Frontend – Gemini Financial Co-Pilot
+
+- **Backend override telemetry**: persist signal-disclaimer acknowledgements and guardrail overrides to the orchestrator audit log once the API exposes the hook (`components/ChatInterface.tsx`, `docs/ai_core_architecture.md`).
+- **Cooldown UX coverage**: add Vitest scenarios for cooldown transitions, override approval failures, and error fallback flows (`components/__tests__/ChatInterface.test.tsx`).
+- **Additional UI surfacing**:
+  - Distinguish backend error types (network failure vs. cooldown denial) and route to dedicated banners/toasts (`ChatInterface.buildResponse`).
+  - Render latency and warning badges in the transcript header when `msg.latencyMs` or `msg.warnings` exists.
+  - Provide an entry point for acknowledging guardrail disclaimers outside message send (e.g., modal entry point).
+- **Performance**: split rarely used dashboards (Technical/Psychology) and large card bundles behind `React.lazy` to reduce the 470 kB main bundle (see `npm run build` output).
+- **Routing**: add suspense/error boundaries for lazy dashboard routes and ensure fallback UI localised for Persian/English.
+- **State persistence**: cache disclaimer acknowledgement and guardrail state per conversation so full-page refreshes do not forget prior acknowledgement (`ChatContext`, `guardrailApi.fetchStatus`).
+- **Provider UX**: expose persona/tone selection in the Settings row and wire options through `ChatGenerationOptions`.
+- **Dependencies**: upgrade Vite/Vitest (≥3.2.4) once regression plan is ready to remediate the `esbuild` advisory flagged by `npm audit`.
+- **Accessibility & i18n**: audit RTL handling for newly added compliance banners and guardrail cards; add tests to ensure assistive technology can read all labels (`aria-label`, role assignments).
+- **Docs**: extend `gemini-financial-co-pilot/README.md` with screenshots or GIFs and note the warning/error banner behaviour.
+
+## 2. QA & Tooling
+
+- **CI Enhancements**:
+  - Add `npm audit --audit-level=high` (or Snyk) to `.github/workflows/frontend-ci.yml` with allowlist for current moderate issues until the Vitest upgrade lands.
+  - Publish Vitest and lint artifacts to GitHub Actions summary for easier triage.
+- **Coverage**: introduce coverage reporting (`vitest --coverage`) and enforce a floor for chat/guardrail components.
+- **ESLint**: adopt ESLint + `@typescript-eslint` to complement `tsc --noEmit`; integrate into `npm run lint` or separate `npm run lint:eslint` script.
+- **Bundle watchdog**: wire a Vite analyzer or `rollup-plugin-visualizer` script to monitor bundle drift in CI.
+- **End-to-end smoke**: script a Playwright/Cypress run that verifies disclaimer gating with the live orchestrator stub.
+
+## 3. Orchestrator & Conversation API
+
+- **Phase 4/5 follow-ups** (see `ROADMAP.md`, `docs/ai_core_architecture.md`):
+  - Implement strategy compiler & indicator explorer to translate narrative prompts into parameterised plans.
+  - Stand up sentiment/news ingestion feeding the AI Market Pulse prototype.
+  - Finalise behavioural bias detection MVP (feature list, datasets, evaluation).
+  - Wire frontend compliance banner to backend policy engine so acknowledgements unblock execution server-side, with audit log storage.
+  - Deliver dashboard indicator leaderboard visualisations and HTTP façade endpoints that feed them.
+- **Guardrail Policies**: complete quota enforcement (lookback caps, concurrent job limits, symbol allowlists) and surface policy rejections with detailed reason codes.
+- **Monitoring**: add metrics (latency, error rate, data freshness) and dashboards per Phase 5 goals.
+- **Containerisation**: author Docker/Compose definitions for orchestrator, façade, and auxiliary services; integrate with CI release pipeline.
+- **Event Bus**: choose and implement the async bus (Redis Streams/RabbitMQ) outlined in `docs/ai_core_architecture.md` and refactor services to publish tasks instead of synchronous calls.
+- **Memory Store**: finalise conversation memory backend (PostgreSQL + pgvector or Neo4j) and expose `/v1/users/{id}/memory` and related endpoints referenced in architecture notes.
+- **Compliance APIs**: add REST endpoints to fetch disclaimer history and guardrail override audit trails for admin tooling.
+- **API Error taxonomy**: standardise error codes for cooldown, guardrail, disclaimer, and quota violations so UI can branch cleanly.
+
+## 4. Market Intelligence & Behaviour Analytics
+
+- **AI Market Pulse**: ingest on-chain, whale, and news data sources; implement weighting, caching, and freshness controls described in docs.
+- **Behaviour profile**: complete feature store persistence; expose cohort comparisons and bias heatmaps via API (`/v1/users/{id}/behaviour/insights`).
+- **Financial Psychology Score**: operationalise the sentiment + bias classifiers (training data, model evaluation, deployment) and connect to cooldown automation.
+- **Strategy Meta-Evaluator**: ensure meta-model ranks candidate strategies before execution and returns rationale in response envelopes.
+- **Explainability artifacts**: emit SHAP/feature importance charts per run and surface via façade endpoints.
+
+## 5. Machine Learning Pipeline
+
+- **Model refresh**: schedule monthly retraining of the XGBoost filter with automated benchmark comparison (accuracy, ROC AUC).
+- **Ensemble experimentation**: prototype TCN/LightGBM models and document evaluation results.
+- **Parameter sweeps**: automate indicator combination sweeps with persistence of top configurations by symbol/timeframe.
+- **Data hygiene**: implement rotation/overwrite safeguards for exporters to prevent `FileAlreadyExistsException` when rerunning backtests.
+- **Documentation**: publish an ADR covering model governance (MLflow/W&B adoption).
+
+## 6. Java Backtesting Stack (ta4j-core / ta4j-examples)
+
+- **TODO markers**: numerous upstream TODOs remain in the TA4J fork (e.g., strategy finalisation in `ta4j-examples/src/main/java/ta4jexamples/strategies/RSI2Strategy.java`, numerical method gaps in `ta4j-core/...`). Review and either resolve or document acceptance of upstream debt.
+- **Unit tests**: migrate legacy JUnit4 TODOs (e.g., `BarTest`, `ChopIndicatorTest`) to comprehensive JUnit5 coverage with real assertions.
+- **Numeric operations**: implement missing `Num` helper methods (`log10`, `pow`, `floor`) referenced by TODO comments.
+- **Indicator validation**: ensure helper indicators check series compatibility and optimise algorithms flagged by TODOs (e.g., `LowestValueIndicator`, `VolumeIndicator`).
+- **Strategy parity**: finalise RSI2 strategy parameters and document expected performance.
+
+## 7. DevOps & Deployment
+
+- **Security scanning**: integrate Snyk or GitHub Advanced Security for dependency and container scanning across Node, Python, and Java modules.
+- **Secrets management**: define process (e.g., Azure Key Vault, AWS Secrets Manager) for production deployments; update deployment guide once chosen.
+- **Environment bootstrapping**: provide IaC/automation for provisioning required infrastructure (databases, queues, storage buckets).
+- **Release process**: create CHANGELOG automation and versioning strategy for frontend and backend artifacts.
+
+## 8. Documentation
+
+- **Screenshots**: add up-to-date UI captures for the chat, compliance banner, and dashboards.
+- **API docs**: publish OpenAPI or Markdown reference for `/v1/chat`, guardrail endpoints, and new dashboard surfaces.
+- **Testing playbook**: document Vitest, Maven, and Python test suites with pass/fail criteria.
+- **Localization guide**: spell out how to add new languages to the chat interface and orchestrator responses.
+- **Contributor guidelines**: extend `CONTRIBUTING.md` with coding standards (TypeScript, Python, Java) and the new QA checklist.
+
+## 9. Immediate Follow-Up Actions
+
+1. Upgrade Vite/Vitest stack or implement a mitigation plan for the `esbuild` advisory.
+2. Instrument backend audit logging for disclaimer acknowledgements.
+3. Add bundle analysis and `npm audit` steps to the frontend CI pipeline.
+4. Expand Vitest coverage for guardrail/cooldown flows and publish coverage metrics.
+5. Plan the event bus + memory store implementation to unlock Phase 6+ roadmap items.
+
+---
+
+This document should be regenerated whenever major features land to keep the backlog accurate. Contributions are welcome—open issues/PRs should link back to the relevant checklist item above.
