@@ -52,6 +52,10 @@ from .solana_dashboard import (
 from orchestrator.intent_router import IntentResult
 from orchestrator.plan_builder import Plan
 from orchestrator.response_schema import build_response_envelope
+from ml.insights import (
+    get_indicator_combination_recommender,
+    get_explainability_engine,
+)
 
 app = FastAPI(title="Solana Dashboard Facade")
 
@@ -308,6 +312,35 @@ def chart_indicator_stats(dataset_id: str) -> dict:
         "baseline_win_rate": _clean_float(baseline),
         "count": len(indicators),
         "indicators": indicators,
+    }
+
+
+@app.get("/insights/indicator-combinations")
+def indicator_combinations_endpoint(
+    symbol: str = Query("SOLUSDT", description="Target symbol, e.g. SOLUSDT"),
+    timeframe: str = Query("1m", description="Target timeframe, e.g. 1m"),
+    top_n: int = Query(5, ge=1, le=10, description="Maximum number of combinations to return"),
+    min_support: int = Query(10, ge=0, le=10_000, description="Minimum positive support threshold"),
+) -> dict:
+    symbol_normalized = symbol.upper()
+    timeframe_normalized = timeframe.lower()
+
+    recommender = get_indicator_combination_recommender()
+    combinations = recommender.recommend(
+        symbol=symbol_normalized,
+        timeframe=timeframe_normalized,
+        top_n=top_n,
+        min_support=min_support,
+    )
+
+    explainability = get_explainability_engine().signal_explanations()
+
+    return {
+        "symbol": symbol_normalized,
+        "timeframe": timeframe_normalized,
+        "count": len(combinations),
+        "combinations": [combo.as_dict() for combo in combinations],
+        "explanations": explainability,
     }
 
 

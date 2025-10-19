@@ -11,6 +11,11 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass
 from typing import Any, Dict
 
+from ml.insights import (
+    get_explainability_engine,
+    get_indicator_combination_recommender,
+    get_meta_evaluator,
+)
 from .indicator_registry import IndicatorDefinition, IndicatorRegistry, load_registry
 from .indicator_explorer import IndicatorExplorer
 from .intent_router import IntentResult
@@ -87,6 +92,29 @@ def build_plan(result: IntentResult, *, user_id: str | None = None) -> Plan:
             "threshold": 0.6,
         },
     }
+
+    combination_recommender = get_indicator_combination_recommender()
+    explainability_engine = get_explainability_engine()
+    meta_evaluator = get_meta_evaluator()
+
+    combinations = combination_recommender.recommend(
+        symbol=symbol,
+        timeframe=default_timeframe,
+        top_n=5,
+    )
+
+    strategy_metadata = base_payload["strategy"].setdefault("metadata", {})
+    if combinations:
+        strategy_metadata["indicator_combinations"] = [combo.as_dict() for combo in combinations]
+
+    meta_summary = meta_evaluator.evaluate(blueprint, combinations)
+    if meta_summary:
+        strategy_metadata["meta_evaluation"] = meta_summary
+
+    strategy_metadata["explanations"] = explainability_engine.plan_explanations(
+        blueprint,
+        combinations,
+    )
 
     if result.intent == "Backtest":
         for timeframe in timeframes:

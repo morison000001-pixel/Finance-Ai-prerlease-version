@@ -122,6 +122,13 @@ python -m orchestrator.cli "یک تست سریع برای rsi می‌خوام" -
 python -m orchestrator.cli "می‌خوام همین الان ترید کنم" --execute --override-cooldown
 ```
 
+Want the classifier to lean on an LLM? Export a compliant endpoint via
+`AI_INTENT_LLM_ENDPOINT` + `AI_INTENT_LLM_API_KEY` (optionally set
+`AI_INTENT_LLM_MODEL`). The router validates JSON output, retries once when
+confidence/symbol/timeframe are missing, and falls back to heuristics if the
+model never meets the acceptance threshold. Tune thresholds with
+`AI_INTENT_LLM_ACCEPT_CONFIDENCE` and `AI_INTENT_LLM_RETURN_FLOOR` if needed.
+
 Artifacts:
 
 - JSON responses (stdout or `--save` path) match `orchestrator/response_schema.py`.
@@ -157,6 +164,21 @@ The response returns the orchestration envelope; set `execute=true` to trigger
 real runs. Audit logs remain intact, and if `AI_EVENT_STREAM_URL` is present the
 sanitized payload is published to the configured Redis stream.
 
+### Guardrails & compliance (Phase 5)
+
+Phase 5 adds runtime guardrails so multi-user deployments stay safe:
+
+- `AI_ALLOWED_SYMBOLS` – comma-separated allowlist. Requests outside this list raise a 403.
+- `AI_MAX_LOOKBACK_DAYS` – hard cap on historical range per job (default `365`).
+- `AI_MAX_CONCURRENT_EXECUTIONS_PER_USER` – throttles simultaneous `execute=true` calls per user.
+- `AI_SIGNAL_DISCLAIMER_TEXT` – customises the risk disclaimer sent with signal responses.
+
+When a client wants to execute a signal plan via `/v1/chat`, it must acknowledge
+the disclaimer once by sending `"accept_signal_disclaimer": true` in the request
+body. If omitted, the API responds with `412 Precondition Failed` and returns the
+disclaimer text so the UI can prompt the user. The CLI auto-accepts the disclaimer
+for local development.
+
 Set `AI_BEHAVIOUR_STORE_PATH` to persist lightweight user metrics in a local
 SQLite feature store (`data/feature_store/behaviour.sqlite`, for example). The
 store tracks prompt counts, execution totals, and last-plan metadata for quick
@@ -182,12 +204,31 @@ curl http://localhost:8000/charts/<DATASET_ID>/signals | jq
 ```
 The response includes the latest trade snapshot, rolling hit-rate confidence, and rationale flags so downstream clients can mirror the dashboard cards.
 
+Prefer a single payload bundling dashboard metrics, indicator stats, and feature store rollups? Ask the conversation API for the new Phase 4 surface:
+
+```bash
+curl http://localhost:8000/v1/surfaces/dashboards/latest | jq
+curl "http://localhost:8000/v1/surfaces/dashboards/<DATASET_ID>?symbol=SOLUSDT&timeframe=1h" | jq
+```
+The response merges façade analytics, indicator-combination insights, and portfolio heatmap slices so UI clients can render tiles without fanning out to multiple services.
+
 For raw artifacts, request JSON exports of chart bars or trade logs (with optional row limits) to integrate into notebooks or downstream analytics:
 
 ```bash
 curl "http://localhost:8000/charts/<DATASET_ID>/chart.json?limit=100" | jq
 curl "http://localhost:8000/charts/<DATASET_ID>/trades.json?limit=200" | jq
 ```
+
+Want insight-ready indicator bundles without running a full backtest? The
+HTTP façade now serves them directly:
+
+```bash
+curl "http://localhost:8000/insights/indicator-combinations?symbol=SOLUSDT&timeframe=1m" | jq
+```
+
+You can override the underlying analytics artefacts through
+`AI_FEATURE_ANALYSIS_PATH` / `AI_TRAINING_REPORT_PATH`, which feed the same
+recommender powering plan metadata.
 
 Enable the Market Pulse card by toggling:
 
@@ -220,15 +261,36 @@ Every orchestrated prompt now enriches the response envelope with
 surface execution rates, failure deltas vs. cohort, and the top three bias
 signals detected during the lookback window.
 
-A financial-psychology stub also runs inline: the orchestrator labels each
-message’s sentiment (Persian + English), raises early bias flags (e.g.
-emotional distress, overconfidence), computes a 0–100 psychology score with
-qualitative guidance, and emits behaviour-aware recommendations (cooldowns,
-risk nudges) plus a rolling summary (`artifacts.psychology.summary`). These appear in the response envelope under
-`metadata.sentiment` and `artifacts.psychology`. When `AI_BEHAVIOUR_STORE_PATH`
-is configured the snapshots are appended to the SQLite store so you can track
-psychology trends over time. Active cooldowns automatically block executions
-unless the caller provides the override flag shown above.
+Phase 8 financial-psychology intelligence runs inline: the orchestrator labels
+each message’s sentiment (Persian + English), blends behaviour-store metrics
+with conversation memory to raise context-aware bias flags (loss aversion,
+overtrading, emotional distress, stress patterns, impulse entries), computes a
+0–100 psychology score with qualitative guidance, and emits behaviour-aware
+recommendations, conditioning exercises, and cooldown automation. The rolling
+summary lives under `artifacts.psychology.summary` while score cards, bias
+flags, and conditioning plans surface in the main envelope. Configure
+`AI_BEHAVIOUR_STORE_PATH` to persist snapshots in SQLite and build longitudinal
+insights. Active psychology cooldowns still block executions unless the caller
+sets the override flag.
+
+Want to see the Phase 8 + Phase 9 stack without touching live data? Run the
+mock demo which synthesises behaviour insights and market data in-memory:
+
+```bash
+python -m orchestrator.demo.mock_capabilities_demo
+```
+
+The script prints the assembled psychology artifacts alongside the market
+intelligence snapshot so you can verify the orchestration flow end-to-end.
+
+Phase 9 market-intelligence analytics extend the response envelope with a
+technical sweep (SMA crossover bias, RSI, volatility, volume pressure), pattern
+analogues, support/resistance estimates, whale-tracking stubs, short-term
+forecast notes, and an ensemble posture score. Attachments live under
+`artifacts.market_intelligence` with summary metadata at
+`metadata.market_intelligence`. The module defaults to offline heuristics but
+will load cached Binance klines when a dataset service is supplied or when
+`AI_MARKET_INTEL_FETCH_ENABLED=1` is set and network access is permitted.
 
 ---
 
@@ -252,6 +314,12 @@ python ml/visualize_chart.py \
   --trades-csv solana-datasets/solana_scalper_trades_*.csv \
   --limit 20000 > chart.html
 ```
+
+Need curated indicator bundles or explanations for orchestrated runs? The
+`ml/insights.py` helpers expose the combination recommender, plan meta-evaluator,
+and SHAP/logistic feature summaries now used by the orchestrator. Override the
+artefact paths with `AI_FEATURE_ANALYSIS_PATH` / `AI_TRAINING_REPORT_PATH` to
+experiment with alternate datasets.
 
 The Java runner understands the saved booster via `--ml-model=PATH` or defaults to the classpath resource if you copy it under `ta4j-examples/src/main/resources/models/`.
 

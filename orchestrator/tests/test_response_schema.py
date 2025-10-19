@@ -104,3 +104,47 @@ def test_build_response_envelope_gracefully_handles_missing_analytics():
 
     dashboards = envelope["artifacts"].get("dashboards", [])
     assert dashboards == []
+
+
+def test_build_response_envelope_includes_plan_insights():
+    plan = Plan(
+        plan_id="plan-2",
+        jobs=[
+            {
+                "job_id": "job-2",
+                "type": "Backtest",
+                "runner": "java-ta4j",
+                "payload": {
+                    "strategy": {
+                        "metadata": {
+                            "indicator_combinations": [
+                                {"features": ["ema_fast", "rsi"], "score": 0.74}
+                            ],
+                            "meta_evaluation": {"score": 0.81, "coverage_ratio": 0.6},
+                            "explanations": {
+                                "top_features": [
+                                    {"feature": "ema_fast", "importance": 0.3, "selected": True}
+                                ]
+                            },
+                        }
+                    }
+                },
+            }
+        ],
+        post_processors=[],
+    )
+    intent = _make_intent()
+
+    envelope = build_response_envelope(
+        prompt="backtest SOL",
+        user_id="user-1",
+        intent=intent,
+        plan=plan,
+        execution=None,
+    )
+
+    insights = envelope.get("insights")
+    assert insights is not None
+    assert insights["indicator_combinations"][0]["features"] == ["ema_fast", "rsi"]
+    assert insights["meta_evaluation"]["score"] == 0.81
+    assert insights["explanations"]["top_features"][0]["feature"] == "ema_fast"

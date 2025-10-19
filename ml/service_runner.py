@@ -13,6 +13,17 @@ import sys
 from datetime import datetime, timezone
 from typing import Any, Dict, List
 
+try:  # Local execution (python ml/service_runner.py) vs. package import
+    from .insights import (
+        get_explainability_engine,
+        get_indicator_combination_recommender,
+    )
+except ImportError:  # pragma: no cover - fallback when run as script
+    from insights import (  # type: ignore
+        get_explainability_engine,
+        get_indicator_combination_recommender,
+    )
+
 
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Finance-AI ML service runner")
@@ -54,12 +65,22 @@ def _build_signal(payload: Dict[str, Any]) -> Dict[str, Any]:
     base_price = float(payload.get("price_hint", 132.5))
     levels = _infer_price_levels(base_price)
 
+    explain_engine = get_explainability_engine()
+    signal_explanations = explain_engine.signal_explanations()
+    combinations = get_indicator_combination_recommender().recommend(
+        symbol=symbol,
+        timeframe=timeframe,
+        top_n=3,
+    )
+
     return {
         "symbol": symbol,
         "action": "BUY",
         "confidence": round(confidence, 4),
         "timeframe": timeframe,
         "levels": levels,
+        "explanations": signal_explanations,
+        "indicator_combinations": [combo.as_dict() for combo in combinations],
         "generated_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -108,6 +129,7 @@ def _main() -> None:
             "message": "Generated ML-backed trade signal",
             "artifacts": {
                 "signals": [signal],
+                "explanations": signal.get("explanations", {}),
             },
             "metrics": {
                 "confidence": signal["confidence"],

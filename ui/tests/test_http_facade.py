@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -8,6 +10,7 @@ except Exception:  # pragma: no cover - skip tests when duckdb unavailable
 
 from analytics import ingest_trade_csv
 
+from ml.insights import reset_insight_singletons
 from ui.http_facade import app
 
 
@@ -143,6 +146,29 @@ def test_chart_json_export_endpoint():
     assert "data" in payload
     if payload["data"]:
         assert isinstance(payload["data"][0], dict)
+
+
+def test_indicator_combination_insights_endpoint(monkeypatch):
+    sample_dir = Path(__file__).resolve().parents[3] / "ml" / "tests" / "data"
+    monkeypatch.setenv("AI_FEATURE_ANALYSIS_PATH", str(sample_dir / "sample_feature_analysis.json"))
+    monkeypatch.setenv("AI_TRAINING_REPORT_PATH", str(sample_dir / "sample_training_report.json"))
+    reset_insight_singletons()
+
+    try:
+        response = client.get("/insights/indicator-combinations?symbol=SOLUSDT&timeframe=1m&top_n=2&min_support=0")
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["symbol"] == "SOLUSDT"
+        assert payload["timeframe"] == "1m"
+        assert "combinations" in payload
+        if payload["combinations"]:
+            first = payload["combinations"][0]
+            assert "features" in first
+            assert first["features"]
+        explanations = payload.get("explanations", {})
+        assert "feature_rank" in explanations
+    finally:
+        reset_insight_singletons()
 
 
 @pytest.mark.skipif(duckdb is None, reason="duckdb not importable")

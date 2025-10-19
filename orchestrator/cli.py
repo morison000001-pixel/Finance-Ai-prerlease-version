@@ -9,6 +9,7 @@ from typing import Iterable, List
 
 from .behaviour import BehaviourStore
 from .followup_worker import FollowUpWorker
+from .guardrails import GuardrailViolation
 from .service import orchestrate_prompt
 
 
@@ -92,16 +93,26 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
 
 
 def _run_chat(args: argparse.Namespace) -> int:
-    envelope = orchestrate_prompt(
-        args.prompt,
-        user_id=args.user,
-        execute=args.execute,
-        dry_run=args.dry_run,
-        synthetic=args.synthetic,
-        audit=True,
-        audit_base_dir=Path(__file__).resolve().parent,
-        override_cooldown=args.override_cooldown,
-    )
+    try:
+        envelope = orchestrate_prompt(
+            args.prompt,
+            user_id=args.user,
+            execute=args.execute,
+            dry_run=args.dry_run,
+            synthetic=args.synthetic,
+            audit=True,
+            audit_base_dir=Path(__file__).resolve().parent,
+            override_cooldown=args.override_cooldown,
+            signal_disclaimer_acknowledged=True,
+        )
+    except GuardrailViolation as exc:
+        payload = {
+            "error": exc.code,
+            "message": str(exc),
+            "details": exc.details,
+        }
+        print(json.dumps(payload, indent=2 if args.pretty else None), file=sys.stderr)
+        return 2
 
     data = json.dumps(envelope, indent=2 if args.pretty else None)
     print(data)

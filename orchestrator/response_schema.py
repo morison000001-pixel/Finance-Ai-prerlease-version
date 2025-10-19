@@ -141,6 +141,51 @@ def _collect_warnings(execution: Dict[str, Any] | None) -> list[Dict[str, Any]]:
     return warnings
 
 
+def _collect_plan_insights(plan: Plan) -> Dict[str, Any]:
+    combinations: list[Dict[str, Any]] = []
+    meta_evaluation: Optional[Dict[str, Any]] = None
+    explanations: Optional[Dict[str, Any]] = None
+
+    for job in plan.jobs:
+        if not isinstance(job, dict):
+            continue
+        payload = job.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        strategy = payload.get("strategy")
+        if not isinstance(strategy, dict):
+            continue
+        metadata = strategy.get("metadata")
+        if not isinstance(metadata, dict):
+            continue
+
+        combos = metadata.get("indicator_combinations")
+        if not combinations and isinstance(combos, list):
+            combinations = [
+                combo for combo in combos
+                if isinstance(combo, dict) and combo.get("features")
+            ]
+
+        if meta_evaluation is None:
+            candidate_meta = metadata.get("meta_evaluation")
+            if isinstance(candidate_meta, dict):
+                meta_evaluation = deepcopy(candidate_meta)
+
+        if explanations is None:
+            candidate_expl = metadata.get("explanations")
+            if isinstance(candidate_expl, dict):
+                explanations = deepcopy(candidate_expl)
+
+    insights: Dict[str, Any] = {}
+    if combinations:
+        insights["indicator_combinations"] = combinations
+    if meta_evaluation:
+        insights["meta_evaluation"] = meta_evaluation
+    if explanations:
+        insights["explanations"] = explanations
+    return insights
+
+
 def build_response_envelope(
     *,
     prompt: str,
@@ -198,6 +243,8 @@ def build_response_envelope(
         "post_processors": plan.post_processors,
     }
 
+    insights = _collect_plan_insights(plan)
+
     data_fetch_items = data_fetch or []
     metadata = {
         "request_id": request_id,
@@ -226,5 +273,8 @@ def build_response_envelope(
         "warnings": [w for w in warnings if w.get("message")],
         "errors": [e for e in errors if e.get("message")],
     }
+
+    if insights:
+        envelope["insights"] = insights
 
     return envelope

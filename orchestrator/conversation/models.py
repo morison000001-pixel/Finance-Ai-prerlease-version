@@ -19,6 +19,10 @@ class ConversationRequest(BaseModel):
         None,
         description="Allow system-initiated follow-up messages; None preserves stored preference",
     )
+    accept_signal_disclaimer: Optional[bool] = Field(
+        None,
+        description="Acknowledges the risk disclaimer when requesting signal execution",
+    )
 
     model_config = ConfigDict(title="ConversationRequest")
 
@@ -325,3 +329,18 @@ class IndicatorLeaderboardResponse(BaseModel):
     items: List[IndicatorLeaderboardEntry] = Field(default_factory=list)
 
     model_config = ConfigDict(title="IndicatorLeaderboardResponse")
+
+
+class DashboardSurfaceResponse(BaseModel):
+    dataset_id: str
+    dataset: Dict[str, Any]
+    summary: Optional[Dict[str, Any]] = None
+    signals: Optional[Dict[str, Any]] = None
+    indicator_stats: Optional[Dict[str, Any]] = None
+    indicator_combinations: List[Dict[str, Any]] = Field(default_factory=list)
+    explanations: Optional[Dict[str, Any]] = None
+    feature_store: Dict[str, Any] = Field(default_factory=dict)
+    meta: Dict[str, Any] = Field(default_factory=dict)
+    errors: List[str] = Field(default_factory=list)
+
+    model_config = ConfigDict(title="DashboardSurfaceResponse")

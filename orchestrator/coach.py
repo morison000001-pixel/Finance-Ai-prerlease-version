@@ -16,6 +16,7 @@ __all__ = [
     "parse_local_time",
     "next_follow_up_timestamp",
     "follow_up_from_preferences",
+    "available_personas",
 ]
 
 _DEFAULT_PERSONA = "calm_coach"
@@ -65,6 +66,11 @@ _PERSONA_REGISTRY: Dict[str, PersonaConfig] = {
         name="upbeat_partner",
         tone="encouraging",
         traits=("motivational", "celebrates_wins", "reinforces_disciplines"),
+    ),
+    "precise_strategist": PersonaConfig(
+        name="precise_strategist",
+        tone="precise",
+        traits=("data_dense", "structured", "risk_balanced"),
     ),
 }
 
@@ -184,3 +190,9 @@ def follow_up_from_preferences(enabled: bool, stored: Optional[Dict[str, Any]] =
         )
 
     return build_follow_up_config(True)
+
+
+def available_personas() -> Dict[str, PersonaConfig]:
+    """Return a copy of the registered persona catalog."""
+
+    return dict(_PERSONA_REGISTRY)

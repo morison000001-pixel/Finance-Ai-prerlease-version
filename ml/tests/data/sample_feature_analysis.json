@@ -1,0 +1,52 @@
+{
+  "summary": {
+    "xgboost_ranked_features": {
+      "ema_fast": 0.34,
+      "ema_slow": 0.21,
+      "rsi": 0.19,
+      "volume": 0.17
+    },
+    "logistic_default_threshold": 0.5,
+    "best_subset_threshold": 0.57
+  },
+  "subset_metrics": [
+    {
+      "features": ["ema_fast", "rsi"],
+      "accuracy": 0.68,
+      "f1_positive": 0.64,
+      "precision_positive": 0.66,
+      "recall_positive": 0.62,
+      "support_positive": 120
+    },
+    {
+      "features": ["ema_fast", "ema_slow", "volume"],
+      "accuracy": 0.63,
+      "f1_positive": 0.61,
+      "precision_positive": 0.6,
+      "recall_positive": 0.62,
+      "support_positive": 95
+    }
+  ],
+  "logistic_coefficients": {
+    "ema_fast": 0.42,
+    "ema_slow": -0.21,
+    "rsi": 0.35,
+    "volume": 0.12
+  },
+  "logistic_intercept": -0.12,
+  "logistic_scaler": {
+    "ema_fast": {"mean": 0.0, "scale": 1.0},
+    "ema_slow": {"mean": 0.0, "scale": 1.0},
+    "rsi": {"mean": 50.0, "scale": 10.0},
+    "volume": {"mean": 100000.0, "scale": 25000.0}
+  },
+  "best_subset_model": {
+    "features": ["ema_fast", "rsi"],
+    "coefficients": {
+      "ema_fast": 0.41,
+      "rsi": 0.33
+    },
+    "intercept": -0.11,
+    "threshold": 0.55
+  }
+}

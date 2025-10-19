@@ -13,8 +13,10 @@ from analytics.feature_store import FeatureStoreUnavailable, list_indicator_lead
 
 from ..behaviour import BehaviourStore
 from ..coach import resolve_persona
+from ..guardrails import GuardrailViolation
 from ..market_pulse import compute_market_pulse
 from ..service import orchestrate_prompt
+from ..surfaces import DashboardSurface, SurfaceUnavailable, build_dashboard_surface
 from .models import (
     ConversationHistoryResponse,
     ConversationMemoryResponse,
@@ -37,6 +39,7 @@ from .models import (
     TradeMetricsListResponse,
     IndicatorLeaderboardEntry,
     IndicatorLeaderboardResponse,
+    DashboardSurfaceResponse,
 )
 from .history import fetch_conversation_history
 
@@ -92,6 +95,24 @@ def _build_coach_settings_response(user_id: str, settings: Optional[Dict[str, An
     )
 
 
+def _surface_to_response(surface: DashboardSurface) -> DashboardSurfaceResponse:
+    dataset_payload = surface.dataset.as_artifact()
+    combinations = [combo.as_dict() for combo in surface.indicator_combinations]
+
+    return DashboardSurfaceResponse(
+        dataset_id=surface.dataset.dataset_id,
+        dataset=dataset_payload,
+        summary=surface.summary,
+        signals=surface.signals,
+        indicator_stats=surface.indicator_stats,
+        indicator_combinations=combinations,
+        explanations=surface.explanations,
+        feature_store=surface.feature_store,
+        meta=surface.meta,
+        errors=surface.errors,
+    )
+
+
 @app.get("/healthz", tags=["system"])
 def healthcheck() -> Dict[str, str]:
     """Lightweight health endpoint for probes."""
@@ -107,19 +128,30 @@ async def chat_endpoint(payload: ConversationRequest) -> ConversationResponse:
     ``dry_run`` we only interpret the prompt and build the plan.
     """
 
-    envelope = await asyncio.to_thread(
-        orchestrate_prompt,
-        payload.message,
-        user_id=payload.user_id,
-        execute=payload.execute,
-        dry_run=payload.dry_run,
-        synthetic=payload.synthetic,
-        audit=True,
-        override_cooldown=payload.override_cooldown,
-        persona=payload.persona,
-        tone=payload.tone,
-        follow_up_opt_in=payload.follow_up_opt_in,
-    )
+    try:
+        envelope = await asyncio.to_thread(
+            orchestrate_prompt,
+            payload.message,
+            user_id=payload.user_id,
+            execute=payload.execute,
+            dry_run=payload.dry_run,
+            synthetic=payload.synthetic,
+            audit=True,
+            override_cooldown=payload.override_cooldown,
+            persona=payload.persona,
+            tone=payload.tone,
+            follow_up_opt_in=payload.follow_up_opt_in,
+            signal_disclaimer_acknowledged=bool(payload.accept_signal_disclaimer),
+        )
+    except GuardrailViolation as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={
+                "code": exc.code,
+                "message": str(exc),
+                "details": exc.details,
+            },
+        ) from exc
 
     return ConversationResponse(
         envelope=envelope,
@@ -557,6 +589,63 @@ async def indicator_leaderboard_endpoint(
     ]
 
     return IndicatorLeaderboardResponse(count=len(items), per_group=per_group, items=items)
+
+
+@app.get(
+    "/v1/surfaces/dashboards/latest",
+    response_model=DashboardSurfaceResponse,
+    tags=["surfaces"],
+)
+async def latest_dashboard_surface_endpoint(
+    symbol: Optional[str] = Query(None, description="Optional override for indicator combinations symbol"),
+    timeframe: Optional[str] = Query(None, description="Optional override for indicator combinations timeframe"),
+    top_n: int = Query(5, ge=1, le=10, description="Number of indicator combinations to return"),
+    min_support: int = Query(10, ge=0, le=10_000, description="Minimum positive support threshold"),
+    min_trades: int = Query(5, ge=0, le=100_000, description="Minimum trades when querying the feature store"),
+) -> DashboardSurfaceResponse:
+    try:
+        surface = await asyncio.to_thread(
+            build_dashboard_surface,
+            dataset_id=None,
+            symbol=symbol,
+            timeframe=timeframe,
+            top_n=top_n,
+            min_support=min_support,
+            min_trades=min_trades,
+        )
+    except SurfaceUnavailable as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+    return _surface_to_response(surface)
+
+
+@app.get(
+    "/v1/surfaces/dashboards/{dataset_id}",
+    response_model=DashboardSurfaceResponse,
+    tags=["surfaces"],
+)
+async def dashboard_surface_endpoint(
+    dataset_id: str,
+    symbol: Optional[str] = Query(None, description="Optional override for indicator combinations symbol"),
+    timeframe: Optional[str] = Query(None, description="Optional override for indicator combinations timeframe"),
+    top_n: int = Query(5, ge=1, le=10, description="Number of indicator combinations to return"),
+    min_support: int = Query(10, ge=0, le=10_000, description="Minimum positive support threshold"),
+    min_trades: int = Query(5, ge=0, le=100_000, description="Minimum trades when querying the feature store"),
+) -> DashboardSurfaceResponse:
+    try:
+        surface = await asyncio.to_thread(
+            build_dashboard_surface,
+            dataset_id=dataset_id,
+            symbol=symbol,
+            timeframe=timeframe,
+            top_n=top_n,
+            min_support=min_support,
+            min_trades=min_trades,
+        )
+    except SurfaceUnavailable as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+    return _surface_to_response(surface)
 
 
 if __name__ == "__main__":  # pragma: no cover - convenience launcher

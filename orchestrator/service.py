@@ -1,9 +1,10 @@
 """Shared orchestration helpers for CLI and API entrypoints."""
 from __future__ import annotations
 
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from .audit import write_audit_entry
 from .behaviour import BehaviourStore
@@ -16,15 +17,27 @@ from .coach import (
     resolve_persona,
 )
 from .coach_followups import ensure_next_follow_up
+from .coach_companion import build_companion_payload
 from .executor import ExecutionError, execute_plan
+from .guardrails import (
+    GuardrailViolation,
+    acquire_execution_slot,
+    enforce_plan_policies,
+    max_concurrent_executions,
+    signal_disclaimer_required,
+    signal_disclaimer_text,
+)
 from .intent_router import interpret_prompt
 from .plan_builder import build_plan
 from .response_schema import build_response_envelope
 from .market_pulse import attach_market_pulse
+from .market_intelligence import attach_market_intelligence
 from .psychology.sentiment import classify_sentiment
 from .psychology.bias import detect_biases
 from .psychology.score import compute_psychology_score
 from .psychology.recommendations import generate_recommendations
+from .psychology.conditioning import generate_conditioning_plan
+from .signal_fusion import attach_signal_fusion
 
 
 def orchestrate_prompt(
@@ -40,6 +53,7 @@ def orchestrate_prompt(
     persona: Optional[str] = None,
     tone: Optional[str] = None,
     follow_up_opt_in: Optional[bool] = None,
+    signal_disclaimer_acknowledged: bool = False,
 ) -> Dict[str, Any]:
     """Run the prompt orchestrator pipeline and return the response envelope.
 
@@ -59,42 +73,67 @@ def orchestrate_prompt(
             dataset["source"] = "synthetic"
             dataset.setdefault("lookback", "3d")
 
+    enforce_plan_policies(user_id=user_id, intent=intent_result, plan=plan)
+
+    requires_disclaimer = signal_disclaimer_required(intent_result, plan)
+    disclaimer_text = signal_disclaimer_text() if requires_disclaimer else None
+
+    if execute and requires_disclaimer and not signal_disclaimer_acknowledged:
+        raise GuardrailViolation(
+            code="SignalDisclaimerRequired",
+            message="Risk disclaimer acknowledgement required before executing signal jobs",
+            status_code=412,
+            details={"disclaimer": disclaimer_text},
+        )
+
+    execution_context = (
+        acquire_execution_slot(
+            user_id=user_id,
+            limit=max_concurrent_executions(),
+        )
+        if execute
+        else nullcontext()
+    )
+
     execution: Optional[Dict[str, Any]] = None
 
     behaviour_store = BehaviourStore.from_env()
     behaviour_profile = behaviour_store.fetch_profile(user_id) if behaviour_store else None
     active_cooldown = behaviour_store.get_active_cooldown(user_id) if behaviour_store else None
     coach_settings = behaviour_store.get_coach_settings(user_id) if behaviour_store else None
+    behaviour_insights: Optional[Dict[str, Any]] = None
+    memory_data: Optional[Dict[str, Any]] = None
     cooldown_blocked = bool(active_cooldown and not override_cooldown)
 
     if execute or dry_run:
-        if cooldown_blocked:
-            execution = {
-                "status": "BLOCKED_COOLDOWN",
-                "jobs": [],
-                "post_processors": plan.post_processors,
-                "errors": [
-                    {
-                        "code": "PsychologyCooldown",
-                        "message": "Active psychology cooldown prevents execution",
-                    }
-                ],
-            }
-        else:
-            try:
-                execution = execute_plan(plan, dry_run=dry_run)
-            except ExecutionError as exc:
+        with execution_context:
+            if cooldown_blocked:
                 execution = {
-                    "status": "FAILED",
+                    "status": "BLOCKED_COOLDOWN",
                     "jobs": [],
                     "post_processors": plan.post_processors,
                     "errors": [
                         {
-                            "code": "ExecutionError",
-                            "message": str(exc),
+                            "code": "PsychologyCooldown",
+                            "message": "Active psychology cooldown prevents execution",
                         }
                     ],
                 }
+            else:
+                try:
+                    execution = execute_plan(plan, dry_run=dry_run)
+                except ExecutionError as exc:
+                    execution = {
+                        "status": "FAILED",
+                        "jobs": [],
+                        "post_processors": plan.post_processors,
+                        "errors": [
+                            {
+                                "code": "ExecutionError",
+                                "message": str(exc),
+                            }
+                        ],
+                    }
 
     data_fetch = execution.get("data_fetch") if execution else None
 
@@ -117,13 +156,23 @@ def orchestrate_prompt(
 
     attach_market_pulse(envelope)
 
+    if requires_disclaimer:
+        compliance = envelope.setdefault("metadata", {}).setdefault("compliance", {})
+        compliance["signal_disclaimer"] = disclaimer_text or signal_disclaimer_text()
+        compliance["ack_required"] = True
+        compliance["acknowledged"] = bool(signal_disclaimer_acknowledged)
+
     sentiment = classify_sentiment(prompt)
     envelope.setdefault("metadata", {}).setdefault("sentiment", {
         "score": sentiment.score,
         "label": sentiment.label,
     })
 
-    bias_flags = detect_biases(sentiment_score=sentiment.score, behaviour_profile=behaviour_profile)
+    bias_flags = detect_biases(
+        sentiment_score=sentiment.score,
+        behaviour_profile=behaviour_profile,
+        prompt=prompt,
+    )
 
     psychology_artifacts = envelope.setdefault("artifacts", {}).setdefault("psychology", {})
 
@@ -137,7 +186,9 @@ def orchestrate_prompt(
     ]
 
     if bias_payload:
-        psychology_artifacts.setdefault("bias_flags", []).extend(bias_payload)
+        psychology_artifacts["bias_flags"] = bias_payload
+    else:
+        psychology_artifacts.pop("bias_flags", None)
 
     score = compute_psychology_score(
         sentiment_score=sentiment.score,
@@ -153,7 +204,9 @@ def orchestrate_prompt(
     )
     recommendation_payload = [recommendation.as_dict() for recommendation in recommendations]
     if recommendation_payload:
-        psychology_artifacts.setdefault("recommendations", []).extend(recommendation_payload)
+        psychology_artifacts["recommendations"] = recommendation_payload
+    else:
+        psychology_artifacts.pop("recommendations", None)
 
     metadata = envelope.setdefault("metadata", {})
     psychology_meta = metadata.setdefault("psychology", {})
@@ -224,6 +277,7 @@ def orchestrate_prompt(
         coach_artifacts["updated_at"] = coach_settings["updated_at"]
 
     pending_follow_up: Optional[Dict[str, Any]] = None
+    conditioning_plan: Optional[Dict[str, Any]] = None
 
     if behaviour_store:
         if override_cooldown and active_cooldown:
@@ -255,20 +309,97 @@ def orchestrate_prompt(
                 coach_meta["updated_at"] = coach_settings["updated_at"]
                 coach_artifacts["updated_at"] = coach_settings["updated_at"]
 
-        cooldown_recs = [
-            rec
-            for rec in recommendation_payload
-            if rec.get("type") == "COOLDOWN" and rec.get("cooldown_minutes")
+        behaviour_profile_candidate = behaviour_store.fetch_profile(user_id)
+        if behaviour_profile_candidate:
+            behaviour_profile = behaviour_profile_candidate
+
+        behaviour_insights = behaviour_store.fetch_behaviour_insights(user_id=user_id)
+
+        behaviour_artifacts = envelope.setdefault("artifacts", {}).setdefault("behaviour", {})
+        if behaviour_profile:
+            behaviour_artifacts["profile"] = behaviour_profile
+        behaviour_artifacts["insights"] = behaviour_insights
+
+        behaviour_meta = metadata.setdefault("behaviour", {})
+        if behaviour_insights:
+            metrics = behaviour_insights.get("metrics", {})
+            behaviour_meta["execution_rate"] = metrics.get("execution_rate")
+            behaviour_meta["failure_rate"] = metrics.get("failure_rate")
+
+        accepted_recommendation = bool(conversation_meta.get("accepted_recommendation", False))
+        intent_name_value = getattr(intent_result, "name", None) or getattr(intent_result, "intent", None)
+
+        behaviour_store.record_conversation_memory(
+            user_id=user_id,
+            prompt=prompt,
+            intent_name=intent_name_value,
+            sentiment_score=sentiment.score,
+            sentiment_label=sentiment.label,
+            psychology_level=score.level,
+            accepted_recommendation=accepted_recommendation,
+        )
+
+        memory_artifacts = envelope.setdefault("artifacts", {}).setdefault("memory", {})
+        memory_data = behaviour_store.fetch_conversation_memory(user_id=user_id, limit=10)
+        memory_artifacts.update(memory_data)
+        overview = (memory_data or {}).get("overview", {})
+        if overview:
+            conversation_meta.setdefault("recent_mood", overview.get("recent_mood"))
+            conversation_meta.setdefault("memory_entries", overview.get("total_entries"))
+
+        enhanced_bias_flags = detect_biases(
+            sentiment_score=sentiment.score,
+            behaviour_profile=behaviour_profile,
+            prompt=prompt,
+            memory_overview=overview,
+            behaviour_insights=behaviour_insights,
+        )
+        if enhanced_bias_flags:
+            bias_flags = enhanced_bias_flags
+
+        bias_payload = [
+            {
+                "bias": flag.bias,
+                "severity": flag.severity,
+                "rationale": flag.rationale,
+            }
+            for flag in bias_flags
         ]
-        if cooldown_recs:
-            longest = max(cooldown_recs, key=lambda rec: rec.get("cooldown_minutes", 0))
-            minutes = int(longest.get("cooldown_minutes", 0))
-            if minutes > 0:
-                behaviour_store.upsert_cooldown(
-                    user_id=user_id,
-                    minutes=minutes,
-                    reason=longest.get("title") or "Psychology cooldown",
-                )
+        if bias_payload:
+            psychology_artifacts["bias_flags"] = bias_payload
+        else:
+            psychology_artifacts.pop("bias_flags", None)
+
+        recommendations = generate_recommendations(
+            score=score,
+            bias_flags=bias_flags,
+            behaviour_profile=behaviour_profile,
+        )
+        recommendation_payload = [recommendation.as_dict() for recommendation in recommendations]
+        if recommendation_payload:
+            psychology_artifacts["recommendations"] = recommendation_payload
+        else:
+            psychology_artifacts.pop("recommendations", None)
+
+        existing_cooldown_minutes = next(
+            (
+                int(rec.get("cooldown_minutes", 0))
+                for rec in recommendation_payload
+                if rec.get("cooldown_minutes")
+            ),
+            0,
+        ) or None
+
+        conditioning_plan = generate_conditioning_plan(
+            score=score,
+            bias_flags=bias_flags,
+            sentiment_label=sentiment.label,
+            existing_cooldown_minutes=existing_cooldown_minutes,
+        )
+        if conditioning_plan.get("exercises"):
+            psychology_artifacts["conditioning"] = conditioning_plan["exercises"]
+        else:
+            psychology_artifacts.pop("conditioning", None)
 
         behaviour_store.record_psychology_snapshot(
             user_id=user_id,
@@ -284,38 +415,30 @@ def orchestrate_prompt(
         psychology_artifacts["summary"] = summary
 
         behaviour_store.update_from_envelope(envelope)
-        behaviour_profile = behaviour_store.fetch_profile(user_id)
-        behaviour_insights = behaviour_store.fetch_behaviour_insights(user_id=user_id)
 
-        behaviour_artifacts = envelope.setdefault("artifacts", {}).setdefault("behaviour", {})
-        if behaviour_profile:
-            behaviour_artifacts["profile"] = behaviour_profile
-        behaviour_artifacts["insights"] = behaviour_insights
+        cooldown_minutes: List[int] = []
+        for rec in recommendation_payload:
+            minutes = rec.get("cooldown_minutes")
+            if minutes:
+                cooldown_minutes.append(int(minutes))
+        plan_cooldown = conditioning_plan.get("cooldown") if conditioning_plan else None
+        if plan_cooldown and plan_cooldown.get("minutes"):
+            cooldown_minutes.append(int(plan_cooldown["minutes"]))
 
-        behaviour_meta = metadata.setdefault("behaviour", {})
-        if behaviour_insights:
-            behaviour_meta["execution_rate"] = behaviour_insights["metrics"].get("execution_rate")
-            behaviour_meta["failure_rate"] = behaviour_insights["metrics"].get("failure_rate")
-
-        accepted_recommendation = bool(conversation_meta.get("accepted_recommendation", False))
-        intent_name_value = getattr(intent_result, "name", None) or getattr(intent_result, "intent", None)
-
-        behaviour_store.record_conversation_memory(
-            user_id=user_id,
-            prompt=prompt,
-            intent_name=intent_name_value,
-            sentiment_score=sentiment.score,
-            sentiment_label=sentiment.label,
-            psychology_level=score.level,
-            accepted_recommendation=accepted_recommendation,
-        )
-        memory_artifacts = envelope.setdefault("artifacts", {}).setdefault("memory", {})
-        memory_data = behaviour_store.fetch_conversation_memory(user_id=user_id, limit=10)
-        memory_artifacts.update(memory_data)
-        overview = memory_data.get("overview", {})
-        if overview:
-            conversation_meta.setdefault("recent_mood", overview.get("recent_mood"))
-            conversation_meta.setdefault("memory_entries", overview.get("total_entries"))
+        if cooldown_minutes:
+            longest_minutes = max(cooldown_minutes)
+            if longest_minutes > 0 and (not active_cooldown or override_cooldown):
+                behaviour_store.upsert_cooldown(
+                    user_id=user_id,
+                    minutes=longest_minutes,
+                    reason=(plan_cooldown.get("reason") if plan_cooldown else "Psychology cooldown"),
+                )
+                active_cooldown = behaviour_store.get_active_cooldown(user_id)
+                psychology_meta["cooldown"] = {
+                    **active_cooldown,
+                    "override_used": override_cooldown,
+                }
+                psychology_artifacts["cooldown"] = active_cooldown
 
         follow_up_context = {
             "trigger": "prompt_logged",
@@ -339,6 +462,24 @@ def orchestrate_prompt(
         if ensured:
             pending_follow_up = ensured
 
+    if conditioning_plan is None:
+        fallback_cooldown = next(
+            (
+                int(rec.get("cooldown_minutes", 0))
+                for rec in recommendation_payload
+                if rec.get("cooldown_minutes")
+            ),
+            0,
+        ) or None
+        conditioning_plan = generate_conditioning_plan(
+            score=score,
+            bias_flags=bias_flags,
+            sentiment_label=sentiment.label,
+            existing_cooldown_minutes=fallback_cooldown,
+        )
+        if conditioning_plan.get("exercises"):
+            psychology_artifacts["conditioning"] = conditioning_plan["exercises"]
+
     next_follow_at = pending_follow_up["scheduled_at"] if pending_follow_up else next_follow_up_timestamp(follow_up_config)
     if next_follow_at:
         coach_meta["next_follow_up_at"] = next_follow_at
@@ -351,6 +492,44 @@ def orchestrate_prompt(
         coach_artifacts["pending_follow_up"] = pending_follow_up
     else:
         coach_artifacts.pop("pending_follow_up", None)
+
+    attach_market_intelligence(
+        envelope=envelope,
+        plan=plan,
+        behaviour_insights=behaviour_insights,
+    )
+
+    attach_signal_fusion(envelope=envelope, plan=plan)
+
+    fusion_payload = (
+        envelope.get("artifacts", {})
+        .get("fusion", {})
+        .get("internal_signal")
+    )
+
+    companion_payload = build_companion_payload(
+        user_id=user_id,
+        persona=persona_config,
+        sentiment_score=sentiment.score,
+        sentiment_label=sentiment.label,
+        psychology_score=score,
+        behaviour_profile=behaviour_profile,
+        behaviour_insights=behaviour_insights,
+        memory_overview=(memory_data or {}).get("overview") if memory_data else None,
+        plan=plan,
+        execution=envelope.get("execution"),
+        fusion_payload=fusion_payload,
+        pending_follow_up=pending_follow_up,
+    )
+
+    coach_artifacts["companion"] = companion_payload
+    coach_meta["mood"] = companion_payload["mood"]
+    coach_meta["self_review"] = {
+        "has_recent_execution": companion_payload["self_review"]["has_recent_execution"],
+    }
+    coach_meta["behaviour_snapshot"] = companion_payload["self_review"]["behaviour_snapshot"]
+
+    conversation_meta.setdefault("mood", companion_payload["mood"]["label"])
 
     if audit:
         write_audit_entry(envelope, base_dir=audit_base_dir)
