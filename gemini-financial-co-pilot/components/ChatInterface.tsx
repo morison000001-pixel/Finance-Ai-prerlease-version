@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Message, Sender, PlanStatus, BotResponseData, Conversation } from '../types';
-import { PlusIcon, SendIcon, MicIcon, PaperclipIcon, CompassIcon, UserIcon } from './icons';
+import { PlusIcon, SendIcon, MicIcon, PaperclipIcon, CompassIcon, UserIcon, AlertTriangleIcon } from './icons';
 import { DownloadCard, FusionSignalCard, GuardrailCard, MarketAICard, MetricsCard, PlanSummaryCard, PsychologyAICard } from './cards';
 import { Switch } from './common/Switch';
 import { PlanStatusDisplay } from './common/PlanStatusDisplay';
@@ -25,6 +25,9 @@ export const ChatInterface: React.FC = () => {
     const [guardrailAcknowledged, setGuardrailAcknowledged] = useState(false);
     const [overrideRequested, setOverrideRequested] = useState(false);
     const [cooldownActive, setCooldownActive] = useState(false);
+    const [globalError, setGlobalError] = useState<string | null>(null);
+    const [cooldownNotice, setCooldownNotice] = useState<string | null>(null);
+    const [isDisclaimerModalOpen, setDisclaimerModalOpen] = useState(false);
     const [signalDisclaimer, setSignalDisclaimer] = useState<{ text?: string; required: boolean; acknowledged: boolean }>(
         {
             text: undefined,
@@ -44,7 +47,25 @@ export const ChatInterface: React.FC = () => {
 
     useEffect(() => {
         setSignalDisclaimer({ text: undefined, required: false, acknowledged: false });
+        setGlobalError(null);
+        setCooldownNotice(null);
+        setDisclaimerModalOpen(false);
     }, [activeConversationId]);
+
+    useEffect(() => {
+        if (!isDisclaimerModalOpen) {
+            return;
+        }
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setDisclaimerModalOpen(false);
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isDisclaimerModalOpen]);
 
     useEffect(() => {
         if (!activeConversationId) {
@@ -88,11 +109,13 @@ export const ChatInterface: React.FC = () => {
                 if (!value) {
                     setOverrideRequested(false);
                 }
+                setDisclaimerModalOpen(false);
                 return;
             }
 
             const previousValue = guardrailAcknowledged;
             setGuardrailAcknowledged(value);
+            setDisclaimerModalOpen(false);
 
             guardrailApi
                 .acknowledge({
@@ -163,6 +186,7 @@ export const ChatInterface: React.FC = () => {
         setInput('');
         setIsLoading(true);
         setCurrentPlanStatus(isDryRun ? PlanStatus.Idle : PlanStatus.InProgress);
+        setGlobalError(null);
 
         setConversations((previous: Conversation[]) =>
             previous.map((conversation: Conversation) => {
@@ -243,6 +267,7 @@ export const ChatInterface: React.FC = () => {
                     warnings: completionResult?.warnings,
                     errors: completionResult?.errors,
                     compliance: completionResult?.compliance,
+                    cached: completionResult?.cached,
                 };
 
                 setConversations((previous: Conversation[]) =>
@@ -260,9 +285,31 @@ export const ChatInterface: React.FC = () => {
                     })
                 );
 
+                const completionErrors = completionResult?.errors ?? [];
+                const cooldownError = completionErrors.find((errorMessage) =>
+                    (errorMessage ?? '').toLowerCase().includes('cooldown'),
+                );
+                if (completionErrors.length > 0 && !cooldownError) {
+                    setGlobalError(completionErrors.join(' '));
+                }
+                if (cooldownError) {
+                    setCooldownNotice(cooldownError);
+                    setGlobalError(null);
+                }
+
                 const nextStatus = isDryRun ? PlanStatus.Idle : responseData?.planStatus ?? PlanStatus.Idle;
                 setCurrentPlanStatus(nextStatus);
                 setCooldownActive(nextStatus === PlanStatus.Cooldown);
+                if (!cooldownError) {
+                    if (!isDryRun && nextStatus === PlanStatus.Cooldown) {
+                        setCooldownNotice('کول‌داون فعال است؛ برای ادامه باید تایید یا Override انجام شود.');
+                    } else {
+                        setCooldownNotice(null);
+                    }
+                }
+                if (completionErrors.length === 0) {
+                    setGlobalError(null);
+                }
                 setGuardrailAcknowledged(false);
                 setOverrideRequested(false);
             } catch (error) {
@@ -292,6 +339,8 @@ export const ChatInterface: React.FC = () => {
 
                 setCurrentPlanStatus(PlanStatus.Error);
                 setCooldownActive(false);
+                setCooldownNotice(null);
+                setGlobalError('ارتباط با سرویس پاسخگو نبود؛ لطفا پس از چند لحظه دوباره تلاش کنید.');
                 setGuardrailAcknowledged(false);
                 setOverrideRequested(false);
             } finally {
@@ -325,10 +374,64 @@ export const ChatInterface: React.FC = () => {
                         </div>
                     ) : (
                         <div className="space-y-6">
+                            {globalError && (
+                                <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-700 dark:bg-red-950/60 dark:text-red-100">
+                                    <div className="flex items-start gap-3">
+                                        <AlertTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0" />
+                                        <div>
+                                            <p className="font-semibold">خطای سرویس</p>
+                                            <p>{globalError}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                            {cooldownNotice && (
+                                <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-600 dark:bg-amber-900/40 dark:text-amber-100">
+                                    <div className="flex items-start gap-3">
+                                        <AlertTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0" />
+                                        <div>
+                                            <p className="font-semibold">هشدار کول‌داون</p>
+                                            <p>{cooldownNotice}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                             {activeConversation.messages.map(msg => (
                                 <div key={msg.id} className={`flex items-start gap-4 ${msg.sender === Sender.User ? 'justify-end' : 'justify-start'}`}>
                                     {msg.sender === Sender.Bot && <div className="w-8 h-8 rounded-full bg-indigo-500 flex-shrink-0" />}
                                     <div className={`max-w-2xl w-full space-y-3 ${msg.sender === Sender.User ? 'text-right' : 'text-left'}`}>
+                                        {msg.sender === Sender.Bot && (() => {
+                                            const latency = typeof msg.latencyMs === 'number' && !Number.isNaN(msg.latencyMs) ? `${Math.round(msg.latencyMs)} ms` : null;
+                                            const warningCount = Array.isArray(msg.warnings) ? msg.warnings.length : 0;
+                                            const showCached = Boolean(msg.cached);
+                                            if (!latency && warningCount === 0 && !showCached) {
+                                                return null;
+                                            }
+                                            return (
+                                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-300">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        {latency && (
+                                                            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-100">
+                                                                <span className="font-semibold">LAT</span>
+                                                                <span>زمان پاسخ: {latency}</span>
+                                                            </span>
+                                                        )}
+                                                        {warningCount > 0 && (
+                                                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-amber-700 dark:bg-amber-900/40 dark:text-amber-100">
+                                                                <AlertTriangleIcon className="h-3 w-3" aria-hidden="true" />
+                                                                <span>{warningCount} هشدار</span>
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    {showCached && (
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-gray-600 dark:bg-gray-700 dark:text-gray-200">
+                                                            <span className="font-semibold">CACHE</span>
+                                                            <span>پاسخ کش‌شده</span>
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            );
+                                        })()}
                                         <div className={`px-4 py-3 rounded-2xl ${msg.sender === Sender.User ? 'bg-indigo-500 text-white rounded-br-none rtl:rounded-bl-none rtl:rounded-br-2xl' : 'bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded-bl-none rtl:rounded-br-none rtl:rounded-bl-2xl'}`}>
                                             {msg.isProcessing ? ( <div className="flex items-center space-x-2 rtl:space-x-reverse"> <span className="h-2 w-2 bg-indigo-300 rounded-full animate-bounce [animation-delay:-0.3s]"></span> <span className="h-2 w-2 bg-indigo-300 rounded-full animate-bounce [animation-delay:-0.15s]"></span> <span className="h-2 w-2 bg-indigo-300 rounded-full animate-bounce"></span> </div> ) : <p className="whitespace-pre-wrap">{msg.text}</p>}
                                         </div>
@@ -450,9 +553,21 @@ export const ChatInterface: React.FC = () => {
                             </div>
                         </div>
                     )}
-                     <div className="flex items-center justify-center gap-4 mb-3 flex-wrap">
+                    <div className="flex items-center justify-center gap-4 mb-3 flex-wrap">
                         <Switch label="گفت‌وگوی هوش مصنوعی" enabled={isAiConversationEnabled} onChange={setAiConversationEnabled} />
                         <Switch label={isDryRun ? 'Dry-Run' : 'اجرای پلن'} enabled={!isDryRun} onChange={(value: boolean) => setDryRun(!value)} />
+                        <button
+                            type="button"
+                            onClick={() => setDisclaimerModalOpen(true)}
+                            className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white px-4 py-1.5 text-xs font-medium text-indigo-600 transition hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 dark:border-indigo-700 dark:bg-transparent dark:text-indigo-200 dark:hover:bg-indigo-900/30"
+                            aria-label="مدیریت تاییدیه‌های کامپلاینس"
+                        >
+                            <AlertTriangleIcon className="h-4 w-4" />
+                            <span>تاییدیه‌ها</span>
+                            <span className={`rounded-full px-2 py-0.5 text-[0.65rem] font-semibold ${signalDisclaimer.acknowledged ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-100' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-100'}`}>
+                                {signalDisclaimer.acknowledged ? 'تایید شده' : 'در انتظار' }
+                            </span>
+                        </button>
                         <div className="text-xs font-medium px-2.5 py-1 rounded-full inline-block bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200">
                             وضعیت اجرا: {isLoading ? PlanStatus.InProgress : (currentPlanStatus || PlanStatus.Idle)}
                         </div>
@@ -478,6 +593,57 @@ export const ChatInterface: React.FC = () => {
                     </div>
                 </div>
             </div>
+            {isDisclaimerModalOpen && (
+                <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        className="w-full max-w-md rounded-xl bg-white shadow-xl transition dark:bg-gray-900"
+                    >
+                        <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3 dark:border-gray-700">
+                            <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100">مدیریت تاییدیه‌های کامپلاینس</h2>
+                            <button
+                                type="button"
+                                onClick={() => setDisclaimerModalOpen(false)}
+                                className="rounded-full p-1 text-gray-500 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 dark:text-gray-300 dark:hover:bg-gray-700"
+                                aria-label="بستن پنجره تاییدیه"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <div className="space-y-4 px-5 py-6 text-sm text-gray-700 dark:text-gray-200">
+                            {signalDisclaimer.text ? (
+                                <p className="leading-relaxed whitespace-pre-wrap">{signalDisclaimer.text}</p>
+                            ) : (
+                                <p className="leading-relaxed text-gray-500 dark:text-gray-400">در حال حاضر اعلان فعالی از سمت بک‌اند دریافت نشده است.</p>
+                            )}
+                            {signalDisclaimer.required && (
+                                <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-800 dark:border-amber-600 dark:bg-amber-900/40 dark:text-amber-100">
+                                    تا زمانی که این اعلان تایید نشود، اجرای پلن‌های زنده متوقف می‌ماند.
+                                </p>
+                            )}
+                            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => handleGuardrailAcknowledge(false)}
+                                    disabled={!signalDisclaimer.acknowledged}
+                                    className="rounded-md border border-gray-300 px-4 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                                >
+                                    لغو تایید
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleGuardrailAcknowledge(true)}
+                                    disabled={signalDisclaimer.acknowledged && !signalDisclaimer.required}
+                                    className="rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-300 dark:disabled:bg-indigo-900/40"
+                                >
+                                    تایید اعلان
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </>
     );
 };

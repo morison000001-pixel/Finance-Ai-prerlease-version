@@ -146,6 +146,7 @@ export interface Message {
   warnings?: string[];
   errors?: string[];
   compliance?: ChatComplianceInfo;
+  cached?: boolean;
 }
 
 export interface Conversation {

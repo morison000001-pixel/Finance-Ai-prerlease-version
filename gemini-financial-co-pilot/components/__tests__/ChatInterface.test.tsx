@@ -178,4 +178,124 @@ describe('ChatInterface compliance flow', () => {
 
         await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(2));
     });
+
+    it('enters cooldown flow and surfaces guardrail guidance when backend responds with cooldown status', async () => {
+        const generateReply = vi
+            .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
+            .mockResolvedValue({
+                text: 'کول‌داون فعال شد',
+                provider: 'backend',
+                data: {
+                    planStatus: PlanStatus.Cooldown,
+                },
+            });
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for tests',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        render(
+            <ChatTestProvider chatProvider={mockChatProvider}>
+                <ChatInterface />
+            </ChatTestProvider>,
+        );
+
+        const dryRunSwitch = await screen.findByLabelText('Dry-Run');
+        await user.click(dryRunSwitch);
+
+        const textarea = screen.getByPlaceholderText('هرچیزی بپرسید...');
+        await user.type(textarea, 'آغاز پلن');
+        await user.keyboard('{Enter}');
+
+        await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
+
+        await screen.findByText('کول‌داون فعال شده است.');
+        await screen.findByText('کول‌داون فعال است؛ برای ادامه باید تایید یا Override انجام شود.');
+    });
+
+    it('resets override state when guardrail override request fails', async () => {
+        guardrailApiMock.requestOverride.mockRejectedValueOnce(new Error('network failure'));
+        const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+        const generateReply = vi
+            .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
+            .mockResolvedValue({
+                text: 'کول‌داون فعال شد',
+                provider: 'backend',
+                data: {
+                    planStatus: PlanStatus.Cooldown,
+                },
+            });
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for tests',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        render(
+            <ChatTestProvider chatProvider={mockChatProvider}>
+                <ChatInterface />
+            </ChatTestProvider>,
+        );
+
+        const dryRunSwitch = await screen.findByLabelText('Dry-Run');
+        await user.click(dryRunSwitch);
+
+        const textarea = screen.getByPlaceholderText('هرچیزی بپرسید...');
+        await user.type(textarea, 'فعال‌سازی Override');
+        await user.keyboard('{Enter}');
+        await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
+
+        const acknowledgeCheckbox = await screen.findByRole('checkbox', { name: 'تأییدیه ریسک' });
+        await user.click(acknowledgeCheckbox);
+
+        const overrideButton = await screen.findByRole('button', { name: 'Override Cooldown' });
+        await user.click(overrideButton);
+
+        await waitFor(() => expect(overrideButton).not.toBeDisabled());
+        expect(overrideButton).toHaveTextContent('Override Cooldown');
+        expect(guardrailApiMock.requestOverride).toHaveBeenCalledTimes(1);
+        expect(consoleErrorSpy).toHaveBeenCalled();
+
+        consoleErrorSpy.mockRestore();
+    });
+
+    it('falls back to error response when provider throws', async () => {
+        const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+        const generateReply = vi
+            .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
+            .mockRejectedValue(new Error('provider failure'));
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for tests',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        render(
+            <ChatTestProvider chatProvider={mockChatProvider}>
+                <ChatInterface />
+            </ChatTestProvider>,
+        );
+
+        const textarea = screen.getByPlaceholderText('هرچیزی بپرسید...');
+        await user.type(textarea, 'این پیام خطا ایجاد می‌کند');
+        await user.keyboard('{Enter}');
+
+        await screen.findByText('متاسفانه در حال حاضر قادر به پاسخ‌گویی نیستم. لطفا بعدا تلاش کنید.');
+        await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
+
+        expect(consoleErrorSpy).toHaveBeenCalled();
+        consoleErrorSpy.mockRestore();
+    });
 });
