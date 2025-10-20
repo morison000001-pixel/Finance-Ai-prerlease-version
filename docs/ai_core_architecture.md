@@ -37,6 +37,7 @@ User Chat  ──► Conversation API (FastAPI) ──► Orchestrator Gateway �
 1. **Conversation API**: single HTTP/WebSocket endpoint wrapping the orchestrator. Manages sessions, persona preferences, mood signals, conversational memory, and compliance prompts.
     - **Intent intelligence**: an LLM-backed router (configurable via `AI_INTENT_LLM_*` env vars) classifies prompts with guardrails, while the legacy heuristic router remains the safety net when the model is offline.
   - **Compliance hooks**: returns `compliance` metadata (`disclaimer`, `acknowledgementRequired`, `acknowledged`) in every chat envelope so UI clients can force acknowledgement before execution.
+    Frontend clients record every disclaimer acknowledgement and guardrail override through `/audit/guardrail-event` so the orchestrator audit log stays complete.
 2. **Orchestrator Gateway**: existing planner now with chat-specific intents (`Conversation`, `InsightRequest`, `StrategyExplain`, `MoodCheck`). Routes jobs to the specialised services through an internal event bus or async task queue (Redis Streams / RabbitMQ).
 3. **Specialised Services** (stateless workers orchestrated via tasks):
    - **Behaviour Analytics Service**

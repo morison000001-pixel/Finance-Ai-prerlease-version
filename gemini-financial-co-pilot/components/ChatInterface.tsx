@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Message, Sender, PlanStatus, BotResponseData, Conversation } from '../types';
+import { Message, Sender, PlanStatus, BotResponseData, Conversation, type GuardrailAuditEventType } from '../types';
 import { PlusIcon, SendIcon, MicIcon, PaperclipIcon, CompassIcon, UserIcon, AlertTriangleIcon } from './icons';
 import { DownloadCard, FusionSignalCard, GuardrailCard, MarketAICard, MetricsCard, PlanSummaryCard, PsychologyAICard } from './cards';
 import { Switch } from './common/Switch';
@@ -7,6 +7,7 @@ import { PlanStatusDisplay } from './common/PlanStatusDisplay';
 import { useChatContext } from '../contexts/ChatContext';
 import { cloneBotResponse } from '../mocks/chatMocks';
 import { guardrailApi } from '../services/guardrailService';
+import { auditApi } from '../services/auditService';
 import type { ChatCompletion } from '../services/chatProvider';
 
 const PERSONA_OPTIONS = [
@@ -111,6 +112,21 @@ export const ChatInterface: React.FC = () => {
     const previousPlanStatusRef = useRef<PlanStatus>(PlanStatus.Idle);
 
     const chatEndRef = useRef<HTMLDivElement>(null);
+    const recordGuardrailAudit = useCallback(
+        (conversationId: string, eventType: GuardrailAuditEventType, payload?: Record<string, unknown>) => {
+            auditApi
+                .recordGuardrailEvent({
+                    conversationId,
+                    eventType,
+                    timestamp: Date.now(),
+                    payload,
+                })
+                .catch((error) => {
+                    console.warn('Failed to record guardrail audit event', error);
+                });
+        },
+        [],
+    );
     
     const scrollToBottom = () => { chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }); };
     useEffect(() => { scrollToBottom(); }, [activeConversation?.messages]);
@@ -214,9 +230,10 @@ export const ChatInterface: React.FC = () => {
             }
 
             const previousValue = guardrailAcknowledged;
+            const conversationId = activeConversationId;
             setGuardrailAcknowledged(value);
             setDisclaimerModalOpen(false);
-            persistGuardrailState(activeConversationId, {
+            persistGuardrailState(conversationId, {
                 guardrailAcknowledged: value,
                 signalDisclaimer: {
                     text: signalDisclaimer.text,
@@ -227,7 +244,7 @@ export const ChatInterface: React.FC = () => {
 
             guardrailApi
                 .acknowledge({
-                    conversationId: activeConversationId,
+                    conversationId,
                     acknowledged: value,
                     timestamp: Date.now(),
                 })
@@ -235,16 +252,19 @@ export const ChatInterface: React.FC = () => {
                     if (!value) {
                         setOverrideRequested(false);
                     }
+                    recordGuardrailAudit(conversationId, value ? 'guardrail_acknowledged' : 'guardrail_acknowledgement_revoked', {
+                        acknowledged: value,
+                    });
                 })
                 .catch((error) => {
                     console.error('Failed to update guardrail acknowledgement', error);
                     setGuardrailAcknowledged(previousValue);
-                    persistGuardrailState(activeConversationId, {
+                    persistGuardrailState(conversationId, {
                         guardrailAcknowledged: previousValue,
                     });
                 });
         },
-        [activeConversationId, guardrailAcknowledged, signalDisclaimer],
+        [activeConversationId, guardrailAcknowledged, signalDisclaimer, recordGuardrailAudit],
     );
 
     const handleGuardrailOverride = useCallback(() => {
@@ -253,18 +273,28 @@ export const ChatInterface: React.FC = () => {
         }
 
         const previousStatus = previousPlanStatusRef.current;
+        const conversationId = activeConversationId;
         setOverrideRequested(true);
         setCurrentPlanStatus(PlanStatus.InProgress);
         setCooldownActive(false);
 
         guardrailApi
-            .requestOverride({ conversationId: activeConversationId })
+            .requestOverride({ conversationId })
+            .then((response) => {
+                recordGuardrailAudit(conversationId, 'override_requested', {
+                    overrideId: response.overrideId,
+                    status: response.status,
+                });
+            })
             .catch((error) => {
                 console.error('Failed to request guardrail override', error);
                 setOverrideRequested(false);
                 setCurrentPlanStatus(previousStatus);
+                recordGuardrailAudit(conversationId, 'override_failed', {
+                    message: error instanceof Error ? error.message : 'unknown failure',
+                });
             });
-    }, [activeConversationId, guardrailAcknowledged, isDryRun]);
+    }, [activeConversationId, guardrailAcknowledged, isDryRun, recordGuardrailAudit]);
 
     const handleAcceptSignalDisclaimer = useCallback(() => {
         setSignalDisclaimer((previous) => ({
@@ -272,16 +302,21 @@ export const ChatInterface: React.FC = () => {
             required: previous.required,
             acknowledged: true,
         }));
-        if (activeConversationId) {
-            persistGuardrailState(activeConversationId, {
-                signalDisclaimer: {
-                    text: signalDisclaimer.text,
-                    required: signalDisclaimer.required,
-                    acknowledged: true,
-                },
-            });
+        if (!activeConversationId || signalDisclaimer.acknowledged) {
+            return;
         }
-    }, [activeConversationId, signalDisclaimer]);
+        persistGuardrailState(activeConversationId, {
+            signalDisclaimer: {
+                text: signalDisclaimer.text,
+                required: signalDisclaimer.required,
+                acknowledged: true,
+            },
+        });
+        recordGuardrailAudit(activeConversationId, 'signal_disclaimer_acknowledged', {
+            disclaimer: signalDisclaimer.text,
+            required: signalDisclaimer.required,
+        });
+    }, [activeConversationId, recordGuardrailAudit, signalDisclaimer]);
     
     const handleSendMessage = useCallback(async () => {
         if (!input.trim() || isLoading || !activeConversation || !activeConversationId) {

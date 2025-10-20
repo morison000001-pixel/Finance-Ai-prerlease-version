@@ -13,8 +13,16 @@ const guardrailApiMock = vi.hoisted(() => ({
     requestOverride: vi.fn(),
 }));
 
+const auditApiMock = vi.hoisted(() => ({
+    recordGuardrailEvent: vi.fn().mockResolvedValue({ eventId: 'stub-event', accepted: true }),
+}));
+
 vi.mock('../../services/guardrailService', () => ({
     guardrailApi: guardrailApiMock,
+}));
+
+vi.mock('../../services/auditService', () => ({
+    auditApi: auditApiMock,
 }));
 
 beforeAll(() => {
@@ -113,6 +121,7 @@ describe('ChatInterface compliance flow', () => {
         vi.clearAllMocks();
         setupGuardrailMocks();
         window.localStorage.clear();
+        auditApiMock.recordGuardrailEvent.mockClear();
     });
 
     it('blocks execution until the signal disclaimer is acknowledged', async () => {
@@ -265,6 +274,12 @@ describe('ChatInterface compliance flow', () => {
         expect(overrideButton).toHaveTextContent('Override Cooldown');
         expect(guardrailApiMock.requestOverride).toHaveBeenCalledTimes(1);
         expect(consoleErrorSpy).toHaveBeenCalled();
+        expect(auditApiMock.recordGuardrailEvent).toHaveBeenCalledWith(
+            expect.objectContaining({
+                conversationId: 'conv-1',
+                eventType: 'override_failed',
+            }),
+        );
 
         consoleErrorSpy.mockRestore();
     });
@@ -380,7 +395,7 @@ describe('ChatInterface compliance flow', () => {
 
         await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
 
-    const acknowledgeButton = await screen.findByRole('button', { name: 'تایید مفاد سیگنال' });
+        const acknowledgeButton = await screen.findByRole('button', { name: 'تایید مفاد سیگنال' });
         await user.click(acknowledgeButton);
 
         const storageRaw = window.localStorage.getItem(GUARDRAIL_STORAGE_KEY);
@@ -388,5 +403,11 @@ describe('ChatInterface compliance flow', () => {
         const parsed = storageRaw ? JSON.parse(storageRaw) : {};
         const conversationEntry = parsed['conv-1'];
         expect(conversationEntry?.signalDisclaimer?.acknowledged).toBe(true);
+        expect(auditApiMock.recordGuardrailEvent).toHaveBeenCalledWith(
+            expect.objectContaining({
+                conversationId: 'conv-1',
+                eventType: 'signal_disclaimer_acknowledged',
+            }),
+        );
     });
 });

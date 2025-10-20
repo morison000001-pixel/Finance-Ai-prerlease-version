@@ -134,6 +134,26 @@ export interface ApiErrorPayload {
   details?: string;
 }
 
+export type GuardrailAuditEventType =
+  | 'signal_disclaimer_acknowledged'
+  | 'signal_disclaimer_revoked'
+  | 'guardrail_acknowledged'
+  | 'guardrail_acknowledgement_revoked'
+  | 'override_requested'
+  | 'override_failed';
+
+export interface GuardrailAuditEventRequest {
+  conversationId: string;
+  eventType: GuardrailAuditEventType;
+  timestamp: number;
+  payload?: Record<string, unknown>;
+}
+
+export interface GuardrailAuditEventResponse {
+  eventId: string;
+  accepted: boolean;
+}
+
 
 export interface Message {
   id: string;

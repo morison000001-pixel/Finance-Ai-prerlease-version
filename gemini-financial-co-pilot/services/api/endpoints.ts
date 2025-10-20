@@ -3,6 +3,7 @@ export const API_ENDPOINTS = {
     guardrailAcknowledge: '/guardrail/acknowledge',
     guardrailOverride: '/guardrail/override',
     guardrailStatus: '/guardrail/status',
+    guardrailAudit: '/audit/guardrail-event',
 } as const;
 
 export type ApiEndpointKey = keyof typeof API_ENDPOINTS;
