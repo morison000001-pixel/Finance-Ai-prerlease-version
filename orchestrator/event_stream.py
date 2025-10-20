@@ -73,3 +73,14 @@ def publish_audit_envelope(envelope: Dict[str, Any]) -> bool:
         "payload": envelope,
     }
     return publish_event(event)
+
+
+def publish_guardrail_event(event_payload: Dict[str, Any]) -> bool:
+    """Publish a guardrail audit event to the default stream."""
+
+    event = {
+        "type": "audit.guardrail_event",
+        "version": "1.0",
+        "payload": event_payload,
+    }
+    return publish_event(event)

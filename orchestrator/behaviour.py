@@ -140,6 +140,19 @@ class BehaviourStore:
         )
         self._connection.execute(
             """
+            CREATE TABLE IF NOT EXISTS guardrail_audit_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id TEXT NOT NULL UNIQUE,
+                conversation_id TEXT NOT NULL,
+                event_type TEXT NOT NULL,
+                event_timestamp TEXT NOT NULL,
+                payload TEXT,
+                received_at TEXT NOT NULL
+            )
+            """
+        )
+        self._connection.execute(
+            """
             CREATE INDEX IF NOT EXISTS idx_coach_followups_status_schedule
             ON coach_followups (status, scheduled_at)
             """
@@ -148,6 +161,12 @@ class BehaviourStore:
             """
             CREATE INDEX IF NOT EXISTS idx_coach_followups_user_status
             ON coach_followups (user_id, status)
+            """
+        )
+        self._connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_guardrail_events_conversation
+            ON guardrail_audit_events (conversation_id, event_timestamp)
             """
         )
         self._connection.execute(
@@ -1147,6 +1166,66 @@ class BehaviourStore:
                 (user_id,),
             )
         return cursor.rowcount or 0
+
+    def record_guardrail_event(
+        self,
+        *,
+        conversation_id: str,
+        event_id: str,
+        event_type: str,
+        event_timestamp: str,
+        payload: Dict[str, Any],
+    ) -> None:
+        with self._connection:
+            self._connection.execute(
+                """
+                INSERT OR IGNORE INTO guardrail_audit_events (
+                    event_id,
+                    conversation_id,
+                    event_type,
+                    event_timestamp,
+                    payload,
+                    received_at
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    event_id,
+                    conversation_id,
+                    event_type,
+                    event_timestamp,
+                    json.dumps(payload, ensure_ascii=False),
+                    datetime.now(tz=UTC).isoformat(),
+                ),
+            )
+
+    def fetch_guardrail_events(self, *, conversation_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        query = "SELECT event_id, conversation_id, event_type, event_timestamp, payload, received_at FROM guardrail_audit_events"
+        params: tuple[Any, ...]
+        if conversation_id:
+            query += " WHERE conversation_id = ? ORDER BY event_timestamp DESC"
+            params = (conversation_id,)
+        else:
+            query += " ORDER BY event_timestamp DESC"
+            params = tuple()
+
+        cursor = self._connection.execute(query, params)
+        events: List[Dict[str, Any]] = []
+        for event_id, convo_id, event_type, event_ts, payload_raw, received_at in cursor.fetchall():
+            try:
+                payload = json.loads(payload_raw) if payload_raw else {}
+            except json.JSONDecodeError:
+                payload = {}
+            events.append(
+                {
+                    "event_id": event_id,
+                    "conversation_id": convo_id,
+                    "event_type": event_type,
+                    "event_timestamp": event_ts,
+                    "payload": payload,
+                    "received_at": received_at,
+                }
+            )
+        return events
 
 
 @lru_cache(maxsize=2)
