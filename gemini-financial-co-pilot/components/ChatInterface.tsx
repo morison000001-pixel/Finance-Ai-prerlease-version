@@ -21,6 +21,63 @@ const TONE_OPTIONS = [
     { value: 'cautious', label: 'محتاطانه' },
 ];
 
+export const GUARDRAIL_STORAGE_KEY = 'gemini-copilot.guardrail-state';
+
+type StoredGuardrailState = {
+    guardrailAcknowledged: boolean;
+    signalDisclaimer: {
+        text?: string;
+        required: boolean;
+        acknowledged: boolean;
+    };
+    planStatus?: PlanStatus;
+    cooldownActive?: boolean;
+    updatedAt: number;
+};
+
+const loadGuardrailState = (conversationId: string): StoredGuardrailState | null => {
+    if (typeof window === 'undefined') {
+        return null;
+    }
+    try {
+        const raw = window.localStorage.getItem(GUARDRAIL_STORAGE_KEY);
+        if (!raw) {
+            return null;
+        }
+        const parsed = JSON.parse(raw) as Record<string, StoredGuardrailState>;
+        return parsed[conversationId] ?? null;
+    } catch (error) {
+        console.warn('Failed to read guardrail state from storage', error);
+        return null;
+    }
+};
+
+const persistGuardrailState = (conversationId: string, updates: Partial<StoredGuardrailState>) => {
+    if (typeof window === 'undefined') {
+        return;
+    }
+    try {
+    const raw = window.localStorage.getItem(GUARDRAIL_STORAGE_KEY);
+        const parsed: Record<string, StoredGuardrailState> = raw ? JSON.parse(raw) : {};
+        const previous = parsed[conversationId];
+        const next: StoredGuardrailState = {
+            guardrailAcknowledged: updates.guardrailAcknowledged ?? previous?.guardrailAcknowledged ?? false,
+            signalDisclaimer: {
+                text: updates.signalDisclaimer?.text ?? previous?.signalDisclaimer?.text,
+                required: updates.signalDisclaimer?.required ?? previous?.signalDisclaimer?.required ?? false,
+                acknowledged: updates.signalDisclaimer?.acknowledged ?? previous?.signalDisclaimer?.acknowledged ?? false,
+            },
+            planStatus: updates.planStatus ?? previous?.planStatus,
+            cooldownActive: updates.cooldownActive ?? previous?.cooldownActive,
+            updatedAt: Date.now(),
+        };
+        parsed[conversationId] = next;
+    window.localStorage.setItem(GUARDRAIL_STORAGE_KEY, JSON.stringify(parsed));
+    } catch (error) {
+        console.warn('Failed to persist guardrail state to storage', error);
+    }
+};
+
 export const ChatInterface: React.FC = () => {
 
     const {
@@ -68,6 +125,22 @@ export const ChatInterface: React.FC = () => {
         setDisclaimerModalOpen(false);
         setSelectedPersona(PERSONA_OPTIONS[0]?.value ?? 'advisor_balanced');
         setSelectedTone(TONE_OPTIONS[0]?.value ?? 'balanced');
+        if (activeConversationId) {
+            const stored = loadGuardrailState(activeConversationId);
+            if (stored) {
+                setSignalDisclaimer({
+                    text: stored.signalDisclaimer.text,
+                    required: stored.signalDisclaimer.required,
+                    acknowledged: stored.signalDisclaimer.acknowledged,
+                });
+                setGuardrailAcknowledged(stored.guardrailAcknowledged);
+                setCooldownActive(Boolean(stored.cooldownActive));
+                setCurrentPlanStatus(stored.planStatus ?? PlanStatus.Idle);
+            }
+        } else {
+            setGuardrailAcknowledged(false);
+            setCooldownActive(false);
+        }
     }, [activeConversationId]);
 
     useEffect(() => {
@@ -105,6 +178,11 @@ export const ChatInterface: React.FC = () => {
                 setCooldownActive(status.cooldownActive);
                 setOverrideRequested(false);
                 setCurrentPlanStatus(status.status ?? PlanStatus.Idle);
+                persistGuardrailState(activeConversationId, {
+                    guardrailAcknowledged: status.acknowledged,
+                    cooldownActive: status.cooldownActive,
+                    planStatus: status.status ?? PlanStatus.Idle,
+                });
             })
             .catch((error) => {
                 console.warn('Failed to fetch guardrail status; continuing with local state.', error);
@@ -112,6 +190,10 @@ export const ChatInterface: React.FC = () => {
                     setGuardrailAcknowledged(false);
                     setCooldownActive(false);
                     setOverrideRequested(false);
+                    persistGuardrailState(activeConversationId, {
+                        guardrailAcknowledged: false,
+                        cooldownActive: false,
+                    });
                 }
             });
 
@@ -134,6 +216,14 @@ export const ChatInterface: React.FC = () => {
             const previousValue = guardrailAcknowledged;
             setGuardrailAcknowledged(value);
             setDisclaimerModalOpen(false);
+            persistGuardrailState(activeConversationId, {
+                guardrailAcknowledged: value,
+                signalDisclaimer: {
+                    text: signalDisclaimer.text,
+                    required: signalDisclaimer.required,
+                    acknowledged: signalDisclaimer.acknowledged,
+                },
+            });
 
             guardrailApi
                 .acknowledge({
@@ -149,9 +239,12 @@ export const ChatInterface: React.FC = () => {
                 .catch((error) => {
                     console.error('Failed to update guardrail acknowledgement', error);
                     setGuardrailAcknowledged(previousValue);
+                    persistGuardrailState(activeConversationId, {
+                        guardrailAcknowledged: previousValue,
+                    });
                 });
         },
-        [activeConversationId, guardrailAcknowledged],
+        [activeConversationId, guardrailAcknowledged, signalDisclaimer],
     );
 
     const handleGuardrailOverride = useCallback(() => {
@@ -179,7 +272,16 @@ export const ChatInterface: React.FC = () => {
             required: previous.required,
             acknowledged: true,
         }));
-    }, []);
+        if (activeConversationId) {
+            persistGuardrailState(activeConversationId, {
+                signalDisclaimer: {
+                    text: signalDisclaimer.text,
+                    required: signalDisclaimer.required,
+                    acknowledged: true,
+                },
+            });
+        }
+    }, [activeConversationId, signalDisclaimer]);
     
     const handleSendMessage = useCallback(async () => {
         if (!input.trim() || isLoading || !activeConversation || !activeConversationId) {
@@ -262,6 +364,13 @@ export const ChatInterface: React.FC = () => {
                                 acknowledged: previous.acknowledged,
                             };
                         }
+                        persistGuardrailState(activeConversationId ?? userMessage.id, {
+                            signalDisclaimer: {
+                                text: compliance.disclaimer,
+                                required: Boolean(compliance.acknowledgementRequired),
+                                acknowledged: Boolean(compliance.acknowledged),
+                            },
+                        });
                         return {
                             text: compliance.disclaimer,
                             required: Boolean(compliance.acknowledgementRequired),
@@ -274,6 +383,15 @@ export const ChatInterface: React.FC = () => {
                             ? { text: undefined, required: false, acknowledged: previous.acknowledged }
                             : previous
                     ));
+                    if (activeConversationId) {
+                        persistGuardrailState(activeConversationId, {
+                            signalDisclaimer: {
+                                text: undefined,
+                                required: false,
+                                acknowledged: signalDisclaimer.acknowledged,
+                            },
+                        });
+                    }
                 }
 
                 const finalMessage: Message = {
@@ -320,6 +438,18 @@ export const ChatInterface: React.FC = () => {
                 const nextStatus = isDryRun ? PlanStatus.Idle : responseData?.planStatus ?? PlanStatus.Idle;
                 setCurrentPlanStatus(nextStatus);
                 setCooldownActive(nextStatus === PlanStatus.Cooldown);
+                if (activeConversationId) {
+                    persistGuardrailState(activeConversationId, {
+                        planStatus: nextStatus,
+                        cooldownActive: nextStatus === PlanStatus.Cooldown,
+                        guardrailAcknowledged,
+                        signalDisclaimer: {
+                            text: signalDisclaimer.text,
+                            required: signalDisclaimer.required,
+                            acknowledged: signalDisclaimer.acknowledged,
+                        },
+                    });
+                }
                 if (!cooldownError) {
                     if (!isDryRun && nextStatus === PlanStatus.Cooldown) {
                         setCooldownNotice('کول‌داون فعال است؛ برای ادامه باید تایید یا Override انجام شود.');
@@ -363,6 +493,13 @@ export const ChatInterface: React.FC = () => {
                 setGlobalError('ارتباط با سرویس پاسخگو نبود؛ لطفا پس از چند لحظه دوباره تلاش کنید.');
                 setGuardrailAcknowledged(false);
                 setOverrideRequested(false);
+                if (activeConversationId) {
+                    persistGuardrailState(activeConversationId, {
+                        guardrailAcknowledged: false,
+                        cooldownActive: false,
+                        planStatus: PlanStatus.Error,
+                    });
+                }
             } finally {
                 setIsLoading(false);
             }
@@ -380,6 +517,7 @@ export const ChatInterface: React.FC = () => {
         setConversations,
         overrideRequested,
         signalDisclaimer,
+        guardrailAcknowledged,
         selectedPersona,
         selectedTone,
     ]);

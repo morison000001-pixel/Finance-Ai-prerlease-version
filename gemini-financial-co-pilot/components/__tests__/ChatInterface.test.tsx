@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { useMemo, useState } from 'react';
-import { ChatInterface } from '../ChatInterface';
+import { ChatInterface, GUARDRAIL_STORAGE_KEY } from '../ChatInterface';
 import { ChatContext } from '../../contexts/ChatContext';
 import type { ChatCompletionProvider, ChatCompletion } from '../../services/chatProvider';
 import { PlanStatus, type Conversation, type Message, type ChatProviderMode } from '../../types';
@@ -112,6 +112,7 @@ describe('ChatInterface compliance flow', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         setupGuardrailMocks();
+        window.localStorage.clear();
     });
 
     it('blocks execution until the signal disclaimer is acknowledged', async () => {
@@ -336,5 +337,56 @@ describe('ChatInterface compliance flow', () => {
 
         const providerOptions = generateReply.mock.calls[0]?.[1];
         expect(providerOptions).toMatchObject({ persona: 'advisor_aggressive', tone: 'optimistic' });
+    });
+
+    it('persists disclaimer acknowledgement state to localStorage for the active conversation', async () => {
+        const generateReply = vi
+            .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
+            .mockResolvedValueOnce({
+                text: 'پاسخ تست',
+                provider: 'backend',
+                compliance: {
+                    disclaimer: 'برای ادامه تایید لازم است.',
+                    acknowledgementRequired: true,
+                    acknowledged: false,
+                },
+            })
+            .mockResolvedValue({
+                text: 'پاسخ تایید شده',
+                provider: 'backend',
+                compliance: {
+                    acknowledgementRequired: false,
+                    acknowledged: true,
+                },
+            });
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for storage test',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        render(
+            <ChatTestProvider chatProvider={mockChatProvider}>
+                <ChatInterface />
+            </ChatTestProvider>,
+        );
+
+        const textarea = await screen.findByPlaceholderText('هرچیزی بپرسید...');
+        await user.type(textarea, 'آیا تایید لازم است؟');
+        await user.keyboard('{Enter}');
+
+        await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
+
+    const acknowledgeButton = await screen.findByRole('button', { name: 'تایید مفاد سیگنال' });
+        await user.click(acknowledgeButton);
+
+        const storageRaw = window.localStorage.getItem(GUARDRAIL_STORAGE_KEY);
+        expect(storageRaw).toBeTruthy();
+        const parsed = storageRaw ? JSON.parse(storageRaw) : {};
+        const conversationEntry = parsed['conv-1'];
+        expect(conversationEntry?.signalDisclaimer?.acknowledged).toBe(true);
     });
 });
