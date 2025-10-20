@@ -8,7 +8,21 @@ import { useChatContext } from '../contexts/ChatContext';
 import { cloneBotResponse } from '../mocks/chatMocks';
 import { guardrailApi } from '../services/guardrailService';
 import type { ChatCompletion } from '../services/chatProvider';
+
+const PERSONA_OPTIONS = [
+    { value: 'advisor_balanced', label: 'مشاور متعادل' },
+    { value: 'advisor_aggressive', label: 'مشاور تهاجمی' },
+    { value: 'advisor_defensive', label: 'مشاور محافظه‌کار' },
+];
+
+const TONE_OPTIONS = [
+    { value: 'balanced', label: 'متعادل' },
+    { value: 'optimistic', label: 'امیدوارانه' },
+    { value: 'cautious', label: 'محتاطانه' },
+];
+
 export const ChatInterface: React.FC = () => {
+
     const {
         activeConversation,
         activeConversationId,
@@ -28,6 +42,8 @@ export const ChatInterface: React.FC = () => {
     const [globalError, setGlobalError] = useState<string | null>(null);
     const [cooldownNotice, setCooldownNotice] = useState<string | null>(null);
     const [isDisclaimerModalOpen, setDisclaimerModalOpen] = useState(false);
+    const [selectedPersona, setSelectedPersona] = useState<string>(PERSONA_OPTIONS[0]?.value ?? 'advisor_balanced');
+    const [selectedTone, setSelectedTone] = useState<string>(TONE_OPTIONS[0]?.value ?? 'balanced');
     const [signalDisclaimer, setSignalDisclaimer] = useState<{ text?: string; required: boolean; acknowledged: boolean }>(
         {
             text: undefined,
@@ -50,6 +66,8 @@ export const ChatInterface: React.FC = () => {
         setGlobalError(null);
         setCooldownNotice(null);
         setDisclaimerModalOpen(false);
+        setSelectedPersona(PERSONA_OPTIONS[0]?.value ?? 'advisor_balanced');
+        setSelectedTone(TONE_OPTIONS[0]?.value ?? 'balanced');
     }, [activeConversationId]);
 
     useEffect(() => {
@@ -224,6 +242,8 @@ export const ChatInterface: React.FC = () => {
                             conversationId: activeConversationId ?? userMessage.id,
                             dryRun: isDryRun,
                             overrideCooldown: overrideRequested,
+                            persona: selectedPersona,
+                            tone: selectedTone,
                             acceptDisclaimer: signalDisclaimer.acknowledged,
                         },
                     );
@@ -360,6 +380,8 @@ export const ChatInterface: React.FC = () => {
         setConversations,
         overrideRequested,
         signalDisclaimer,
+        selectedPersona,
+        selectedTone,
     ]);
 
     return (
@@ -556,6 +578,36 @@ export const ChatInterface: React.FC = () => {
                     <div className="flex items-center justify-center gap-4 mb-3 flex-wrap">
                         <Switch label="گفت‌وگوی هوش مصنوعی" enabled={isAiConversationEnabled} onChange={setAiConversationEnabled} />
                         <Switch label={isDryRun ? 'Dry-Run' : 'اجرای پلن'} enabled={!isDryRun} onChange={(value: boolean) => setDryRun(!value)} />
+                        <label className="flex flex-col text-xs text-gray-600 dark:text-gray-200">
+                            <span className="mb-1 font-medium">پرسونا</span>
+                            <select
+                                value={selectedPersona}
+                                onChange={(event) => setSelectedPersona(event.target.value)}
+                                className="rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                                aria-label="انتخاب پرسونا"
+                            >
+                                {PERSONA_OPTIONS.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label className="flex flex-col text-xs text-gray-600 dark:text-gray-200">
+                            <span className="mb-1 font-medium">لحن پاسخ</span>
+                            <select
+                                value={selectedTone}
+                                onChange={(event) => setSelectedTone(event.target.value)}
+                                className="rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                                aria-label="انتخاب لحن پاسخ"
+                            >
+                                {TONE_OPTIONS.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
                         <button
                             type="button"
                             onClick={() => setDisclaimerModalOpen(true)}

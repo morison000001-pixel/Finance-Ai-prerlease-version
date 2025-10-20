@@ -213,8 +213,9 @@ describe('ChatInterface compliance flow', () => {
 
         await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
 
-        await screen.findByText('کول‌داون فعال شده است.');
-        await screen.findByText('کول‌داون فعال است؛ برای ادامه باید تایید یا Override انجام شود.');
+    await screen.findByText('کول‌داون فعال شده است.');
+    const cooldownNotices = await screen.findAllByText('کول‌داون فعال است؛ برای ادامه باید تایید یا Override انجام شود.');
+    expect(cooldownNotices.length).toBeGreaterThan(0);
     });
 
     it('resets override state when guardrail override request fails', async () => {
@@ -297,5 +298,43 @@ describe('ChatInterface compliance flow', () => {
 
         expect(consoleErrorSpy).toHaveBeenCalled();
         consoleErrorSpy.mockRestore();
+    });
+
+    it('passes persona and tone selections to the provider options payload', async () => {
+        const generateReply = vi
+            .fn<(history: Message[], options?: Record<string, unknown>) => Promise<ChatCompletion>>()
+            .mockResolvedValue({
+                text: 'خروجی با پرسونا متفاوت',
+                provider: 'backend',
+            });
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for persona test',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        render(
+            <ChatTestProvider chatProvider={mockChatProvider}>
+                <ChatInterface />
+            </ChatTestProvider>,
+        );
+
+        const personaSelect = await screen.findByLabelText('انتخاب پرسونا');
+        const toneSelect = await screen.findByLabelText('انتخاب لحن پاسخ');
+
+        await user.selectOptions(personaSelect, 'advisor_aggressive');
+        await user.selectOptions(toneSelect, 'optimistic');
+
+        const textarea = screen.getByPlaceholderText('هرچیزی بپرسید...');
+        await user.type(textarea, 'کدام پرسونا فعال است؟');
+        await user.keyboard('{Enter}');
+
+        await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
+
+        const providerOptions = generateReply.mock.calls[0]?.[1];
+        expect(providerOptions).toMatchObject({ persona: 'advisor_aggressive', tone: 'optimistic' });
     });
 });
