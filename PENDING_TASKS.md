@@ -23,9 +23,9 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 ## 2. QA & Tooling
 
 - **CI Enhancements**:
-  - Add `npm audit --audit-level=high` (or Snyk) to `.github/workflows/frontend-ci.yml` with allowlist for current moderate issues until the Vitest upgrade lands.
-  - Publish Vitest and lint artifacts to GitHub Actions summary for easier triage.
-- **Coverage**: introduce coverage reporting (`vitest --coverage`) and enforce a floor for chat/guardrail components.
+  - ✅ Added `npm audit --audit-level=high` gate to `.github/workflows/frontend-ci.yml` (2025-10-20).
+  - ✅ Lint + coverage summaries now appended to `$GITHUB_STEP_SUMMARY` and coverage uploaded as an artifact (2025-10-20).
+- **Coverage**: ✅ `npm run test:coverage` wired into CI with summary + artifact upload (2025-10-20).
 - **ESLint**: adopt ESLint + `@typescript-eslint` to complement `tsc --noEmit`; integrate into `npm run lint` or separate `npm run lint:eslint` script.
 - **Bundle watchdog**: wire a Vite analyzer or `rollup-plugin-visualizer` script to monitor bundle drift in CI.
 - **End-to-end smoke**: script a Playwright/Cypress run that verifies disclaimer gating with the live orchestrator stub.

@@ -33,8 +33,26 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Security audit (high severity)
+        run: npm audit --audit-level=high
+
       - name: Type check
-        run: npm run lint
+        run: |
+          npm run lint
+          echo "## Lint" >> $GITHUB_STEP_SUMMARY
+          echo "- TypeScript type-check passed" >> $GITHUB_STEP_SUMMARY
 
       - name: Unit tests
         run: npm run test:ci
+
+      - name: Coverage report
+        run: |
+          npm run test:coverage
+          node -e "const fs=require('fs');const summaryPath='coverage/coverage-summary.json';if(fs.existsSync(summaryPath)){const summary=JSON.parse(fs.readFileSync(summaryPath,'utf8'));const lines=['## Vitest Coverage Summary'];for(const [metric,data] of Object.entries(summary.total)){lines.push(`- ${metric}: ${data.pct?.toFixed(1) ?? 0}%`);}fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\\n')+'\\n');}"
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-coverage
+          path: gemini-financial-co-pilot/coverage/
