@@ -40,6 +40,8 @@ This package contains the React/Vite prototype front-end for the Gemini-powered 
 - `npm run lint:eslint` – Lint the codebase with ESLint and `@typescript-eslint` using zero-warning budget.
 - `npm run test` – Execute Vitest (JS DOM) unit and snapshot tests in watch mode.
 - `npm run test:ci` – Run Vitest once (used by CI).
+- `npm run test:coverage` – Run Vitest with coverage reporting enabled.
+- `npm run analyze` – Build the production bundle and emit `dist/bundle-report.html/json` via rollup visualizer.
 - `npm run build` – Produce a production build (runs full type-check).
 - `npm run preview` – Preview the production build locally.
 
@@ -54,6 +56,7 @@ This package contains the React/Vite prototype front-end for the Gemini-powered 
 ## Quality & CI
 
 - Frontend lint + test pipeline lives in `.github/workflows/frontend-ci.yml` and runs on both pushes and PRs touching `gemini-financial-co-pilot/**`.
+- CI publishes bundle analysis artifacts (`bundle-report.html` + `bundle-report.json`) for drift tracking.
 - `npm audit` currently reports moderate `esbuild` advisories (via Vite/Vitest); track the upstream Vitest 3.x upgrade to remediate as soon as feasible.
 
 ## Styling

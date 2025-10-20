@@ -45,6 +45,12 @@ jobs:
       - name: Unit tests
         run: npm run test:ci
 
+      - name: Bundle analysis
+        run: |
+          npm run analyze
+          echo "## Bundle Analysis" >> $GITHUB_STEP_SUMMARY
+          echo "- Generated bundle-report.html and bundle-report.json" >> $GITHUB_STEP_SUMMARY
+
       - name: Coverage report
         run: |
           npm run test:coverage
@@ -56,3 +62,12 @@ jobs:
         with:
           name: vitest-coverage
           path: gemini-financial-co-pilot/coverage/
+
+      - name: Upload bundle report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle-report
+          path: |
+            gemini-financial-co-pilot/dist/bundle-report.html
+            gemini-financial-co-pilot/dist/bundle-report.json

@@ -27,7 +27,7 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
   - ✅ Lint + coverage summaries now appended to `$GITHUB_STEP_SUMMARY` and coverage uploaded as an artifact (2025-10-20).
 - **Coverage**: ✅ `npm run test:coverage` wired into CI with summary + artifact upload (2025-10-20).
 - **ESLint**: ✅ Adopted ESLint + `@typescript-eslint` with `npm run lint:eslint` alongside `tsc --noEmit` (2025-10-20).
-- **Bundle watchdog**: wire a Vite analyzer or `rollup-plugin-visualizer` script to monitor bundle drift in CI.
+- **Bundle watchdog**: ✅ Added `npm run analyze` with rollup visualizer + CI artifact upload for bundle drift monitoring (2025-10-20).
 - **End-to-end smoke**: script a Playwright/Cypress run that verifies disclaimer gating with the live orchestrator stub.
 
 ## 3. Orchestrator & Conversation API
