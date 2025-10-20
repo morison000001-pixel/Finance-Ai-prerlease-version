@@ -32,9 +32,9 @@ const SvgChart: React.FC<{ data: TimeSeriesDataPoint[], overlays: { data: TimeSe
 };
 
 export const TechnicalDashboard: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-    const [timeframe, setTimeframe] = useState('1H');
+    const [timeframe, setTimeframe] = useState<'1H' | '4H' | '1D' | '1W'>('1H');
     const [visibleSignals, setVisibleSignals] = useState<{ [key: string]: boolean }>({ 'TA Sweep': true, Psychology: false, Fusion: true });
-    const data = useMemo<TechnicalDashboardData>(() => buildTechnicalDashboardMock(), [timeframe]);
+    const data = useMemo<TechnicalDashboardData>(() => buildTechnicalDashboardMock(timeframe), [timeframe]);
     
     const toggleSignal = (name: string) => {
         setVisibleSignals(prev => ({...prev, [name]: !prev[name]}));
@@ -71,7 +71,7 @@ export const TechnicalDashboard: React.FC<{ onBack: () => void }> = ({ onBack })
             </header>
 
             <div className="p-4 flex items-center space-x-2 rtl:space-x-reverse border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-                {['1H', '4H', '1D', '1W'].map(tf => (
+                {(['1H', '4H', '1D', '1W'] as const).map(tf => (
                     <button key={tf} onClick={() => setTimeframe(tf)} className={`px-3 py-1 text-sm font-semibold rounded-md ${timeframe === tf ? 'bg-indigo-600 text-white' : 'hover:bg-gray-200 dark:hover:bg-gray-700'}`}>
                         {tf}
                     </button>

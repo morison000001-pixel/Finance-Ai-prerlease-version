@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "tsc --noEmit",
+    "lint": "npm run lint:types && npm run lint:eslint",
+    "lint:types": "tsc --noEmit",
+    "lint:eslint": "eslint . --max-warnings=0",
     "test": "vitest",
     "test:ci": "vitest run",
     "test:coverage": "vitest run --coverage"
@@ -29,10 +31,16 @@
     "typescript": "~5.8.2",
     "vite": "^6.2.0",
     "@testing-library/jest-dom": "^6.6.3",
-  "@testing-library/react": "^16.1.0",
-  "@testing-library/user-event": "^14.6.1",
-  "@vitest/coverage-v8": "^2.1.8",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@vitest/coverage-v8": "^2.1.8",
     "jsdom": "^26.0.0",
-    "vitest": "^2.1.8"
+    "vitest": "^2.1.8",
+    "@typescript-eslint/eslint-plugin": "^7.17.0",
+    "@typescript-eslint/parser": "^7.17.0",
+    "eslint": "^8.57.1",
+    "eslint-plugin-jsx-a11y": "^6.9.0",
+    "eslint-plugin-react": "^7.35.0",
+    "eslint-plugin-react-hooks": "^4.6.2"
   }
 }

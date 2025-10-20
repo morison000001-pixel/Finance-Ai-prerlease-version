@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Message, Sender, PlanStatus, BotResponseData, Conversation, ChatComplianceInfo } from '../types';
+import { Message, Sender, PlanStatus, BotResponseData, Conversation } from '../types';
 import { PlusIcon, SendIcon, MicIcon, PaperclipIcon, CompassIcon, UserIcon } from './icons';
 import { DownloadCard, FusionSignalCard, GuardrailCard, MarketAICard, MetricsCard, PlanSummaryCard, PsychologyAICard } from './cards';
 import { Switch } from './common/Switch';
@@ -14,7 +14,6 @@ export const ChatInterface: React.FC = () => {
         activeConversationId,
         setConversations,
         chatProvider,
-        providerMode,
     } = useChatContext();
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);

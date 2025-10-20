@@ -48,7 +48,7 @@ export const createMockChatProvider = (): ChatCompletionProvider => ({
     id: 'mock',
     name: 'Mock sandbox',
     description: 'پاسخ ثابت همراه با داده‌های آزمایشی داخلی',
-    async generateReply(history: Message[], options: ChatGenerationOptions = {}): Promise<ChatCompletion> {
+    async generateReply(history: Message[], _options: ChatGenerationOptions = {}): Promise<ChatCompletion> {
         return {
             text: buildDefaultAcknowledgement(history),
             data: cloneBotResponse(),
@@ -63,7 +63,7 @@ export const createGeminiChatProvider = (
     id: 'gemini',
     name: 'Gemini (prototype)',
     description: 'اتصال مستقیم به Gemini + خروجی ساختگی برای کارت‌ها',
-    async generateReply(history: Message[], options: ChatGenerationOptions = {}): Promise<ChatCompletion> {
+    async generateReply(history: Message[], _options: ChatGenerationOptions = {}): Promise<ChatCompletion> {
         const text = await llmResponder(history);
         return {
             text,

@@ -3,6 +3,15 @@ import { PsychologyInsightsData, TechnicalDashboardData, TimeSeriesDataPoint } f
 const HOURS = 60 * 60 * 1000;
 const DAYS = 24 * HOURS;
 
+type DashboardTimeframe = '1H' | '4H' | '1D' | '1W';
+
+const TIMEFRAME_CONFIG: Record<DashboardTimeframe, { interval: number; length: number; amplitude: number }> = {
+    '1H': { interval: HOURS, length: 100, amplitude: 75 },
+    '4H': { interval: 4 * HOURS, length: 90, amplitude: 95 },
+    '1D': { interval: DAYS, length: 120, amplitude: 120 },
+    '1W': { interval: 7 * DAYS, length: 104, amplitude: 150 },
+};
+
 const buildTimeSeries = (length: number, start: number, interval: number, base: number, amplitude: number, phase = 0): TimeSeriesDataPoint[] => {
     return Array.from({ length }, (_, index) => {
         const timestamp = start + index * interval;
@@ -14,9 +23,10 @@ const buildTimeSeries = (length: number, start: number, interval: number, base: 
     });
 };
 
-export const buildTechnicalDashboardMock = (seed = Date.now()): TechnicalDashboardData => {
-    const startTimestamp = seed - 99 * HOURS;
-    const priceData = buildTimeSeries(100, startTimestamp, HOURS, 3500, 75);
+export const buildTechnicalDashboardMock = (timeframe: DashboardTimeframe = '1H', seed = Date.now()): TechnicalDashboardData => {
+    const { interval, length, amplitude } = TIMEFRAME_CONFIG[timeframe];
+    const startTimestamp = seed - (length - 1) * interval;
+    const priceData = buildTimeSeries(length, startTimestamp, interval, 3500, amplitude);
 
     const taSweep = priceData.map((point, index) => ({
         timestamp: point.timestamp,

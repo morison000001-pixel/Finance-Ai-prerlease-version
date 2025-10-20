@@ -35,7 +35,9 @@ This package contains the React/Vite prototype front-end for the Gemini-powered 
 
 ## Useful Scripts
 
-- `npm run lint` – Type-check the project via `tsc --noEmit`.
+- `npm run lint` – Run type-checking and ESLint (`npm run lint:types && npm run lint:eslint`).
+- `npm run lint:types` – Type-check the project via `tsc --noEmit`.
+- `npm run lint:eslint` – Lint the codebase with ESLint and `@typescript-eslint` using zero-warning budget.
 - `npm run test` – Execute Vitest (JS DOM) unit and snapshot tests in watch mode.
 - `npm run test:ci` – Run Vitest once (used by CI).
 - `npm run build` – Produce a production build (runs full type-check).

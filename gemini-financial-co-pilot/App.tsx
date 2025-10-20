@@ -7,7 +7,6 @@ import { AppRoutes } from './AppRoutes';
 
 const AppContent: FC = () => {
     const {
-        conversations,
         setConversations,
         activeConversationId,
         setActiveConversationId,
