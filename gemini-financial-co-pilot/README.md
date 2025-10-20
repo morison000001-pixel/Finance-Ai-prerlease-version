@@ -32,6 +32,7 @@ This package contains the React/Vite prototype front-end for the Gemini-powered 
    ```bash
    npm run dev
    ```
+   > ℹ️  For Playwright smoke tests run `npx playwright install` once to download the browser binaries.
 
 ## Useful Scripts
 
@@ -41,6 +42,7 @@ This package contains the React/Vite prototype front-end for the Gemini-powered 
 - `npm run test` – Execute Vitest (JS DOM) unit and snapshot tests in watch mode.
 - `npm run test:ci` – Run Vitest once (used by CI).
 - `npm run test:coverage` – Run Vitest with coverage reporting enabled.
+- `npm run test:e2e` – Execute Playwright smoke tests (requires `npx playwright install`).
 - `npm run analyze` – Build the production bundle and emit `dist/bundle-report.html/json` via rollup visualizer.
 - `npm run build` – Produce a production build (runs full type-check).
 - `npm run preview` – Preview the production build locally.
@@ -57,6 +59,7 @@ This package contains the React/Vite prototype front-end for the Gemini-powered 
 
 - Frontend lint + test pipeline lives in `.github/workflows/frontend-ci.yml` and runs on both pushes and PRs touching `gemini-financial-co-pilot/**`.
 - CI publishes bundle analysis artifacts (`bundle-report.html` + `bundle-report.json`) for drift tracking.
+- Playwright end-to-end smoke tests run headless in CI with HTML reports under `playwright-report/`.
 - `npm audit` currently reports moderate `esbuild` advisories (via Vite/Vitest); track the upstream Vitest 3.x upgrade to remediate as soon as feasible.
 
 ## Styling

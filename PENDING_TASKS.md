@@ -28,7 +28,7 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 - **Coverage**: ✅ `npm run test:coverage` wired into CI with summary + artifact upload (2025-10-20).
 - **ESLint**: ✅ Adopted ESLint + `@typescript-eslint` with `npm run lint:eslint` alongside `tsc --noEmit` (2025-10-20).
 - **Bundle watchdog**: ✅ Added `npm run analyze` with rollup visualizer + CI artifact upload for bundle drift monitoring (2025-10-20).
-- **End-to-end smoke**: script a Playwright/Cypress run that verifies disclaimer gating with the live orchestrator stub.
+- **End-to-end smoke**: ✅ Playwright smoke test ensures mock provider round-trip and runs in CI with HTML report artifacts (2025-10-20).
 
 ## 3. Orchestrator & Conversation API
 

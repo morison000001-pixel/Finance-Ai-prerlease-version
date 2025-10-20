@@ -2,6 +2,7 @@ import path from 'path';
 import { defineConfig, loadEnv, type ConfigEnv, type PluginOption } from 'vite';
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
+import { configDefaults } from 'vitest/config';
 
 export default defineConfig((config: ConfigEnv) => {
   const { mode } = config;
@@ -47,7 +48,8 @@ export default defineConfig((config: ConfigEnv) => {
         environment: 'jsdom',
         setupFiles: './setupTests.ts',
         globals: true,
-        css: true
+        css: true,
+        exclude: [...configDefaults.exclude, 'tests/e2e/**'],
       }
     };
 });
