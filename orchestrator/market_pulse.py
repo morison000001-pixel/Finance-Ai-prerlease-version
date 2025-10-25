@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -16,7 +16,18 @@ from typing import Any, Dict, Optional
 from .behaviour import BehaviourStore
 from market_data.news_sentiment import compute_news_sentiment
 
-_CACHE_MAX_AGE = timedelta(minutes=5)
+
+
+def _cache_ttl() -> timedelta:
+    env_value = os.getenv("AI_MARKET_PULSE_CACHE_TTL_MINUTES")
+    if not env_value:
+        return timedelta(minutes=5)
+    try:
+        minutes = float(env_value)
+    except ValueError:
+        return timedelta(minutes=5)
+    minutes = max(0.1, minutes)
+    return timedelta(minutes=minutes)
 
 
 def _env_float(name: str, default: float) -> float:
@@ -40,6 +51,9 @@ class MarketPulseSnapshot:
     timestamp: datetime
     pulse: int  # 0 (fear) .. 100 (greed)
     components: Dict[str, float]
+    weights: Dict[str, float] = field(default_factory=dict)
+    sources: Dict[str, str] = field(default_factory=dict)
+    freshness_seconds: int = 0
 
     def as_dict(self) -> Dict[str, Any]:
         payload = asdict(self)
@@ -73,7 +87,7 @@ def _load_cache(path: Path) -> Optional[MarketPulseSnapshot]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
         timestamp = datetime.fromisoformat(payload["timestamp"])
-        if datetime.now(tz=UTC) - timestamp.astimezone(UTC) > _CACHE_MAX_AGE:
+        if datetime.now(tz=UTC) - timestamp.astimezone(UTC) > _cache_ttl():
             return None
         return MarketPulseSnapshot(
             timestamp=timestamp,
@@ -82,6 +96,15 @@ def _load_cache(path: Path) -> Optional[MarketPulseSnapshot]:
                 key: float(value)
                 for key, value in (payload.get("components") or {}).items()
             },
+            weights={
+                key: float(value)
+                for key, value in (payload.get("weights") or {}).items()
+            },
+            sources={
+                key: str(value)
+                for key, value in (payload.get("sources") or {}).items()
+            },
+            freshness_seconds=int(payload.get("freshness_seconds", 0)),
         )
     except Exception:
         return None
@@ -160,10 +183,13 @@ def _blend_components(values: Dict[str, float], weights: Dict[str, float]) -> fl
 def compute_market_pulse(*, allow_cache: bool = True) -> MarketPulseSnapshot:
     cache_path_env = os.getenv("AI_MARKET_PULSE_CACHE_PATH")
     cache_path = Path(cache_path_env).expanduser() if cache_path_env else None
+    now = datetime.now(tz=UTC)
 
     if allow_cache and cache_path is not None:
         cached = _load_cache(cache_path)
         if cached is not None:
+            freshness = max(0, int((now - cached.timestamp.astimezone(UTC)).total_seconds()))
+            cached.freshness_seconds = freshness
             return cached
 
     behaviour_store = BehaviourStore.from_env()
@@ -171,6 +197,25 @@ def compute_market_pulse(*, allow_cache: bool = True) -> MarketPulseSnapshot:
     sentiment = _compute_sentiment_score()
     onchain = _compute_onchain_score()
     whale = _compute_whale_score()
+
+    feed_env = os.getenv("AI_NEWS_FEED_PATH")
+    sentiment_source = str(Path(feed_env).expanduser()) if feed_env else None
+    if sentiment_source is None:
+        sentiment_path_env = os.getenv("AI_NEWS_SENTIMENT_PATH")
+        if sentiment_path_env:
+            sentiment_source = str(Path(sentiment_path_env).expanduser())
+    if sentiment_source is None:
+        sentiment_source = "default"
+
+    onchain_source_env = os.getenv("AI_ONCHAIN_HEAT_PATH")
+    whale_source_env = os.getenv("AI_WHALE_HEAT_PATH")
+
+    sources: Dict[str, str] = {
+        "user_flow": "behaviour_store" if behaviour_store else "default",
+        "sentiment": sentiment_source,
+        "onchain": str(Path(onchain_source_env).expanduser()) if onchain_source_env else "default",
+        "whale": str(Path(whale_source_env).expanduser()) if whale_source_env else "default",
+    }
 
     weights = {
         "user_flow": _DEFAULT_USER_FLOW_WEIGHT,
@@ -194,12 +239,14 @@ def compute_market_pulse(*, allow_cache: bool = True) -> MarketPulseSnapshot:
 
     composite = _blend_components(components, weights)
     pulse_value = int(round(composite * 100))
-    timestamp = datetime.now(tz=UTC)
 
     snapshot = MarketPulseSnapshot(
-        timestamp=timestamp,
+        timestamp=now,
         pulse=pulse_value,
         components=components,
+        weights=weights,
+        sources=sources,
+        freshness_seconds=0,
     )
 
     if cache_path is not None:
@@ -220,5 +267,8 @@ def attach_market_pulse(envelope: Dict[str, Any]) -> None:
         "value": snapshot.pulse,
         "timestamp": snapshot.timestamp.astimezone(UTC).isoformat(),
         "components": snapshot.components,
+        "weights": snapshot.weights,
+        "sources": snapshot.sources,
+        "freshness_seconds": snapshot.freshness_seconds,
     })
     envelope.setdefault("metadata", {}).setdefault("market_pulse", snapshot.as_dict())

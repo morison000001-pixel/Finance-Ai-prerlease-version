@@ -1,0 +1,4067 @@
+# Auto-generated file. Edits will be overwritten by indicator_catalog_sync.py
+# Source of truth: indicator_registry.yaml (manual overrides) + ta4j catalog JSON
+indicators:
+- id: acceleration_deceleration
+  name: Acceleration Deceleration
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.AccelerationDecelerationIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCountSma1
+      type: int
+      varargs: false
+    - name: barCountSma2
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: accumulation_distribution
+  name: Accumulation Distribution
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.AccumulationDistributionIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: adx
+  name: Average Directional Index
+  category: trend_strength
+  description: Measures trend strength regardless of direction.
+  ta4j_class: org.ta4j.core.indicators.adx.ADXIndicator
+  inputs:
+  - type: price_series
+    field: high
+  - type: price_series
+    field: low
+  - type: price_series
+    field: close
+  parameters:
+    period:
+      type: int
+      default: 14
+      min: 5
+      max: 200
+  supported_timeframes:
+  - 15m
+  - 1h
+  - 4h
+  - 1d
+  - 1w
+  tags:
+  - trend
+  - strength
+  - ta4j
+  package: org.ta4j.core.indicators.adx
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: diBarCount
+      type: int
+      varargs: false
+    - name: adxBarCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+- id: amount
+  name: Amount
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.AmountIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: aroon_down
+  name: Aroon Down
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.aroon.AroonDownIndicator
+  package: org.ta4j.core.indicators.aroon
+  constructors:
+  - parameters:
+    - name: lowPriceIndicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: aroon_oscillator
+  name: Aroon Oscillator
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.aroon.AroonOscillatorIndicator
+  package: org.ta4j.core.indicators.aroon
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: aroon_up
+  name: Aroon Up
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.aroon.AroonUpIndicator
+  package: org.ta4j.core.indicators.aroon
+  constructors:
+  - parameters:
+    - name: highPriceIndicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: atma
+  name: ATMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.ATMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: atr
+  name: Average True Range
+  category: volatility
+  description: Measures market volatility by decomposing the entire range of an asset
+    price.
+  ta4j_class: org.ta4j.core.indicators.ATRIndicator
+  inputs:
+  - type: price_series
+    field: high
+  - type: price_series
+    field: low
+  - type: price_series
+    field: close
+  parameters:
+    period:
+      type: int
+      default: 14
+      min: 2
+      max: 200
+  supported_timeframes:
+  - 5m
+  - 15m
+  - 1h
+  - 4h
+  - 1d
+  - 1w
+  tags:
+  - volatility
+  - risk
+  - ta4j
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: tr
+      type: org.ta4j.core.indicators.helpers.TRIndicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+- id: average
+  name: Average
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.AverageIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: indicators
+      type: '[Lorg.ta4j.core.Indicator;'
+      varargs: false
+  - parameters:
+    - name: indicators
+      type: java.util.List
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: awesome_oscillator
+  name: Awesome Oscillator
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.AwesomeOscillatorIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCountSma1
+      type: int
+      varargs: false
+    - name: barCountSma2
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: bearish_engulfing
+  name: Bearish Engulfing
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.BearishEngulfingIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: bearish_harami
+  name: Bearish Harami
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.BearishHaramiIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: binary_operation
+  name: Binary Operation
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.numeric.BinaryOperation
+  package: org.ta4j.core.indicators.numeric
+  constructors: []
+  tags: []
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: bollinger_band_width
+  name: Bollinger Band Width
+  category: volatility
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.bollinger.BollingerBandWidthIndicator
+  package: org.ta4j.core.indicators.bollinger
+  constructors:
+  - parameters:
+    - name: bbu
+      type: org.ta4j.core.indicators.bollinger.BollingerBandsUpperIndicator
+      varargs: false
+    - name: bbm
+      type: org.ta4j.core.indicators.bollinger.BollingerBandsMiddleIndicator
+      varargs: false
+    - name: bbl
+      type: org.ta4j.core.indicators.bollinger.BollingerBandsLowerIndicator
+      varargs: false
+  tags:
+  - volatility
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: bollinger_bands
+  name: Bollinger Bands
+  category: volatility
+  description: Moving average envelope defining price standard deviation bands.
+  ta4j_class: ta4j.indicators.bollinger.BollingerBandsUpperIndicator
+  inputs:
+  - type: price_series
+    field: close
+  parameters:
+    period:
+      type: int
+      default: 20
+      min: 5
+      max: 200
+    std_dev:
+      type: float
+      default: 2.0
+      min: 0.5
+      max: 4.0
+  supported_timeframes:
+  - 1m
+  - 5m
+  - 15m
+  - 1h
+  - 4h
+  - 1d
+  - 1w
+  tags:
+  - volatility
+  - bands
+- id: bollinger_bands_lower
+  name: Bollinger Bands Lower
+  category: volatility
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.bollinger.BollingerBandsLowerIndicator
+  package: org.ta4j.core.indicators.bollinger
+  constructors:
+  - parameters:
+    - name: bbm
+      type: org.ta4j.core.indicators.bollinger.BollingerBandsMiddleIndicator
+      varargs: false
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  - parameters:
+    - name: bbm
+      type: org.ta4j.core.indicators.bollinger.BollingerBandsMiddleIndicator
+      varargs: false
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: k
+      type: org.ta4j.core.num.Num
+      varargs: false
+  tags:
+  - volatility
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: bollinger_bands_middle
+  name: Bollinger Bands Middle
+  category: volatility
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.bollinger.BollingerBandsMiddleIndicator
+  package: org.ta4j.core.indicators.bollinger
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  tags:
+  - volatility
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: bollinger_bands_upper
+  name: Bollinger Bands Upper
+  category: volatility
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.bollinger.BollingerBandsUpperIndicator
+  package: org.ta4j.core.indicators.bollinger
+  constructors:
+  - parameters:
+    - name: bbm
+      type: org.ta4j.core.indicators.bollinger.BollingerBandsMiddleIndicator
+      varargs: false
+    - name: deviation
+      type: org.ta4j.core.Indicator
+      varargs: false
+  - parameters:
+    - name: bbm
+      type: org.ta4j.core.indicators.bollinger.BollingerBandsMiddleIndicator
+      varargs: false
+    - name: deviation
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: k
+      type: org.ta4j.core.num.Num
+      varargs: false
+  tags:
+  - volatility
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: boolean_transform
+  name: Boolean Transform
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.BooleanTransformIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: transform
+      type: java.util.function.Predicate
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: bullish_engulfing
+  name: Bullish Engulfing
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.BullishEngulfingIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: bullish_harami
+  name: Bullish Harami
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.BullishHaramiIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: cash_flow
+  name: Cash Flow
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.analysis.CashFlow
+  package: org.ta4j.core.analysis
+  constructors:
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: tradingRecord
+      type: org.ta4j.core.TradingRecord
+      varargs: false
+    - name: finalIndex
+      type: int
+      varargs: false
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: tradingRecord
+      type: org.ta4j.core.TradingRecord
+      varargs: false
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: position
+      type: org.ta4j.core.Position
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: cci
+  name: CCI
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.CCIIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: chaikin_money_flow
+  name: Chaikin Money Flow
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.ChaikinMoneyFlowIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: chaikin_oscillator
+  name: Chaikin Oscillator
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.ChaikinOscillatorIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: shortBarCount
+      type: int
+      varargs: false
+    - name: longBarCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: chandelier_exit_long
+  name: Chandelier Exit Long
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.ChandelierExitLongIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: k
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: chandelier_exit_short
+  name: Chandelier Exit Short
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.ChandelierExitShortIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: k
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: chop
+  name: Chop
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.ChopIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: ciTimeFrame
+      type: int
+      varargs: false
+    - name: scaleTo
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: close_location_value
+  name: Close Location Value
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.CloseLocationValueIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: close_price
+  name: Close Price
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.ClosePriceIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: close_price_difference
+  name: Close Price Difference
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.ClosePriceDifferenceIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: close_price_ratio
+  name: Close Price Ratio
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.ClosePriceRatioIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: cmo
+  name: CMO
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.CMOIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: combine
+  name: Combine
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.CombineIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: indicatorLeft
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: indicatorRight
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: combination
+      type: java.util.function.BinaryOperator
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: constant
+  name: Constant
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.ConstantIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: t
+      type: java.lang.Object
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: convergence_divergence
+  name: Convergence Divergence
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.ConvergenceDivergenceIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: ref
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: other
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: strictType
+      type: org.ta4j.core.indicators.helpers.ConvergenceDivergenceIndicator$ConvergenceDivergenceStrictType
+      varargs: false
+  - parameters:
+    - name: ref
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: other
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: type
+      type: org.ta4j.core.indicators.helpers.ConvergenceDivergenceIndicator$ConvergenceDivergenceType
+      varargs: false
+  - parameters:
+    - name: ref
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: other
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: type
+      type: org.ta4j.core.indicators.helpers.ConvergenceDivergenceIndicator$ConvergenceDivergenceType
+      varargs: false
+    - name: minStrength
+      type: double
+      varargs: false
+    - name: minSlope
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: coppock_curve
+  name: Coppock Curve
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.CoppockCurveIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: longRoCBarCount
+      type: int
+      varargs: false
+    - name: shortRoCBarCount
+      type: int
+      varargs: false
+    - name: wmaBarCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: correlation_coefficient
+  name: Correlation Coefficient
+  category: statistics
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.statistics.CorrelationCoefficientIndicator
+  package: org.ta4j.core.indicators.statistics
+  constructors:
+  - parameters:
+    - name: indicator1
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: indicator2
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - statistics
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: covariance
+  name: Covariance
+  category: statistics
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.statistics.CovarianceIndicator
+  package: org.ta4j.core.indicators.statistics
+  constructors:
+  - parameters:
+    - name: indicator1
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: indicator2
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - statistics
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: cross
+  name: Cross
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.CrossIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: up
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: low
+      type: org.ta4j.core.Indicator
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: cumulative_pn_l
+  name: Cumulative Pn L
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.analysis.CumulativePnL
+  package: org.ta4j.core.analysis
+  constructors:
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: tradingRecord
+      type: org.ta4j.core.TradingRecord
+      varargs: false
+    - name: finalIndex
+      type: int
+      varargs: false
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: tradingRecord
+      type: org.ta4j.core.TradingRecord
+      varargs: false
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: position
+      type: org.ta4j.core.Position
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: date_time
+  name: Date Time
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.DateTimeIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: action
+      type: java.util.function.Function
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: de_mark_pivot_point
+  name: De Mark Pivot Point
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.pivotpoints.DeMarkPivotPointIndicator
+  package: org.ta4j.core.indicators.pivotpoints
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: timeLevelId
+      type: org.ta4j.core.indicators.pivotpoints.TimeLevel
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: de_mark_reversal
+  name: De Mark Reversal
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.pivotpoints.DeMarkReversalIndicator
+  package: org.ta4j.core.indicators.pivotpoints
+  constructors:
+  - parameters:
+    - name: pivotPointIndicator
+      type: org.ta4j.core.indicators.pivotpoints.DeMarkPivotPointIndicator
+      varargs: false
+    - name: level
+      type: org.ta4j.core.indicators.pivotpoints.DeMarkReversalIndicator$DeMarkPivotLevel
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: difference_percentage
+  name: Difference Percentage
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.DifferencePercentageIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: percentageThreshold
+      type: org.ta4j.core.num.Num
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: percentageThreshold
+      type: java.lang.Number
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: distance_from_ma
+  name: Distance From MA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.DistanceFromMAIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: movingAverage
+      type: org.ta4j.core.Indicator
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: dma
+  name: DMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.DMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: displacement
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: doji
+  name: Doji
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.DojiIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: bodyFactor
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: donchian_channel_lower
+  name: Donchian Channel Lower
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.donchian.DonchianChannelLowerIndicator
+  package: org.ta4j.core.indicators.donchian
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: donchian_channel_middle
+  name: Donchian Channel Middle
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.donchian.DonchianChannelMiddleIndicator
+  package: org.ta4j.core.indicators.donchian
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: donchian_channel_upper
+  name: Donchian Channel Upper
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.donchian.DonchianChannelUpperIndicator
+  package: org.ta4j.core.indicators.donchian
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: double_ema
+  name: Double EMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.DoubleEMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: down_trend
+  name: Down Trend
+  category: trend
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.trend.DownTrendIndicator
+  package: org.ta4j.core.indicators.trend
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: unstableBars
+      type: int
+      varargs: false
+  tags:
+  - trend
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: dpo
+  name: DPO
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.DPOIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: price
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: dx
+  name: DX
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.adx.DXIndicator
+  package: org.ta4j.core.indicators.adx
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: edma
+  name: EDMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.EDMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: displacement
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: ema
+  name: Exponential Moving Average
+  category: trend
+  description: Weighted moving average that gives more weight to recent prices.
+  ta4j_class: org.ta4j.core.indicators.averages.EMAIndicator
+  inputs:
+  - type: price_series
+    field: close
+  parameters:
+    period:
+      type: int
+      default: 21
+      min: 2
+      max: 400
+  supported_timeframes:
+  - 1m
+  - 5m
+  - 15m
+  - 1h
+  - 4h
+  - 1d
+  - 1w
+  tags:
+  - trend
+  - ta4j
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+- id: fibonacci_reversal
+  name: Fibonacci Reversal
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.pivotpoints.FibonacciReversalIndicator
+  package: org.ta4j.core.indicators.pivotpoints
+  constructors:
+  - parameters:
+    - name: pivotPointIndicator
+      type: org.ta4j.core.indicators.pivotpoints.PivotPointIndicator
+      varargs: false
+    - name: fibonacciFactor
+      type: double
+      varargs: false
+    - name: fibReversalTyp
+      type: org.ta4j.core.indicators.pivotpoints.FibonacciReversalIndicator$FibReversalTyp
+      varargs: false
+  - parameters:
+    - name: pivotPointIndicator
+      type: org.ta4j.core.indicators.pivotpoints.PivotPointIndicator
+      varargs: false
+    - name: fibonacciFactor
+      type: org.ta4j.core.indicators.pivotpoints.FibonacciReversalIndicator$FibonacciFactor
+      varargs: false
+    - name: fibReversalTyp
+      type: org.ta4j.core.indicators.pivotpoints.FibonacciReversalIndicator$FibReversalTyp
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: fisher
+  name: Fisher
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.FisherIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: price
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: alpha
+      type: double
+      varargs: false
+    - name: beta
+      type: double
+      varargs: false
+    - name: gamma
+      type: double
+      varargs: false
+    - name: delta
+      type: double
+      varargs: false
+  - parameters:
+    - name: ref
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: isPriceIndicator
+      type: boolean
+      varargs: false
+  - parameters:
+    - name: ref
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: densityFactor
+      type: double
+      varargs: false
+    - name: isPriceIndicator
+      type: boolean
+      varargs: false
+  - parameters:
+    - name: ref
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: alphaD
+      type: double
+      varargs: false
+    - name: betaD
+      type: double
+      varargs: false
+    - name: gammaD
+      type: double
+      varargs: false
+    - name: deltaD
+      type: double
+      varargs: false
+    - name: densityFactorD
+      type: double
+      varargs: false
+    - name: isPriceIndicator
+      type: boolean
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: price
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: price
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: alpha
+      type: double
+      varargs: false
+    - name: beta
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: fixed
+  name: Fixed
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.FixedIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: values
+      type: '[Ljava.lang.Object;'
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: fixed_boolean
+  name: Fixed Boolean
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.FixedBooleanIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: values
+      type: '[Ljava.lang.Boolean;'
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: fixed_num
+  name: Fixed Num
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.FixedNumIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: values
+      type: '[D'
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: values
+      type: '[Ljava.lang.String;'
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: gain
+  name: Gain
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.GainIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: hammer
+  name: Hammer
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.HammerIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: bodyToBottomWickRatio
+      type: double
+      varargs: false
+    - name: bodyToUpperWickRatio
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: hanging_man
+  name: Hanging Man
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.HangingManIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: bodyToBottomWickRatio
+      type: double
+      varargs: false
+    - name: bodyToUpperWickRatio
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: high_price
+  name: High Price
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.HighPriceIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: highest_value
+  name: Highest Value
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.HighestValueIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: hma
+  name: HMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.HMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: ichimoku
+  name: Ichimoku Cloud
+  category: trend
+  description: Comprehensive indicator defining support/resistance and momentum.
+  ta4j_class: ta4j.indicators.ichimoku.IchimokuKijunSenIndicator
+  inputs:
+  - type: price_series
+    field: high
+  - type: price_series
+    field: low
+  - type: price_series
+    field: close
+  parameters:
+    conversion_period:
+      type: int
+      default: 9
+      min: 2
+      max: 100
+    base_period:
+      type: int
+      default: 26
+      min: 2
+      max: 200
+    leading_span_period:
+      type: int
+      default: 52
+      min: 2
+      max: 260
+  supported_timeframes:
+  - 1h
+  - 4h
+  - 1d
+  - 1w
+  tags:
+  - trend
+  - support_resistance
+- id: ichimoku_chikou_span
+  name: Ichimoku Chikou Span
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.ichimoku.IchimokuChikouSpanIndicator
+  package: org.ta4j.core.indicators.ichimoku
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: timeDelay
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: ichimoku_kijun_sen
+  name: Ichimoku Kijun Sen
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.ichimoku.IchimokuKijunSenIndicator
+  package: org.ta4j.core.indicators.ichimoku
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: ichimoku_line
+  name: Ichimoku Line
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.ichimoku.IchimokuLineIndicator
+  package: org.ta4j.core.indicators.ichimoku
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: ichimoku_senkou_span_a
+  name: Ichimoku Senkou Span A
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.ichimoku.IchimokuSenkouSpanAIndicator
+  package: org.ta4j.core.indicators.ichimoku
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: conversionLine
+      type: org.ta4j.core.indicators.ichimoku.IchimokuTenkanSenIndicator
+      varargs: false
+    - name: baseLine
+      type: org.ta4j.core.indicators.ichimoku.IchimokuKijunSenIndicator
+      varargs: false
+    - name: offset
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCountConversionLine
+      type: int
+      varargs: false
+    - name: barCountBaseLine
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: ichimoku_senkou_span_b
+  name: Ichimoku Senkou Span B
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.ichimoku.IchimokuSenkouSpanBIndicator
+  package: org.ta4j.core.indicators.ichimoku
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: offset
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: ichimoku_tenkan_sen
+  name: Ichimoku Tenkan Sen
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.ichimoku.IchimokuTenkanSenIndicator
+  package: org.ta4j.core.indicators.ichimoku
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: iii
+  name: III
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.IIIIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: intra_day_momentum_index
+  name: Intra Day Momentum Index
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.IntraDayMomentumIndexIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: inverted_hammer
+  name: Inverted Hammer
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.InvertedHammerIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: bodyToBottomWickRatio
+      type: double
+      varargs: false
+    - name: bodyToUpperWickRatio
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: jma
+  name: JMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.JMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: phase
+      type: double
+      varargs: false
+    - name: power
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: kalman_filter
+  name: Kalman Filter
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.KalmanFilterIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: processNoise
+      type: double
+      varargs: false
+    - name: measurementNoise
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: kama
+  name: KAMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.KAMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: price
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCountEffectiveRatio
+      type: int
+      varargs: false
+    - name: barCountFast
+      type: int
+      varargs: false
+    - name: barCountSlow
+      type: int
+      varargs: false
+  - parameters:
+    - name: price
+      type: org.ta4j.core.Indicator
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: keltner_channel_lower
+  name: Keltner Channel Lower
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.keltner.KeltnerChannelLowerIndicator
+  package: org.ta4j.core.indicators.keltner
+  constructors:
+  - parameters:
+    - name: middle
+      type: org.ta4j.core.indicators.keltner.KeltnerChannelMiddleIndicator
+      varargs: false
+    - name: ratio
+      type: double
+      varargs: false
+    - name: barCountATR
+      type: int
+      varargs: false
+  - parameters:
+    - name: middle
+      type: org.ta4j.core.indicators.keltner.KeltnerChannelMiddleIndicator
+      varargs: false
+    - name: atr
+      type: org.ta4j.core.indicators.ATRIndicator
+      varargs: false
+    - name: ratio
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: keltner_channel_middle
+  name: Keltner Channel Middle
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.keltner.KeltnerChannelMiddleIndicator
+  package: org.ta4j.core.indicators.keltner
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCountEMA
+      type: int
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCountEMA
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: keltner_channel_upper
+  name: Keltner Channel Upper
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.keltner.KeltnerChannelUpperIndicator
+  package: org.ta4j.core.indicators.keltner
+  constructors:
+  - parameters:
+    - name: middle
+      type: org.ta4j.core.indicators.keltner.KeltnerChannelMiddleIndicator
+      varargs: false
+    - name: ratio
+      type: double
+      varargs: false
+    - name: barCountATR
+      type: int
+      varargs: false
+  - parameters:
+    - name: middle
+      type: org.ta4j.core.indicators.keltner.KeltnerChannelMiddleIndicator
+      varargs: false
+    - name: atr
+      type: org.ta4j.core.indicators.ATRIndicator
+      varargs: false
+    - name: ratio
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: ki_jun_v2
+  name: Ki Jun V2
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.KiJunV2Indicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: highPrice
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: lowPrice
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: kri
+  name: KRI
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.KRIIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: kst
+  name: KST
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.KSTIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: rcma1SMABarCount
+      type: int
+      varargs: false
+    - name: rcma1ROCBarCount
+      type: int
+      varargs: false
+    - name: rcma2SMABarCount
+      type: int
+      varargs: false
+    - name: rcma2ROCBarCount
+      type: int
+      varargs: false
+    - name: rcma3SMABarCount
+      type: int
+      varargs: false
+    - name: rcma3ROCBarCount
+      type: int
+      varargs: false
+    - name: rcma4SMABarCount
+      type: int
+      varargs: false
+    - name: rcma4ROCBarCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: loss
+  name: Loss
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.LossIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: low_price
+  name: Low Price
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.LowPriceIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: lower_shadow
+  name: Lower Shadow
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.LowerShadowIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: lowest_value
+  name: Lowest Value
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.LowestValueIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: lsma
+  name: LSMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.LSMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: lwma
+  name: LWMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.LWMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: macd
+  name: Moving Average Convergence Divergence
+  category: trend
+  description: Trend-following momentum indicator showing the relationship between
+    two EMAs.
+  ta4j_class: org.ta4j.core.indicators.MACDIndicator
+  inputs:
+  - type: price_series
+    field: close
+  parameters:
+    fast_period:
+      type: int
+      default: 12
+      min: 2
+      max: 100
+    slow_period:
+      type: int
+      default: 26
+      min: 3
+      max: 200
+    signal_period:
+      type: int
+      default: 9
+      min: 2
+      max: 50
+  supported_timeframes:
+  - 5m
+  - 15m
+  - 1h
+  - 4h
+  - 1d
+  - 1w
+  tags:
+  - trend
+  - oscillator
+  - ta4j
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: shortBarCount
+      type: int
+      varargs: false
+    - name: longBarCount
+      type: int
+      varargs: false
+- id: mass_index
+  name: Mass Index
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.MassIndexIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: emaBarCount
+      type: int
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: mc_ginley_ma
+  name: MCGinley MA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.MCGinleyMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: mean_deviation
+  name: Mean Deviation
+  category: statistics
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.statistics.MeanDeviationIndicator
+  package: org.ta4j.core.indicators.statistics
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - statistics
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: median_price
+  name: Median Price
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.MedianPriceIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: minus_di
+  name: Minus DI
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.adx.MinusDIIndicator
+  package: org.ta4j.core.indicators.adx
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: minus_dm
+  name: Minus DM
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.adx.MinusDMIndicator
+  package: org.ta4j.core.indicators.adx
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: mma
+  name: MMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.MMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: money_flow_index
+  name: Money Flow Index
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.MoneyFlowIndexIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: mvwap
+  name: MVWAP
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.MVWAPIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: vwap
+      type: org.ta4j.core.indicators.volume.VWAPIndicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: num
+  name: Num
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.NumIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: action
+      type: java.util.function.Function
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: numeric
+  name: Numeric
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.numeric.NumericIndicator
+  package: org.ta4j.core.indicators.numeric
+  constructors: []
+  tags: []
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: nvi
+  name: NVI
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.NVIIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: on_balance_volume
+  name: On Balance Volume
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.OnBalanceVolumeIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: open_price
+  name: Open Price
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.OpenPriceIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: parabolic_sar
+  name: Parabolic Sar
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.ParabolicSarIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: aF
+      type: org.ta4j.core.num.Num
+      varargs: false
+    - name: maxA
+      type: org.ta4j.core.num.Num
+      varargs: false
+    - name: increment
+      type: org.ta4j.core.num.Num
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: aF
+      type: org.ta4j.core.num.Num
+      varargs: false
+    - name: maxA
+      type: org.ta4j.core.num.Num
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: pearson_correlation
+  name: Pearson Correlation
+  category: statistics
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.statistics.PearsonCorrelationIndicator
+  package: org.ta4j.core.indicators.statistics
+  constructors:
+  - parameters:
+    - name: indicator1
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: indicator2
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - statistics
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: percent_b
+  name: Percent B
+  category: volatility
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.bollinger.PercentBIndicator
+  package: org.ta4j.core.indicators.bollinger
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: k
+      type: double
+      varargs: false
+  tags:
+  - volatility
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: periodical_growth_rate
+  name: Periodical Growth Rate
+  category: statistics
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.statistics.PeriodicalGrowthRateIndicator
+  package: org.ta4j.core.indicators.statistics
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - statistics
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: pivot_point
+  name: Pivot Point
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.pivotpoints.PivotPointIndicator
+  package: org.ta4j.core.indicators.pivotpoints
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: timeLevel
+      type: org.ta4j.core.indicators.pivotpoints.TimeLevel
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: plus_di
+  name: Plus DI
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.adx.PlusDIIndicator
+  package: org.ta4j.core.indicators.adx
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: plus_dm
+  name: Plus DM
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.adx.PlusDMIndicator
+  package: org.ta4j.core.indicators.adx
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: ppo
+  name: PPO
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.PPOIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: shortBarCount
+      type: int
+      varargs: false
+    - name: longBarCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: previous_value
+  name: Previous Value
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.PreviousValueIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: n
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: pvi
+  name: PVI
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.PVIIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: pvo
+  name: PVO
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.PVOIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: volumeBarCount
+      type: int
+      varargs: false
+    - name: shortBarCount
+      type: int
+      varargs: false
+    - name: longBarCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: shortBarCount
+      type: int
+      varargs: false
+    - name: longBarCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: volumeBarCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: ravi
+  name: RAVI
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.RAVIIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: price
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: shortSmaBarCount
+      type: int
+      varargs: false
+    - name: longSmaBarCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: real_body
+  name: Real Body
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.RealBodyIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: recent_swing_high
+  name: Recent Swing High
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.RecentSwingHighIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: surroundingLowerBars
+      type: int
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: precedingLowerBars
+      type: int
+      varargs: false
+    - name: followingLowerBars
+      type: int
+      varargs: false
+    - name: allowedEqualBars
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: recent_swing_low
+  name: Recent Swing Low
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.RecentSwingLowIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: surroundingHigherBars
+      type: int
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: precedingHigherBars
+      type: int
+      varargs: false
+    - name: followingHigherBars
+      type: int
+      varargs: false
+    - name: allowedEqualBars
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: relative_volume_standard_deviation
+  name: Relative Volume Standard Deviation
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.RelativeVolumeStandardDeviationIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: returns
+  name: Returns
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.analysis.Returns
+  package: org.ta4j.core.analysis
+  constructors:
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: position
+      type: org.ta4j.core.Position
+      varargs: false
+    - name: type
+      type: org.ta4j.core.analysis.Returns$ReturnType
+      varargs: false
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: tradingRecord
+      type: org.ta4j.core.TradingRecord
+      varargs: false
+    - name: type
+      type: org.ta4j.core.analysis.Returns$ReturnType
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: roc
+  name: ROC
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.ROCIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: rocv
+  name: ROCV
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.ROCVIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: rsi
+  name: Relative Strength Index
+  category: momentum
+  description: Momentum oscillator measuring the speed and change of price movements.
+  ta4j_class: org.ta4j.core.indicators.RSIIndicator
+  inputs:
+  - type: price_series
+    field: close
+  parameters:
+    period:
+      type: int
+      default: 14
+      min: 2
+      max: 200
+    overbought:
+      type: float
+      default: 70.0
+      min: 50.0
+      max: 99.0
+    oversold:
+      type: float
+      default: 30.0
+      min: 1.0
+      max: 50.0
+  supported_timeframes:
+  - 1m
+  - 5m
+  - 15m
+  - 1h
+  - 4h
+  - 1d
+  - 1w
+  tags:
+  - oscillator
+  - default
+  - ta4j
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+- id: running_total
+  name: Running Total
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.RunningTotalIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: rwi_high
+  name: RWIHigh
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.RWIHighIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: rwi_low
+  name: RWILow
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.RWILowIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: sgma
+  name: SGMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.SGMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: polynomialOrder
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: shooting_star
+  name: Shooting Star
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.ShootingStarIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: bodyToBottomWickRatio
+      type: double
+      varargs: false
+    - name: bodyToUpperWickRatio
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: sigma
+  name: Sigma
+  category: statistics
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.statistics.SigmaIndicator
+  package: org.ta4j.core.indicators.statistics
+  constructors:
+  - parameters:
+    - name: ref
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - statistics
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: simple_linear_regression
+  name: Simple Linear Regression
+  category: statistics
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.statistics.SimpleLinearRegressionIndicator
+  package: org.ta4j.core.indicators.statistics
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: type
+      type: org.ta4j.core.indicators.statistics.SimpleLinearRegressionIndicator$SimpleLinearRegressionType
+      varargs: false
+  tags:
+  - statistics
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: sma
+  name: SMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.SMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: smma
+  name: SMMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.SMMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: squeeze_pro
+  name: Squeeze Pro
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.SqueezeProIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: bollingerBandK
+      type: double
+      varargs: false
+    - name: keltnerShiftFactorHigh
+      type: double
+      varargs: false
+    - name: keltnerShiftFactorMid
+      type: double
+      varargs: false
+    - name: keltnerShiftFactorLow
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: standard_deviation
+  name: Standard Deviation
+  category: statistics
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.statistics.StandardDeviationIndicator
+  package: org.ta4j.core.indicators.statistics
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - statistics
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: standard_error
+  name: Standard Error
+  category: statistics
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.statistics.StandardErrorIndicator
+  package: org.ta4j.core.indicators.statistics
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - statistics
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: standard_reversal
+  name: Standard Reversal
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.pivotpoints.StandardReversalIndicator
+  package: org.ta4j.core.indicators.pivotpoints
+  constructors:
+  - parameters:
+    - name: pivotPointIndicator
+      type: org.ta4j.core.indicators.pivotpoints.PivotPointIndicator
+      varargs: false
+    - name: level
+      type: org.ta4j.core.indicators.pivotpoints.PivotLevel
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: stochastic
+  name: Stochastic Oscillator
+  category: momentum
+  description: Momentum indicator comparing a particular closing price to a range
+    of prices.
+  ta4j_class: ta4j.indicators.StochasticOscillatorKIndicator
+  inputs:
+  - type: price_series
+    field: high
+  - type: price_series
+    field: low
+  - type: price_series
+    field: close
+  parameters:
+    k_period:
+      type: int
+      default: 14
+      min: 2
+      max: 200
+    k_smoothing:
+      type: int
+      default: 3
+      min: 1
+      max: 50
+    d_period:
+      type: int
+      default: 3
+      min: 1
+      max: 50
+  supported_timeframes:
+  - 1m
+  - 5m
+  - 15m
+  - 1h
+  - 4h
+  - 1d
+  tags:
+  - oscillator
+  - momentum
+- id: stochastic_oscillator_d
+  name: Stochastic Oscillator D
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.StochasticOscillatorDIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: k
+      type: org.ta4j.core.indicators.StochasticOscillatorKIndicator
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: stochastic_oscillator_k
+  name: Stochastic Oscillator K
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.StochasticOscillatorKIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: highPriceIndicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: lowPriceIndicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: stochastic_rsi
+  name: Stochastic RSI
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.StochasticRSIIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: rsiIndicator
+      type: org.ta4j.core.indicators.RSIIndicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: sum
+  name: Sum
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.SumIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: summands
+      type: '[Lorg.ta4j.core.Indicator;'
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: super_trend
+  name: Super Trend
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.supertrend.SuperTrendIndicator
+  package: org.ta4j.core.indicators.supertrend
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: multiplier
+      type: java.lang.Double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: super_trend_lower_band
+  name: Super Trend Lower Band
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.supertrend.SuperTrendLowerBandIndicator
+  package: org.ta4j.core.indicators.supertrend
+  constructors:
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: atrIndicator
+      type: org.ta4j.core.indicators.ATRIndicator
+      varargs: false
+    - name: multiplier
+      type: java.lang.Double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: super_trend_upper_band
+  name: Super Trend Upper Band
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.supertrend.SuperTrendUpperBandIndicator
+  package: org.ta4j.core.indicators.supertrend
+  constructors:
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: atrIndicator
+      type: org.ta4j.core.indicators.ATRIndicator
+      varargs: false
+    - name: multiplier
+      type: java.lang.Double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: three_black_crows
+  name: Three Black Crows
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.ThreeBlackCrowsIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: factor
+      type: double
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: three_white_soldiers
+  name: Three White Soldiers
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.ThreeWhiteSoldiersIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: factor
+      type: org.ta4j.core.num.Num
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: time_segmented_volume
+  name: Time Segmented Volume
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.TimeSegmentedVolumeIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: tma
+  name: TMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.TMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: tr
+  name: TR
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.TRIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: trade_count
+  name: Trade Count
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.TradeCountIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: triple_ema
+  name: Triple EMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.TripleEMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: typical_price
+  name: Typical Price
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.TypicalPriceIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: ulcer_index
+  name: Ulcer Index
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.UlcerIndexIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: unary_operation
+  name: Unary Operation
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.numeric.UnaryOperation
+  package: org.ta4j.core.indicators.numeric
+  constructors: []
+  tags: []
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: unstable
+  name: Unstable
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.UnstableIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: unstableBars
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: up_trend
+  name: Up Trend
+  category: trend
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.trend.UpTrendIndicator
+  package: org.ta4j.core.indicators.trend
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: unstableBars
+      type: int
+      varargs: false
+  tags:
+  - trend
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: upper_shadow
+  name: Upper Shadow
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.candles.UpperShadowIndicator
+  package: org.ta4j.core.indicators.candles
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: variance
+  name: Variance
+  category: statistics
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.statistics.VarianceIndicator
+  package: org.ta4j.core.indicators.statistics
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - statistics
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: vidya
+  name: VIDYA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.VIDYAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: cmoPeriod
+      type: int
+      varargs: false
+    - name: vidyaPeriod
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: volume
+  name: Volume
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.helpers.VolumeIndicator
+  package: org.ta4j.core.indicators.helpers
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: vwap
+  name: VWAP
+  category: volume
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.volume.VWAPIndicator
+  package: org.ta4j.core.indicators.volume
+  constructors:
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - volume
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: vwma
+  name: VWMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.VWMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: priceIndicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: wilders_ma
+  name: Wilders MA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.WildersMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: williams_r
+  name: Williams R
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.WilliamsRIndicator
+  package: org.ta4j.core.indicators
+  constructors:
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
+    - name: closePriceIndicator
+      type: org.ta4j.core.indicators.helpers.ClosePriceIndicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: highPriceIndicator
+      type: org.ta4j.core.indicators.helpers.HighPriceIndicator
+      varargs: false
+    - name: lowPriceIndicator
+      type: org.ta4j.core.indicators.helpers.LowPriceIndicator
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: wma
+  name: WMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.WMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []
+- id: zlema
+  name: ZLEMA
+  category: uncategorized
+  description: ''
+  ta4j_class: org.ta4j.core.indicators.averages.ZLEMAIndicator
+  package: org.ta4j.core.indicators.averages
+  constructors:
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  tags:
+  - ta4j
+  inputs: []
+  parameters: {}
+  supported_timeframes: []

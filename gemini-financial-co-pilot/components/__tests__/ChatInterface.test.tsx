@@ -6,6 +6,7 @@ import { ChatInterface, GUARDRAIL_STORAGE_KEY } from '../ChatInterface';
 import { ChatContext } from '../../contexts/ChatContext';
 import type { ChatCompletionProvider, ChatCompletion } from '../../services/chatProvider';
 import { PlanStatus, type Conversation, type Message, type ChatProviderMode } from '../../types';
+import type { StoredGuardrailState } from '../../contexts/guardrailStorage';
 
 const guardrailApiMock = vi.hoisted(() => ({
     fetchStatus: vi.fn(),
@@ -63,6 +64,16 @@ const ChatTestProvider: React.FC<ChatTestProviderProps> = ({ children, chatProvi
 
     const filteredConversations = useMemo(() => conversations, [conversations]);
 
+    const [guardrailState, setGuardrailState] = useState<Record<string, StoredGuardrailState>>({});
+
+    const persistGuardrailState = (nextState: Record<string, StoredGuardrailState>) => {
+        try {
+            window.localStorage.setItem(GUARDRAIL_STORAGE_KEY, JSON.stringify(nextState));
+        } catch (error) {
+            console.warn('Failed to persist guardrail state during test setup', error);
+        }
+    };
+
     const value = useMemo(
         () => ({
             conversations,
@@ -79,6 +90,53 @@ const ChatTestProvider: React.FC<ChatTestProviderProps> = ({ children, chatProvi
             providers: [chatProvider],
             backendBaseUrl: 'https://test.api',
             isBackendMocked: false,
+            guardrailState,
+            updateGuardrailState: (conversationId: string, updates: Partial<StoredGuardrailState>) => {
+                setGuardrailState((previous) => {
+                    if (!conversationId) {
+                        return previous;
+                    }
+                    const baseline: StoredGuardrailState = previous[conversationId] ?? {
+                        guardrailAcknowledged: false,
+                        signalDisclaimer: {
+                            text: undefined,
+                            required: false,
+                            acknowledged: false,
+                        },
+                        planStatus: undefined,
+                        cooldownActive: undefined,
+                        updatedAt: Date.now(),
+                    };
+                    const nextEntry: StoredGuardrailState = {
+                        guardrailAcknowledged: updates.guardrailAcknowledged ?? baseline.guardrailAcknowledged,
+                        signalDisclaimer: {
+                            text: updates.signalDisclaimer?.text ?? baseline.signalDisclaimer.text,
+                            required: updates.signalDisclaimer?.required ?? baseline.signalDisclaimer.required,
+                            acknowledged: updates.signalDisclaimer?.acknowledged ?? baseline.signalDisclaimer.acknowledged,
+                        },
+                        planStatus: updates.planStatus ?? baseline.planStatus,
+                        cooldownActive: updates.cooldownActive ?? baseline.cooldownActive,
+                        updatedAt: Date.now(),
+                    };
+                    const nextState = {
+                        ...previous,
+                        [conversationId]: nextEntry,
+                    };
+                    persistGuardrailState(nextState);
+                    return nextState;
+                });
+            },
+            clearGuardrailState: (conversationId: string) => {
+                setGuardrailState((previous) => {
+                    if (!conversationId || !previous[conversationId]) {
+                        return previous;
+                    }
+                    const next = { ...previous };
+                    delete next[conversationId];
+                    persistGuardrailState(next);
+                    return next;
+                });
+            },
         }),
         [
             conversations,
@@ -88,6 +146,7 @@ const ChatTestProvider: React.FC<ChatTestProviderProps> = ({ children, chatProvi
             filteredConversations,
             providerMode,
             chatProvider,
+            guardrailState,
         ],
     );
 
@@ -270,8 +329,11 @@ describe('ChatInterface compliance flow', () => {
         const overrideButton = await screen.findByRole('button', { name: 'Override Cooldown' });
         await user.click(overrideButton);
 
-        await waitFor(() => expect(overrideButton).not.toBeDisabled());
-        expect(overrideButton).toHaveTextContent('Override Cooldown');
+        await waitFor(async () => {
+            const refreshedButton = await screen.findByRole('button', { name: 'Override Cooldown' });
+            expect(refreshedButton).not.toBeDisabled();
+        });
+        expect(await screen.findByRole('button', { name: 'Override Cooldown' })).toHaveTextContent('Override Cooldown');
         expect(guardrailApiMock.requestOverride).toHaveBeenCalledTimes(1);
         expect(consoleErrorSpy).toHaveBeenCalled();
         expect(auditApiMock.recordGuardrailEvent).toHaveBeenCalledWith(
@@ -312,8 +374,79 @@ describe('ChatInterface compliance flow', () => {
         await screen.findByText('متاسفانه در حال حاضر قادر به پاسخ‌گویی نیستم. لطفا بعدا تلاش کنید.');
         await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
 
+    await screen.findByText('خطای شبکه');
+    await screen.findByText('ارتباط با سرویس پاسخگو نبود؛ لطفا پس از چند لحظه دوباره تلاش کنید.');
+
         expect(consoleErrorSpy).toHaveBeenCalled();
         consoleErrorSpy.mockRestore();
+    });
+
+    it('shows policy error banner when backend flags guardrail violations', async () => {
+        const generateReply = vi
+            .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
+            .mockResolvedValue({
+                text: 'پاسخ با محدودیت سیاستی',
+                provider: 'backend',
+                errors: ['Policy guardrail violation: disclosures required.'],
+            });
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for policy error test',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        render(
+            <ChatTestProvider chatProvider={mockChatProvider}>
+                <ChatInterface />
+            </ChatTestProvider>,
+        );
+
+        const textarea = screen.getByPlaceholderText('هرچیزی بپرسید...');
+        await user.type(textarea, 'چه محدودیتی وجود دارد؟');
+        await user.keyboard('{Enter}');
+
+        await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
+
+        await screen.findByText('هشدار سیاست');
+        const policyOccurrences = await screen.findAllByText('Policy guardrail violation: disclosures required.');
+        expect(policyOccurrences.some((element) => element.closest('[role="alert"]'))).toBe(true);
+    });
+
+    it('shows network error banner when backend signals connectivity issues', async () => {
+        const generateReply = vi
+            .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
+            .mockResolvedValue({
+                text: 'پاسخ با خطای شبکه',
+                provider: 'backend',
+                errors: ['Network timeout: upstream service unreachable.'],
+            });
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for network error test',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        render(
+            <ChatTestProvider chatProvider={mockChatProvider}>
+                <ChatInterface />
+            </ChatTestProvider>,
+        );
+
+        const textarea = screen.getByPlaceholderText('هرچیزی بپرسید...');
+        await user.type(textarea, 'وضعیت شبکه چگونه است؟');
+        await user.keyboard('{Enter}');
+
+        await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
+
+        await screen.findByText('خطای شبکه');
+        const networkOccurrences = await screen.findAllByText('Network timeout: upstream service unreachable.');
+        expect(networkOccurrences.some((element) => element.closest('[role="alert"]'))).toBe(true);
     });
 
     it('passes persona and tone selections to the provider options payload', async () => {
@@ -398,10 +531,13 @@ describe('ChatInterface compliance flow', () => {
         const acknowledgeButton = await screen.findByRole('button', { name: 'تایید مفاد سیگنال' });
         await user.click(acknowledgeButton);
 
-        const storageRaw = window.localStorage.getItem(GUARDRAIL_STORAGE_KEY);
-        expect(storageRaw).toBeTruthy();
+        let storageRaw: string | null = null;
+        await waitFor(() => {
+            storageRaw = window.localStorage.getItem(GUARDRAIL_STORAGE_KEY);
+            expect(storageRaw).toBeTruthy();
+        });
         const parsed = storageRaw ? JSON.parse(storageRaw) : {};
-        const conversationEntry = parsed['conv-1'];
+    const conversationEntry = parsed['conv-1'];
         expect(conversationEntry?.signalDisclaimer?.acknowledged).toBe(true);
         expect(auditApiMock.recordGuardrailEvent).toHaveBeenCalledWith(
             expect.objectContaining({

@@ -20,6 +20,7 @@ VITE_GEMINI_API_KEY=<optional-gemini-api-key>
 
 - `VITE_API_BASE_URL` must point to the Phase 4 orchestrator deployment.
 - `VITE_GEMINI_API_KEY` is only necessary when the Gemini provider is enabled.
+- Optionally configure market pulse caching via `AI_MARKET_PULSE_CACHE_TTL_MINUTES` (minutes) and `AI_MARKET_PULSE_CACHE_PATH` to align frontend expectations with backend freshness.
 
 ## 3. Install & Build
 

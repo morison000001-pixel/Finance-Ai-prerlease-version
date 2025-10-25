@@ -1,10 +1,17 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Conversation, ChatProviderMode } from '../types';
 import { getInitialConversations } from '../mocks/chatMocks';
 import { createBackendChatProvider, createGeminiChatProvider, createMockChatProvider, ChatCompletionProvider } from '../services/chatProvider';
 import { getGeminiResponse } from '../services/geminiService';
 import { apiClient } from '../services/apiClient';
 import { createChatApi } from '../services/api/chatApi';
+import {
+    type GuardrailStateMap,
+    type StoredGuardrailState,
+    mergeGuardrailState,
+    readGuardrailStateMap,
+    writeGuardrailStateMap,
+} from './guardrailStorage';
 
 interface ChatContextValue {
     conversations: Conversation[];
@@ -21,6 +28,9 @@ interface ChatContextValue {
     providers: ChatCompletionProvider[];
     backendBaseUrl?: string;
     isBackendMocked: boolean;
+    guardrailState: GuardrailStateMap;
+    updateGuardrailState: (conversationId: string, updates: Partial<StoredGuardrailState>) => void;
+    clearGuardrailState: (conversationId: string) => void;
 }
 
 export const ChatContext = createContext<ChatContextValue | undefined>(undefined);
@@ -37,6 +47,7 @@ export const ChatProvider = ({ children }: ChatProviderProps) => {
     const backendBaseUrl = apiClient.baseUrl;
     const isBackendMocked = apiClient.isMocking;
     const chatApi = useMemo(() => createChatApi(apiClient), []);
+    const [guardrailState, setGuardrailState] = useState<GuardrailStateMap>(() => readGuardrailStateMap());
     const providers = useMemo<ChatCompletionProvider[]>(
         () => [
             createMockChatProvider(),
@@ -50,6 +61,37 @@ export const ChatProvider = ({ children }: ChatProviderProps) => {
         () => providers.find((provider: ChatCompletionProvider) => provider.id === providerMode) ?? providers[0],
         [providerMode, providers],
     );
+
+    useEffect(() => {
+        writeGuardrailStateMap(guardrailState);
+    }, [guardrailState]);
+
+    const updateGuardrailState = useCallback(
+        (conversationId: string, updates: Partial<StoredGuardrailState>) => {
+            if (!conversationId) {
+                return;
+            }
+            setGuardrailState((previous: GuardrailStateMap) => ({
+                ...previous,
+                [conversationId]: mergeGuardrailState(previous[conversationId], updates),
+            }));
+        },
+        [],
+    );
+
+    const clearGuardrailState = useCallback((conversationId: string) => {
+        if (!conversationId) {
+            return;
+        }
+        setGuardrailState((previous: GuardrailStateMap) => {
+            if (!previous[conversationId]) {
+                return previous;
+            }
+            const next = { ...previous };
+            delete next[conversationId];
+            return next;
+        });
+    }, []);
 
     const filteredConversations = useMemo(() => {
         return conversations
@@ -84,6 +126,9 @@ export const ChatProvider = ({ children }: ChatProviderProps) => {
             providers,
             backendBaseUrl,
             isBackendMocked,
+            guardrailState,
+            updateGuardrailState,
+            clearGuardrailState,
         }),
         [
             conversations,
@@ -97,6 +142,9 @@ export const ChatProvider = ({ children }: ChatProviderProps) => {
             providers,
             backendBaseUrl,
             isBackendMocked,
+            guardrailState,
+            updateGuardrailState,
+            clearGuardrailState,
         ]
     );
 

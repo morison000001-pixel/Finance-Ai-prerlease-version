@@ -78,6 +78,12 @@ User Chat  ──► Conversation API (FastAPI) ──► Orchestrator Gateway �
   - Strategy recommendation pipeline calling existing indicator explorer, plus meta-model ranking once Phase 2 meta-evaluator is live.
 - **Outputs**: `StrategyProposal`, `PortfolioAdjustment`, `RiskAlert`.
 
+The conversation API now exposes dedicated endpoints for these artefacts:
+
+- `GET /v1/market/pulse` returns the latest snapshot including component weights, freshness metadata, and source diagnostics. Configure cache behaviour via `AI_MARKET_PULSE_CACHE_PATH` and `AI_MARKET_PULSE_CACHE_TTL_MINUTES`.
+- `GET /v1/users/{id}/psychology/scorecard` aggregates the Financial Psychology Score, dimension breakdowns, and recent bias detections.
+- `POST /v1/strategy/preview` compiles a textual description (or explicit indicator list) into a blueprint, attaches meta-evaluation insights, indicator combinations, and explainability payloads so clients can preview strategies without executing full plans.
+
 ## 5. Conversational Workflow
 
 1. **Session bootstrap**: chat client sends user ID + persona preference → Conversation API fetches profile + last memory snapshot.

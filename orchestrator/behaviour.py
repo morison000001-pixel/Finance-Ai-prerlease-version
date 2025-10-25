@@ -280,6 +280,14 @@ class BehaviourStore:
 
         return "NEUTRAL"
 
+    @staticmethod
+    def _derive_level(score: int) -> str:
+        if score >= 70:
+            return "STABLE"
+        if score >= 40:
+            return "CAUTION"
+        return "CRITICAL"
+
     def record_conversation_memory(
         self,
         *,
@@ -648,6 +656,96 @@ class BehaviourStore:
             "recommendation_frequencies": dict(reco_counter),
         }
         return summary
+
+    def fetch_financial_psychology_score(
+        self,
+        user_id: str,
+        *,
+        lookback_days: int = 30,
+    ) -> Dict[str, Any]:
+        summary = self.fetch_psychology_summary(user_id, lookback_days=lookback_days)
+        insights = self.fetch_behaviour_insights(user_id, lookback_days=lookback_days)
+
+        samples = int(summary.get("samples", 0) or 0)
+        latest_score = summary.get("latest_score")
+        average_score = summary.get("average_score")
+        base_score = latest_score if latest_score is not None else average_score if average_score is not None else 50.0
+
+        metrics = (insights or {}).get("metrics", {})
+        mistakes = (insights or {}).get("mistakes", {})
+
+        execution_rate = metrics.get("execution_rate")
+        failure_rate = metrics.get("failure_rate")
+
+        def _clamp01(value: float) -> float:
+            return max(0.0, min(1.0, value))
+
+        discipline = 0.5
+        if execution_rate is not None:
+            discipline = 0.5 + (execution_rate - 0.5) * 0.8
+        if failure_rate is not None:
+            discipline -= failure_rate * 0.4
+        discipline = _clamp01(discipline)
+
+        negative_sentiment_rate = mistakes.get("negative_sentiment_rate")
+        emotional_resilience = 1.0 - (negative_sentiment_rate if negative_sentiment_rate is not None else 0.5)
+        emotional_resilience = _clamp01(emotional_resilience)
+
+        bias_counts = mistakes.get("bias_counts", {}) or {}
+        unique_biases = len([bias for bias, count in bias_counts.items() if count])
+        bias_variance = 1.0 - min(unique_biases, 5) / 5.0
+        bias_variance = _clamp01(bias_variance)
+
+        composite = (discipline * 0.4) + (emotional_resilience * 0.35) + (bias_variance * 0.25)
+        composite_score = composite * 100.0
+        final_score = int(round((float(base_score) + composite_score) / 2.0))
+        final_score = max(0, min(100, final_score))
+
+        bias_events: List[Dict[str, Any]] = []
+        cursor = self._connection.execute(
+            """
+            SELECT logged_at, bias_flags
+            FROM psychology_snapshots
+            WHERE user_id = ?
+            ORDER BY logged_at DESC, ROWID DESC
+            LIMIT 12
+            """,
+            (user_id,),
+        )
+        for logged_at_raw, bias_flags in cursor.fetchall():
+            try:
+                parsed = json.loads(bias_flags or "[]")
+            except (TypeError, json.JSONDecodeError):
+                continue
+            for entry in parsed:
+                if not isinstance(entry, dict):
+                    continue
+                bias_name = entry.get("bias")
+                if not bias_name:
+                    continue
+                bias_events.append(
+                    {
+                        "bias": bias_name,
+                        "severity": (entry.get("severity") or "UNKNOWN").upper(),
+                        "rationale": entry.get("rationale"),
+                        "timestamp": logged_at_raw,
+                    }
+                )
+
+        return {
+            "user_id": user_id,
+            "score": final_score,
+            "level": summary.get("latest_level") or self._derive_level(final_score),
+            "trend": summary.get("trend"),
+            "samples": samples,
+            "updated_at": summary.get("latest_logged_at"),
+            "dimensions": {
+                "discipline": round(discipline, 4),
+                "emotional_resilience": round(emotional_resilience, 4),
+                "bias_variance": round(bias_variance, 4),
+            },
+            "bias_events": bias_events,
+        }
 
     def fetch_behaviour_insights(
         self,

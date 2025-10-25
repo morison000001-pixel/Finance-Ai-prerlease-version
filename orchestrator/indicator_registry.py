@@ -19,6 +19,39 @@ except ModuleNotFoundError as exc:  # pragma: no cover
 
 
 _REGISTRY_PATH = Path(__file__).with_name("indicator_registry.yaml")
+_GENERATED_REGISTRY_PATH = Path(__file__).with_name("indicator_registry.generated.yaml")
+
+
+@dataclass(slots=True)
+class ConstructorParameter:
+    """Represents a single constructor argument."""
+
+    name: str
+    type: str
+    varargs: bool = False
+
+    @classmethod
+    def from_mapping(cls, raw: Dict[str, Any]) -> "ConstructorParameter":
+        return cls(
+            name=str(raw.get("name", "arg")),
+            type=str(raw.get("type", "java.lang.Object")),
+            varargs=bool(raw.get("varargs", False)),
+        )
+
+
+@dataclass(slots=True)
+class ConstructorSignature:
+    """Represents a constructor discovered from the ta4j catalog."""
+
+    parameters: List[ConstructorParameter] = field(default_factory=list)
+
+    @classmethod
+    def from_mapping(cls, raw: Dict[str, Any]) -> "ConstructorSignature":
+        params = [
+            ConstructorParameter.from_mapping(param)
+            for param in raw.get("parameters", [])
+        ]
+        return cls(parameters=params)
 
 
 @dataclass(slots=True)
@@ -53,10 +86,12 @@ class IndicatorDefinition:
     category: str
     description: str
     ta4j_class: str
-    inputs: List[Dict[str, Any]]
+    package: str
+    inputs: List[Dict[str, Any]] = field(default_factory=list)
     parameters: Dict[str, IndicatorParameter] = field(default_factory=dict)
     supported_timeframes: List[str] = field(default_factory=list)
     tags: List[str] = field(default_factory=list)
+    constructors: List[ConstructorSignature] = field(default_factory=list)
 
     @classmethod
     def from_mapping(cls, raw: Dict[str, Any]) -> "IndicatorDefinition":
@@ -70,10 +105,15 @@ class IndicatorDefinition:
             category=str(raw.get("category", "uncategorized")),
             description=str(raw.get("description", "")),
             ta4j_class=str(raw.get("ta4j_class", "")),
+            package=str(raw.get("package", "")),
             inputs=list(raw.get("inputs", [])),
             parameters=params,
             supported_timeframes=[tf.lower() for tf in raw.get("supported_timeframes", [])],
             tags=[tag.lower() for tag in raw.get("tags", [])],
+            constructors=[
+                ConstructorSignature.from_mapping(constructor)
+                for constructor in raw.get("constructors", [])
+            ],
         )
 
 
@@ -113,20 +153,25 @@ class IndicatorRegistry:
 
 
 @functools.lru_cache(maxsize=1)
-def load_registry(path: Optional[Path] = None) -> IndicatorRegistry:
+def load_registry(
+    path: Optional[Path] = None,
+    *,
+    generated_path: Optional[Path] = None,
+) -> IndicatorRegistry:
     """Load the indicator registry from disk (cached)."""
 
-    registry_path = path or _REGISTRY_PATH
-    if not registry_path.exists():
-        raise FileNotFoundError(f"Indicator registry not found at {registry_path}")
+    base_path = path or _REGISTRY_PATH
+    overlay_path = generated_path or _GENERATED_REGISTRY_PATH
 
-    with registry_path.open("r", encoding="utf-8") as handle:
-        raw = yaml.safe_load(handle) or {}
+    base_entries = _load_registry_entries(base_path)
+    overlay_entries: List[Dict[str, Any]] = []
+    if overlay_path.exists():
+        overlay_entries = _load_registry_entries(overlay_path)
 
-    indicators_raw = raw.get("indicators") or []
+    merged_entries = _merge_entries(base_entries, overlay_entries)
     indicators = {
         entry["id"].lower(): IndicatorDefinition.from_mapping(entry)
-        for entry in indicators_raw
+        for entry in merged_entries
     }
     return IndicatorRegistry(indicators=indicators)
 
@@ -135,3 +180,78 @@ def clear_registry_cache() -> None:
     """Reset the cached registry (used by tests or live reload hooks)."""
 
     load_registry.cache_clear()
+
+
+def _load_registry_entries(path: Path) -> List[Dict[str, Any]]:
+    if not path.exists():
+        raise FileNotFoundError(f"Indicator registry not found at {path}")
+
+    with path.open("r", encoding="utf-8") as handle:
+        raw = yaml.safe_load(handle) or {}
+
+    entries = raw.get("indicators") or []
+    normalized: List[Dict[str, Any]] = []
+    for entry in entries:
+        entry_id = str(entry.get("id", "")).strip()
+        if not entry_id:
+            continue
+        normalized.append({**entry, "id": entry_id})
+    return normalized
+
+
+def _merge_entries(
+    base_entries: List[Dict[str, Any]],
+    overlay_entries: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    merged: Dict[str, Dict[str, Any]] = {
+        str(entry.get("id", "")).lower(): dict(entry)
+        for entry in base_entries
+        if entry.get("id")
+    }
+
+    for overlay in overlay_entries:
+        identifier = str(overlay.get("id", "")).lower()
+        if not identifier:
+            continue
+        target = merged.get(identifier)
+        if target is None:
+            merged[identifier] = dict(overlay)
+            continue
+
+        _merge_entry(target, overlay)
+
+    return list(merged.values())
+
+
+def _merge_entry(target: Dict[str, Any], overlay: Dict[str, Any]) -> None:
+    for key, value in overlay.items():
+        if key == "id" or value in (None, ""):
+            continue
+
+        if key == "parameters":
+            existing = target.setdefault("parameters", {})
+            if isinstance(existing, dict) and isinstance(value, dict):
+                for param_name, param_meta in value.items():
+                    existing.setdefault(param_name, param_meta)
+            continue
+
+        if key in {"supported_timeframes", "tags"}:
+            existing_list = target.get(key) or []
+            if isinstance(existing_list, list) and isinstance(value, list):
+                combined = list(dict.fromkeys([*existing_list, *value]))
+                target[key] = combined
+            else:
+                target[key] = value
+            continue
+
+        if key == "inputs":
+            if not target.get(key):
+                target[key] = value
+            continue
+
+        if key in {"constructors", "package", "ta4j_class"}:
+            target[key] = value
+            continue
+
+        if not target.get(key):
+            target[key] = value

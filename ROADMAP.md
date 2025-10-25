@@ -92,6 +92,7 @@ Build a prompt-driven copilot for digital-asset markets that can:
 - [x] Export APIs (CSV/JSON) for both backtest logs and generated signals.
 - [x] Multi-timeframe comparison view with indicator leaderboard and recommended combination per asset.
 - ✅ Chat UI now renders guardrail status, backend disclaimers, and message-level warnings/errors (2025-10-19).
+- ✅ AI Market Pulse, Financial Psychology Scorecard, and strategy preview endpoints exposed via conversation API (2025-10-20).
 
 ### Phase 5 – Deployment, Guardrails & Scaling (Planned)
 **Goals**

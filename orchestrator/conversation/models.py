@@ -148,10 +148,26 @@ class PsychologyCooldownResponse(BaseModel):
     model_config = ConfigDict(title="PsychologyCooldownResponse")
 
 
+class FinancialPsychologyScoreResponse(BaseModel):
+    user_id: str
+    score: int = Field(..., ge=0, le=100, description="Composite financial psychology score")
+    level: Optional[str] = Field(None, description="Qualitative level inferred from the score")
+    trend: Optional[str] = Field(None, description="Recent trend label (IMPROVING/DETERIORATING/STABLE)")
+    samples: int = Field(0, ge=0, description="Number of psychology snapshots considered")
+    updated_at: Optional[str] = Field(None, description="Timestamp for the latest snapshot considered")
+    dimensions: Dict[str, float] = Field(default_factory=dict, description="Dimension scores normalised to 0..1 range")
+    bias_events: List[Dict[str, Any]] = Field(default_factory=list, description="Recent bias detections with severity details")
+
+    model_config = ConfigDict(title="FinancialPsychologyScoreResponse")
+
+
 class MarketPulseSnapshotResponse(BaseModel):
     timestamp: str = Field(..., description="ISO8601 timestamp of the market pulse snapshot")
     pulse: int = Field(..., ge=0, le=100, description="Composite fear/greed style index (0-100)")
     components: Dict[str, float] = Field(default_factory=dict, description="Component contribution scores")
+    weights: Dict[str, float] = Field(default_factory=dict, description="Normalized component weights used when computing the pulse")
+    sources: Dict[str, str] = Field(default_factory=dict, description="Source identifiers or file paths for each component input")
+    freshness_seconds: int = Field(0, ge=0, description="Age of the snapshot in seconds when returned")
 
     model_config = ConfigDict(title="MarketPulseSnapshotResponse")
 
@@ -217,6 +233,44 @@ class FollowUpSchedule(BaseModel):
     frequency: str = Field(..., description="Recurrence descriptor (daily, weekly, custom)")
     local_time: Optional[str] = Field(None, description="Preferred local-time trigger in HH:MM format")
     topics: List[str] = Field(default_factory=list, description="Focus areas for proactive follow-ups")
+
+
+class StrategyIndicatorInput(BaseModel):
+    id: str = Field(..., description="Indicator identifier as defined in the registry")
+    params: Dict[str, Any] = Field(default_factory=dict, description="Optional parameter overrides")
+
+
+class StrategyPreviewRequest(BaseModel):
+    symbol: Optional[str] = Field(None, description="Symbol used to contextualise indicator combinations")
+    timeframe: Optional[str] = Field(None, description="Timeframe to filter indicator combinations")
+    description: Optional[str] = Field(None, description="Free-text strategy description to compile")
+    indicators: Optional[List[StrategyIndicatorInput]] = Field(
+        None,
+        description="Explicit indicator specifications overriding the compiled description",
+    )
+    top_n: int = Field(5, ge=1, le=10, description="Number of indicator combinations to include")
+    min_support: int = Field(10, ge=0, le=10_000, description="Minimum positive support threshold")
+
+
+class StrategyIndicatorSummary(BaseModel):
+    id: str
+    params: Dict[str, Any]
+    metadata: Dict[str, Any]
+
+
+class StrategyBlueprintSummary(BaseModel):
+    name: str
+    description: Optional[str]
+    indicators: List[StrategyIndicatorSummary]
+
+
+class StrategyPreviewResponse(BaseModel):
+    blueprint: StrategyBlueprintSummary
+    meta_evaluation: Optional[Dict[str, Any]] = None
+    explanations: Dict[str, Any] = Field(default_factory=dict)
+    indicator_combinations: List[Dict[str, Any]] = Field(default_factory=list)
+
+    model_config = ConfigDict(title="StrategyPreviewResponse")
 
 
 class CoachSettingsResponse(BaseModel):

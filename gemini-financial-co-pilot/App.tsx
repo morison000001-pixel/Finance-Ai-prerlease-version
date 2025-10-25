@@ -13,6 +13,7 @@ const AppContent: FC = () => {
         filterQuery,
         setFilterQuery,
         filteredConversations,
+        clearGuardrailState,
     } = useChatContext();
     const navigate = useNavigate();
     const location = useLocation();
@@ -45,7 +46,8 @@ const AppContent: FC = () => {
             }
             return updated;
         });
-    }, [activeConversationId, setActiveConversationId, setConversations]);
+        clearGuardrailState(id);
+    }, [activeConversationId, clearGuardrailState, setActiveConversationId, setConversations]);
 
     const handleTogglePin = useCallback((id: string) => {
         setConversations((previous: Conversation[]) =>

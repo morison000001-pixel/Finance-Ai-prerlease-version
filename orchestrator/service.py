@@ -314,6 +314,7 @@ def orchestrate_prompt(
             behaviour_profile = behaviour_profile_candidate
 
         behaviour_insights = behaviour_store.fetch_behaviour_insights(user_id=user_id)
+        scorecard_summary = behaviour_store.fetch_financial_psychology_score(user_id=user_id)
 
         behaviour_artifacts = envelope.setdefault("artifacts", {}).setdefault("behaviour", {})
         if behaviour_profile:
@@ -325,6 +326,14 @@ def orchestrate_prompt(
             metrics = behaviour_insights.get("metrics", {})
             behaviour_meta["execution_rate"] = metrics.get("execution_rate")
             behaviour_meta["failure_rate"] = metrics.get("failure_rate")
+
+        if scorecard_summary:
+            psychology_artifacts["scorecard"] = scorecard_summary
+            psychology_meta["scorecard"] = {
+                "score": scorecard_summary.get("score"),
+                "level": scorecard_summary.get("level"),
+                "trend": scorecard_summary.get("trend"),
+            }
 
         accepted_recommendation = bool(conversation_meta.get("accepted_recommendation", False))
         intent_name_value = getattr(intent_result, "name", None) or getattr(intent_result, "intent", None)

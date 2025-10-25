@@ -1,14 +1,16 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useRef, useEffect, useCallback } from 'react';
 import { Message, Sender, PlanStatus, BotResponseData, Conversation, type GuardrailAuditEventType } from '../types';
 import { PlusIcon, SendIcon, MicIcon, PaperclipIcon, CompassIcon, UserIcon, AlertTriangleIcon } from './icons';
-import { DownloadCard, FusionSignalCard, GuardrailCard, MarketAICard, MetricsCard, PlanSummaryCard, PsychologyAICard } from './cards';
 import { Switch } from './common/Switch';
-import { PlanStatusDisplay } from './common/PlanStatusDisplay';
+import { ErrorBoundary } from './common/ErrorBoundary';
 import { useChatContext } from '../contexts/ChatContext';
+import type { StoredGuardrailState } from '../contexts/guardrailStorage';
 import { cloneBotResponse } from '../mocks/chatMocks';
 import { guardrailApi } from '../services/guardrailService';
 import { auditApi } from '../services/auditService';
 import type { ChatCompletion } from '../services/chatProvider';
+
+const MessageCards = lazy(() => import('./MessageCards'));
 
 const PERSONA_OPTIONS = [
     { value: 'advisor_balanced', label: 'مشاور متعادل' },
@@ -22,61 +24,68 @@ const TONE_OPTIONS = [
     { value: 'cautious', label: 'محتاطانه' },
 ];
 
-export const GUARDRAIL_STORAGE_KEY = 'gemini-copilot.guardrail-state';
+export { GUARDRAIL_STORAGE_KEY } from '../contexts/guardrailStorage';
 
-type StoredGuardrailState = {
-    guardrailAcknowledged: boolean;
-    signalDisclaimer: {
-        text?: string;
-        required: boolean;
-        acknowledged: boolean;
-    };
-    planStatus?: PlanStatus;
-    cooldownActive?: boolean;
-    updatedAt: number;
+const messageCardsFallback = (
+    <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-gray-800/60 p-4 text-center text-xs text-gray-600 dark:text-gray-300">
+        <p>در حال بارگذاری کارت‌های تحلیل...</p>
+        <p className="mt-1 text-[0.7rem] text-gray-400 dark:text-gray-500">Loading insight cards…</p>
+    </div>
+);
+
+const messageCardsErrorFallback = (
+    <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
+        <p>نمایش کارت‌ها ممکن نشد.</p>
+        <p className="mt-1 text-[0.7rem] text-red-500 dark:text-red-300">Unable to render insight cards.</p>
+    </div>
+);
+
+type ErrorBannerType = 'network' | 'policy' | 'general';
+
+interface ErrorBannerState {
+    type: ErrorBannerType;
+    message: string;
+}
+
+const ERROR_BANNER_CONTENT: Record<ErrorBannerType, { title: string; container: string; icon: string }> = {
+    network: {
+        title: 'خطای شبکه',
+        container: 'rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-700 dark:bg-blue-950/60 dark:text-blue-100',
+        icon: 'text-blue-500 dark:text-blue-300',
+    },
+    policy: {
+        title: 'هشدار سیاست',
+        container: 'rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-600 dark:bg-amber-950/40 dark:text-amber-100',
+        icon: 'text-amber-600 dark:text-amber-300',
+    },
+    general: {
+        title: 'خطای سرویس',
+        container: 'rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-700 dark:bg-red-950/60 dark:text-red-100',
+        icon: 'text-red-500 dark:text-red-300',
+    },
 };
 
-const loadGuardrailState = (conversationId: string): StoredGuardrailState | null => {
-    if (typeof window === 'undefined') {
-        return null;
+const classifyCompletionErrorType = (errorMessage: string): ErrorBannerType => {
+    const normalized = errorMessage.toLowerCase();
+    if (
+        normalized.includes('policy') ||
+        normalized.includes('guardrail') ||
+        normalized.includes('compliance') ||
+        normalized.includes('disclaimer') ||
+        normalized.includes('quota')
+    ) {
+        return 'policy';
     }
-    try {
-        const raw = window.localStorage.getItem(GUARDRAIL_STORAGE_KEY);
-        if (!raw) {
-            return null;
-        }
-        const parsed = JSON.parse(raw) as Record<string, StoredGuardrailState>;
-        return parsed[conversationId] ?? null;
-    } catch (error) {
-        console.warn('Failed to read guardrail state from storage', error);
-        return null;
+    if (
+        normalized.includes('network') ||
+        normalized.includes('timeout') ||
+        normalized.includes('gateway') ||
+        normalized.includes('unreachable') ||
+        normalized.includes('connect')
+    ) {
+        return 'network';
     }
-};
-
-const persistGuardrailState = (conversationId: string, updates: Partial<StoredGuardrailState>) => {
-    if (typeof window === 'undefined') {
-        return;
-    }
-    try {
-    const raw = window.localStorage.getItem(GUARDRAIL_STORAGE_KEY);
-        const parsed: Record<string, StoredGuardrailState> = raw ? JSON.parse(raw) : {};
-        const previous = parsed[conversationId];
-        const next: StoredGuardrailState = {
-            guardrailAcknowledged: updates.guardrailAcknowledged ?? previous?.guardrailAcknowledged ?? false,
-            signalDisclaimer: {
-                text: updates.signalDisclaimer?.text ?? previous?.signalDisclaimer?.text,
-                required: updates.signalDisclaimer?.required ?? previous?.signalDisclaimer?.required ?? false,
-                acknowledged: updates.signalDisclaimer?.acknowledged ?? previous?.signalDisclaimer?.acknowledged ?? false,
-            },
-            planStatus: updates.planStatus ?? previous?.planStatus,
-            cooldownActive: updates.cooldownActive ?? previous?.cooldownActive,
-            updatedAt: Date.now(),
-        };
-        parsed[conversationId] = next;
-    window.localStorage.setItem(GUARDRAIL_STORAGE_KEY, JSON.stringify(parsed));
-    } catch (error) {
-        console.warn('Failed to persist guardrail state to storage', error);
-    }
+    return 'general';
 };
 
 export const ChatInterface: React.FC = () => {
@@ -86,6 +95,8 @@ export const ChatInterface: React.FC = () => {
         activeConversationId,
         setConversations,
         chatProvider,
+        guardrailState,
+        updateGuardrailState,
     } = useChatContext();
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -97,7 +108,7 @@ export const ChatInterface: React.FC = () => {
     const [guardrailAcknowledged, setGuardrailAcknowledged] = useState(false);
     const [overrideRequested, setOverrideRequested] = useState(false);
     const [cooldownActive, setCooldownActive] = useState(false);
-    const [globalError, setGlobalError] = useState<string | null>(null);
+    const [errorBanner, setErrorBanner] = useState<ErrorBannerState | null>(null);
     const [cooldownNotice, setCooldownNotice] = useState<string | null>(null);
     const [isDisclaimerModalOpen, setDisclaimerModalOpen] = useState(false);
     const [selectedPersona, setSelectedPersona] = useState<string>(PERSONA_OPTIONS[0]?.value ?? 'advisor_balanced');
@@ -110,6 +121,13 @@ export const ChatInterface: React.FC = () => {
         },
     );
     const previousPlanStatusRef = useRef<PlanStatus>(PlanStatus.Idle);
+    const lastLocalGuardrailAckUpdateRef = useRef<number>(0);
+    const previousConversationIdRef = useRef<string | null>(null);
+    const updateGuardrailStateRef = useRef(updateGuardrailState);
+
+    useEffect(() => {
+        updateGuardrailStateRef.current = updateGuardrailState;
+    }, [updateGuardrailState]);
 
     const chatEndRef = useRef<HTMLDivElement>(null);
     const recordGuardrailAudit = useCallback(
@@ -135,29 +153,66 @@ export const ChatInterface: React.FC = () => {
     }, [currentPlanStatus]);
 
     useEffect(() => {
-        setSignalDisclaimer({ text: undefined, required: false, acknowledged: false });
-        setGlobalError(null);
-        setCooldownNotice(null);
-        setDisclaimerModalOpen(false);
-        setSelectedPersona(PERSONA_OPTIONS[0]?.value ?? 'advisor_balanced');
-        setSelectedTone(TONE_OPTIONS[0]?.value ?? 'balanced');
-        if (activeConversationId) {
-            const stored = loadGuardrailState(activeConversationId);
-            if (stored) {
-                setSignalDisclaimer({
-                    text: stored.signalDisclaimer.text,
-                    required: stored.signalDisclaimer.required,
-                    acknowledged: stored.signalDisclaimer.acknowledged,
+        console.log('ack_change', guardrailAcknowledged);
+    }, [guardrailAcknowledged]);
+
+    useEffect(() => {
+        const conversationChanged = previousConversationIdRef.current !== activeConversationId;
+        const storedState = activeConversationId
+            ? (guardrailState[activeConversationId] as StoredGuardrailState | undefined)
+            : undefined;
+
+        if (conversationChanged) {
+            setSignalDisclaimer({ text: undefined, required: false, acknowledged: false });
+            setErrorBanner(null);
+            setCooldownNotice(null);
+            setDisclaimerModalOpen(false);
+            setSelectedPersona(PERSONA_OPTIONS[0]?.value ?? 'advisor_balanced');
+            setSelectedTone(TONE_OPTIONS[0]?.value ?? 'balanced');
+            lastLocalGuardrailAckUpdateRef.current = storedState?.updatedAt ?? 0;
+        }
+
+        if (activeConversationId && storedState) {
+            setSignalDisclaimer({
+                text: storedState.signalDisclaimer.text,
+                required: storedState.signalDisclaimer.required,
+                acknowledged: storedState.signalDisclaimer.acknowledged,
+            });
+
+            const isStaleAck = storedState.updatedAt < lastLocalGuardrailAckUpdateRef.current;
+            if (!isStaleAck && guardrailAcknowledged !== storedState.guardrailAcknowledged) {
+                console.log('ack_set_effect_stored', {
+                    conversationId: activeConversationId,
+                    value: storedState.guardrailAcknowledged,
+                    updatedAt: storedState.updatedAt,
+                    lastLocal: lastLocalGuardrailAckUpdateRef.current,
                 });
-                setGuardrailAcknowledged(stored.guardrailAcknowledged);
-                setCooldownActive(Boolean(stored.cooldownActive));
-                setCurrentPlanStatus(stored.planStatus ?? PlanStatus.Idle);
+                setGuardrailAcknowledged(storedState.guardrailAcknowledged);
             }
-        } else {
+            if (!isStaleAck) {
+                lastLocalGuardrailAckUpdateRef.current = storedState.updatedAt;
+            }
+
+            setCooldownActive(Boolean(storedState.cooldownActive));
+            setCurrentPlanStatus(storedState.planStatus ?? PlanStatus.Idle);
+        } else if (conversationChanged) {
+            lastLocalGuardrailAckUpdateRef.current = Date.now();
+            console.log('ack_set_effect_conversation_reset', {
+                conversationId: activeConversationId,
+                value: false,
+            });
+            setGuardrailAcknowledged(false);
+            setCooldownActive(false);
+            setCurrentPlanStatus(PlanStatus.Idle);
+        } else if (!activeConversationId) {
+            lastLocalGuardrailAckUpdateRef.current = Date.now();
+            console.log('ack_set_effect_no_conversation', { value: false });
             setGuardrailAcknowledged(false);
             setCooldownActive(false);
         }
-    }, [activeConversationId]);
+
+        previousConversationIdRef.current = activeConversationId;
+    }, [activeConversationId, guardrailState]);
 
     useEffect(() => {
         if (!isDisclaimerModalOpen) {
@@ -176,6 +231,8 @@ export const ChatInterface: React.FC = () => {
 
     useEffect(() => {
         if (!activeConversationId) {
+            lastLocalGuardrailAckUpdateRef.current = Date.now();
+            console.log('ack_set_effect_inactive', { value: false });
             setGuardrailAcknowledged(false);
             setOverrideRequested(false);
             setCooldownActive(false);
@@ -184,17 +241,33 @@ export const ChatInterface: React.FC = () => {
         }
 
         let isCancelled = false;
+        const requestIssuedAt = Date.now();
+        const updateGuardrailStateCurrent = updateGuardrailStateRef.current;
         guardrailApi
             .fetchStatus(activeConversationId)
             .then((status) => {
                 if (isCancelled) {
                     return;
                 }
+                if (requestIssuedAt < lastLocalGuardrailAckUpdateRef.current) {
+                    console.log('ack_skip_fetch_status_stale', {
+                        conversationId: activeConversationId,
+                        status,
+                        requestIssuedAt,
+                        lastLocal: lastLocalGuardrailAckUpdateRef.current,
+                    });
+                    return;
+                }
+                lastLocalGuardrailAckUpdateRef.current = Date.now();
+                console.log('ack_set_fetch_status', {
+                    conversationId: activeConversationId,
+                    value: status.acknowledged,
+                });
                 setGuardrailAcknowledged(status.acknowledged);
                 setCooldownActive(status.cooldownActive);
                 setOverrideRequested(false);
                 setCurrentPlanStatus(status.status ?? PlanStatus.Idle);
-                persistGuardrailState(activeConversationId, {
+                updateGuardrailStateCurrent?.(activeConversationId, {
                     guardrailAcknowledged: status.acknowledged,
                     cooldownActive: status.cooldownActive,
                     planStatus: status.status ?? PlanStatus.Idle,
@@ -203,10 +276,23 @@ export const ChatInterface: React.FC = () => {
             .catch((error) => {
                 console.warn('Failed to fetch guardrail status; continuing with local state.', error);
                 if (!isCancelled) {
+                    if (requestIssuedAt < lastLocalGuardrailAckUpdateRef.current) {
+                        console.log('ack_skip_fetch_status_error_stale', {
+                            conversationId: activeConversationId,
+                            requestIssuedAt,
+                            lastLocal: lastLocalGuardrailAckUpdateRef.current,
+                        });
+                        return;
+                    }
+                    lastLocalGuardrailAckUpdateRef.current = Date.now();
+                    console.log('ack_set_fetch_status_error', {
+                        conversationId: activeConversationId,
+                        value: false,
+                    });
                     setGuardrailAcknowledged(false);
                     setCooldownActive(false);
                     setOverrideRequested(false);
-                    persistGuardrailState(activeConversationId, {
+                    updateGuardrailStateCurrent?.(activeConversationId, {
                         guardrailAcknowledged: false,
                         cooldownActive: false,
                     });
@@ -216,11 +302,13 @@ export const ChatInterface: React.FC = () => {
         return () => {
             isCancelled = true;
         };
-    }, [activeConversationId, setCurrentPlanStatus]);
+    }, [activeConversationId]);
 
     const handleGuardrailAcknowledge = useCallback(
         (value: boolean) => {
             if (!activeConversationId) {
+                lastLocalGuardrailAckUpdateRef.current = Date.now();
+                console.log('ack_set_local_no_conversation', { value });
                 setGuardrailAcknowledged(value);
                 if (!value) {
                     setOverrideRequested(false);
@@ -231,15 +319,19 @@ export const ChatInterface: React.FC = () => {
 
             const previousValue = guardrailAcknowledged;
             const conversationId = activeConversationId;
+            const acknowledgementTimestamp = Date.now();
+            lastLocalGuardrailAckUpdateRef.current = acknowledgementTimestamp;
+            console.log('ack_set_local', { value, conversationId });
             setGuardrailAcknowledged(value);
             setDisclaimerModalOpen(false);
-            persistGuardrailState(conversationId, {
+            updateGuardrailState(conversationId, {
                 guardrailAcknowledged: value,
                 signalDisclaimer: {
                     text: signalDisclaimer.text,
                     required: signalDisclaimer.required,
                     acknowledged: signalDisclaimer.acknowledged,
                 },
+                updatedAt: acknowledgementTimestamp,
             });
 
             guardrailApi
@@ -258,13 +350,15 @@ export const ChatInterface: React.FC = () => {
                 })
                 .catch((error) => {
                     console.error('Failed to update guardrail acknowledgement', error);
+                    lastLocalGuardrailAckUpdateRef.current = Date.now();
+                    console.log('ack_set_local_revert', { conversationId, value: previousValue });
                     setGuardrailAcknowledged(previousValue);
-                    persistGuardrailState(conversationId, {
+                    updateGuardrailState(conversationId, {
                         guardrailAcknowledged: previousValue,
                     });
                 });
         },
-        [activeConversationId, guardrailAcknowledged, signalDisclaimer, recordGuardrailAudit],
+    [activeConversationId, guardrailAcknowledged, signalDisclaimer, recordGuardrailAudit, updateGuardrailState],
     );
 
     const handleGuardrailOverride = useCallback(() => {
@@ -290,11 +384,21 @@ export const ChatInterface: React.FC = () => {
                 console.error('Failed to request guardrail override', error);
                 setOverrideRequested(false);
                 setCurrentPlanStatus(previousStatus);
+                lastLocalGuardrailAckUpdateRef.current = Date.now();
+                console.log('ack_set_override_failure', { conversationId, value: true });
+                setGuardrailAcknowledged(true);
+                updateGuardrailState(conversationId, {
+                    guardrailAcknowledged: true,
+                });
+                console.log('override_failed_reset', {
+                    previousStatus,
+                    guardrailAcknowledged: true,
+                });
                 recordGuardrailAudit(conversationId, 'override_failed', {
                     message: error instanceof Error ? error.message : 'unknown failure',
                 });
             });
-    }, [activeConversationId, guardrailAcknowledged, isDryRun, recordGuardrailAudit]);
+    }, [activeConversationId, guardrailAcknowledged, isDryRun, recordGuardrailAudit, updateGuardrailState]);
 
     const handleAcceptSignalDisclaimer = useCallback(() => {
         setSignalDisclaimer((previous) => ({
@@ -305,7 +409,7 @@ export const ChatInterface: React.FC = () => {
         if (!activeConversationId || signalDisclaimer.acknowledged) {
             return;
         }
-        persistGuardrailState(activeConversationId, {
+        updateGuardrailState(activeConversationId, {
             signalDisclaimer: {
                 text: signalDisclaimer.text,
                 required: signalDisclaimer.required,
@@ -316,7 +420,7 @@ export const ChatInterface: React.FC = () => {
             disclaimer: signalDisclaimer.text,
             required: signalDisclaimer.required,
         });
-    }, [activeConversationId, recordGuardrailAudit, signalDisclaimer]);
+    }, [activeConversationId, recordGuardrailAudit, signalDisclaimer, updateGuardrailState]);
     
     const handleSendMessage = useCallback(async () => {
         if (!input.trim() || isLoading || !activeConversation || !activeConversationId) {
@@ -340,8 +444,8 @@ export const ChatInterface: React.FC = () => {
 
         setInput('');
         setIsLoading(true);
-        setCurrentPlanStatus(isDryRun ? PlanStatus.Idle : PlanStatus.InProgress);
-        setGlobalError(null);
+    setCurrentPlanStatus(isDryRun ? PlanStatus.Idle : PlanStatus.InProgress);
+    setErrorBanner(null);
 
         setConversations((previous: Conversation[]) =>
             previous.map((conversation: Conversation) => {
@@ -393,24 +497,29 @@ export const ChatInterface: React.FC = () => {
                             if (!previous.required && !previous.text) {
                                 return previous;
                             }
-                            return {
+                            const cleared: StoredGuardrailState['signalDisclaimer'] = {
                                 text: undefined,
                                 required: false,
                                 acknowledged: previous.acknowledged,
                             };
+                            if (activeConversationId) {
+                                updateGuardrailState(activeConversationId, {
+                                    signalDisclaimer: cleared,
+                                });
+                            }
+                            return cleared;
                         }
-                        persistGuardrailState(activeConversationId ?? userMessage.id, {
-                            signalDisclaimer: {
-                                text: compliance.disclaimer,
-                                required: Boolean(compliance.acknowledgementRequired),
-                                acknowledged: Boolean(compliance.acknowledged),
-                            },
-                        });
-                        return {
+                        const nextDisclaimer: StoredGuardrailState['signalDisclaimer'] = {
                             text: compliance.disclaimer,
                             required: Boolean(compliance.acknowledgementRequired),
                             acknowledged: Boolean(compliance.acknowledged),
                         };
+                        if (activeConversationId) {
+                            updateGuardrailState(activeConversationId, {
+                                signalDisclaimer: nextDisclaimer,
+                            });
+                        }
+                        return nextDisclaimer;
                     });
                 } else {
                     setSignalDisclaimer((previous) => (
@@ -419,7 +528,7 @@ export const ChatInterface: React.FC = () => {
                             : previous
                     ));
                     if (activeConversationId) {
-                        persistGuardrailState(activeConversationId, {
+                        updateGuardrailState(activeConversationId, {
                             signalDisclaimer: {
                                 text: undefined,
                                 required: false,
@@ -458,23 +567,11 @@ export const ChatInterface: React.FC = () => {
                     })
                 );
 
-                const completionErrors = completionResult?.errors ?? [];
-                const cooldownError = completionErrors.find((errorMessage) =>
-                    (errorMessage ?? '').toLowerCase().includes('cooldown'),
-                );
-                if (completionErrors.length > 0 && !cooldownError) {
-                    setGlobalError(completionErrors.join(' '));
-                }
-                if (cooldownError) {
-                    setCooldownNotice(cooldownError);
-                    setGlobalError(null);
-                }
-
                 const nextStatus = isDryRun ? PlanStatus.Idle : responseData?.planStatus ?? PlanStatus.Idle;
                 setCurrentPlanStatus(nextStatus);
                 setCooldownActive(nextStatus === PlanStatus.Cooldown);
                 if (activeConversationId) {
-                    persistGuardrailState(activeConversationId, {
+                    updateGuardrailState(activeConversationId, {
                         planStatus: nextStatus,
                         cooldownActive: nextStatus === PlanStatus.Cooldown,
                         guardrailAcknowledged,
@@ -485,17 +582,39 @@ export const ChatInterface: React.FC = () => {
                         },
                     });
                 }
-                if (!cooldownError) {
-                    if (!isDryRun && nextStatus === PlanStatus.Cooldown) {
-                        setCooldownNotice('کول‌داون فعال است؛ برای ادامه باید تایید یا Override انجام شود.');
-                    } else {
-                        setCooldownNotice(null);
+
+                const completionErrors = (completionResult?.errors ?? []).filter(
+                    (errorMessage): errorMessage is string => Boolean(errorMessage && errorMessage.trim()),
+                );
+                const cooldownError = completionErrors.find((errorMessage) =>
+                    errorMessage.toLowerCase().includes('cooldown'),
+                );
+                const nonCooldownErrors = completionErrors.filter((errorMessage) => errorMessage !== cooldownError);
+
+                if (nonCooldownErrors.length > 0) {
+                    const classifiedTypes = nonCooldownErrors.map((errorMessage) => classifyCompletionErrorType(errorMessage));
+                    let bannerType: ErrorBannerType = 'general';
+                    if (classifiedTypes.includes('policy')) {
+                        bannerType = 'policy';
+                    } else if (classifiedTypes.includes('network')) {
+                        bannerType = 'network';
                     }
+                    setErrorBanner({
+                        type: bannerType,
+                        message: nonCooldownErrors.join(' '),
+                    });
+                } else {
+                    setErrorBanner(null);
                 }
-                if (completionErrors.length === 0) {
-                    setGlobalError(null);
+
+                if (cooldownError) {
+                    setCooldownNotice(cooldownError);
+                } else if (!isDryRun && nextStatus === PlanStatus.Cooldown) {
+                    setCooldownNotice('کول‌داون فعال است؛ برای ادامه باید تایید یا Override انجام شود.');
+                } else {
+                    setCooldownNotice(null);
                 }
-                setGuardrailAcknowledged(false);
+
                 setOverrideRequested(false);
             } catch (error) {
                 console.error('Failed to fetch AI response', error);
@@ -525,11 +644,16 @@ export const ChatInterface: React.FC = () => {
                 setCurrentPlanStatus(PlanStatus.Error);
                 setCooldownActive(false);
                 setCooldownNotice(null);
-                setGlobalError('ارتباط با سرویس پاسخگو نبود؛ لطفا پس از چند لحظه دوباره تلاش کنید.');
+                setErrorBanner({
+                    type: 'network',
+                    message: 'ارتباط با سرویس پاسخگو نبود؛ لطفا پس از چند لحظه دوباره تلاش کنید.',
+                });
+                lastLocalGuardrailAckUpdateRef.current = Date.now();
+                console.log('ack_set_build_response_error', { conversationId: activeConversationId, value: false });
                 setGuardrailAcknowledged(false);
                 setOverrideRequested(false);
                 if (activeConversationId) {
-                    persistGuardrailState(activeConversationId, {
+                    updateGuardrailState(activeConversationId, {
                         guardrailAcknowledged: false,
                         cooldownActive: false,
                         planStatus: PlanStatus.Error,
@@ -555,6 +679,7 @@ export const ChatInterface: React.FC = () => {
         guardrailAcknowledged,
         selectedPersona,
         selectedTone,
+        updateGuardrailState,
     ]);
 
     return (
@@ -569,17 +694,20 @@ export const ChatInterface: React.FC = () => {
                         </div>
                     ) : (
                         <div className="space-y-6">
-                            {globalError && (
-                                <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-700 dark:bg-red-950/60 dark:text-red-100">
-                                    <div className="flex items-start gap-3">
-                                        <AlertTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0" />
-                                        <div>
-                                            <p className="font-semibold">خطای سرویس</p>
-                                            <p>{globalError}</p>
+                            {errorBanner && (() => {
+                                const content = ERROR_BANNER_CONTENT[errorBanner.type];
+                                return (
+                                    <div className={content.container} role="alert">
+                                        <div className="flex items-start gap-3">
+                                            <AlertTriangleIcon className={`mt-0.5 h-5 w-5 flex-shrink-0 ${content.icon}`} />
+                                            <div>
+                                                <p className="font-semibold">{content.title}</p>
+                                                <p>{errorBanner.message}</p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            )}
+                                );
+                            })()}
                             {cooldownNotice && (
                                 <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-600 dark:bg-amber-900/40 dark:text-amber-100">
                                     <div className="flex items-start gap-3">
@@ -678,41 +806,21 @@ export const ChatInterface: React.FC = () => {
                                                     );
                                                 })()}
                                                 {msg.data && (
-                                                    <>
-                                                        <div className="text-left rtl:text-right text-xs text-gray-500 dark:text-gray-400 flex items-center justify-between">
-                                                            <span>
-                                                                آخرین آپدیت: {new Date(msg.timestamp).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}
-                                                            </span>
-                                                            {msg.data.planStatus && msg.data.planStatus !== PlanStatus.Idle && (
-                                                                <PlanStatusDisplay status={msg.data.planStatus} />
-                                                            )}
-                                                        </div>
-                                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left rtl:text-right">
-                                                            {msg.data.metrics && <MetricsCard data={msg.data.metrics} />}
-                                                            {msg.data.planSummary && <PlanSummaryCard data={msg.data.planSummary} />}
-                                                            {msg.data.psychologyAI && <PsychologyAICard data={msg.data.psychologyAI} />}
-                                                            {msg.data.marketAI && <MarketAICard data={msg.data.marketAI} />}
-                                                            {msg.data.fusionSignal && <FusionSignalCard data={msg.data.fusionSignal} />}
-                                                            {msg.data.downloads && msg.data.downloads.length > 0 && <DownloadCard files={msg.data.downloads} />}
-                                                            <div className="md:col-span-2">
-                                                                {(() => {
-                                                                    const statusForCard = msg.data?.planStatus ?? currentPlanStatus;
-                                                                    const isCooldownActive = cooldownActive || statusForCard === PlanStatus.Cooldown;
-                                                                    return (
-                                                                        <GuardrailCard
-                                                                            status={statusForCard}
-                                                                            acknowledged={guardrailAcknowledged}
-                                                                            cooldownActive={isCooldownActive}
-                                                                            overrideRequested={overrideRequested}
-                                                                            disableOverride={!guardrailAcknowledged || isDryRun}
-                                                                            onAcknowledgeChange={handleGuardrailAcknowledge}
-                                                                            onRequestOverride={handleGuardrailOverride}
-                                                                        />
-                                                                    );
-                                                                })()}
-                                                            </div>
-                                                        </div>
-                                                    </>
+                                                    <ErrorBoundary fallback={messageCardsErrorFallback}>
+                                                        <Suspense fallback={messageCardsFallback}>
+                                                            <MessageCards
+                                                                data={msg.data}
+                                                                messageTimestamp={msg.timestamp}
+                                                                currentPlanStatus={currentPlanStatus}
+                                                                cooldownActive={cooldownActive}
+                                                                guardrailAcknowledged={guardrailAcknowledged}
+                                                                overrideRequested={overrideRequested}
+                                                                isDryRun={isDryRun}
+                                                                onAcknowledgeChange={handleGuardrailAcknowledge}
+                                                                onRequestOverride={handleGuardrailOverride}
+                                                            />
+                                                        </Suspense>
+                                                    </ErrorBoundary>
                                                 )}
                                             </>
                                         )}

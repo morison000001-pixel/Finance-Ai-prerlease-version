@@ -151,6 +151,9 @@ def test_market_pulse_endpoint_returns_snapshot() -> None:
     assert payload["pulse"] == 64
     assert payload["components"]["user_flow"] == 0.72
     assert payload["timestamp"].startswith("2025-10-12T14:30:00")
+    assert "weights" in payload
+    assert "sources" in payload
+    assert "freshness_seconds" in payload
 
 
 def test_behaviour_insights_endpoint_returns_data() -> None:
@@ -197,6 +200,90 @@ def test_behaviour_insights_endpoint_returns_data() -> None:
     assert heatmap["HIGH"] == 1
     assert heatmap["MEDIUM"] == 1
     assert payload["trends"]["score_direction"] == "UP"
+
+
+def test_psychology_scorecard_endpoint_returns_summary() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        store = BehaviourStore(Path(tmpdir) / "behaviour.sqlite")
+        store.record_psychology_snapshot(
+            user_id="user-score",
+            sentiment_score=-0.1,
+            sentiment_label="NEGATIVE",
+            psychology_score=52,
+            psychology_level="CAUTION",
+            bias_flags=[{"bias": "REVENGE_TRADING", "severity": "MEDIUM", "rationale": "loss"}],
+            recommendations=[],
+            logged_at="2025-10-12T09:00:00+00:00",
+        )
+        store.record_psychology_snapshot(
+            user_id="user-score",
+            sentiment_score=0.2,
+            sentiment_label="POSITIVE",
+            psychology_score=66,
+            psychology_level="STABLE",
+            bias_flags=[{"bias": "REVENGE_TRADING", "severity": "LOW", "rationale": "recovery"}],
+            recommendations=[],
+            logged_at="2025-10-12T12:00:00+00:00",
+        )
+
+        with patch("orchestrator.conversation.api.BehaviourStore.from_env", return_value=store):
+            with TestClient(app) as client:
+                response = client.get("/v1/users/user-score/psychology/scorecard")
+        store.close()
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["user_id"] == "user-score"
+    assert "discipline" in payload["dimensions"]
+    assert payload["bias_events"]
+
+
+def test_strategy_preview_endpoint_returns_meta(monkeypatch) -> None:
+    class _Combo:
+        def as_dict(self) -> dict:
+            return {"features": ["rsi"], "score": 0.82, "metrics": {}, "rationale": "test"}
+
+    class _FakeRecommender:
+        def recommend(self, **_: object):
+            return [_Combo()]
+
+    class _FakeMetaEvaluator:
+        def evaluate(self, blueprint: object, combinations: object):
+            return {"score": 0.61, "plan_feature_count": len(getattr(blueprint, "indicators", [])), "combinations": len(combinations)}
+
+    class _FakeExplainability:
+        def plan_explanations(self, blueprint: object, combinations: object):
+            return {"top_features": ["rsi"], "combination_count": len(combinations), "plan_feature_count": len(getattr(blueprint, "indicators", []))}
+
+    monkeypatch.setattr(
+        "orchestrator.conversation.api.get_indicator_combination_recommender",
+        lambda: _FakeRecommender(),
+    )
+    monkeypatch.setattr(
+        "orchestrator.conversation.api.get_meta_evaluator",
+        lambda: _FakeMetaEvaluator(),
+    )
+    monkeypatch.setattr(
+        "orchestrator.conversation.api.get_explainability_engine",
+        lambda: _FakeExplainability(),
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/strategy/preview",
+            json={
+                "description": "Use RSI for entries",
+                "symbol": "SOLUSDT",
+                "timeframe": "1h",
+                "top_n": 3,
+            },
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["blueprint"]["name"]
+    assert payload["meta_evaluation"]["score"] == 0.61
+    assert payload["indicator_combinations"]
 
 
 def test_behaviour_profile_endpoint_returns_profile() -> None:

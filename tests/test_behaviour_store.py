@@ -217,6 +217,50 @@ def test_behaviour_insights_returns_metrics_and_benchmarks():
         assert insights["trends"]["score_direction"] == "UP"
 
 
+def test_financial_psychology_scorecard_combines_dimensions():
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db_path = Path(tmpdir) / "behaviour.sqlite"
+        store = BehaviourStore(db_path)
+        try:
+            envelope = {
+                "metadata": {"user_id": "user-score", "prompt": "assist"},
+                "plan": {"plan_id": "plan-a"},
+                "execution": {"status": "COMPLETED"},
+            }
+            store.update_from_envelope(envelope)
+            store.update_from_envelope(envelope)
+
+            store.record_psychology_snapshot(
+                user_id="user-score",
+                sentiment_score=-0.2,
+                sentiment_label="NEGATIVE",
+                psychology_score=48,
+                psychology_level="CAUTION",
+                bias_flags=[{"bias": "REVENGE_TRADING", "severity": "HIGH", "rationale": "loss spiral"}],
+                recommendations=[],
+                logged_at="2025-10-12T09:00:00+00:00",
+            )
+            store.record_psychology_snapshot(
+                user_id="user-score",
+                sentiment_score=0.3,
+                sentiment_label="POSITIVE",
+                psychology_score=66,
+                psychology_level="STABLE",
+                bias_flags=[{"bias": "REVENGE_TRADING", "severity": "MEDIUM", "rationale": "journaling"}],
+                recommendations=[],
+                logged_at="2025-10-12T12:00:00+00:00",
+            )
+
+            scorecard = store.fetch_financial_psychology_score("user-score")
+        finally:
+            store.close()
+
+    assert scorecard["user_id"] == "user-score"
+    assert 0 <= scorecard["score"] <= 100
+    assert set(scorecard["dimensions"].keys()) == {"discipline", "emotional_resilience", "bias_variance"}
+    assert scorecard["bias_events"]
+
+
 def test_coach_settings_upsert_and_fetch_round_trip():
     with tempfile.TemporaryDirectory() as tmpdir:
         db_path = Path(tmpdir) / "behaviour.sqlite"

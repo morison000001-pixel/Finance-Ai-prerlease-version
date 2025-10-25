@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from market_data.pulse_ingest import ingest_market_pulse
@@ -84,3 +85,28 @@ def test_ingest_market_pulse_creates_expected_artifacts(monkeypatch) -> None:
         assert snapshot.components["sentiment"] >= 0.5
         assert snapshot.components["onchain"] == round(onchain_value, 4)
         assert snapshot.components["whale"] == round(whale_value, 4)
+    assert snapshot.weights["user_flow"] > 0
+    assert snapshot.sources["sentiment"].endswith("news_feed.json")
+    assert snapshot.freshness_seconds == 0
+
+
+def test_market_pulse_cache_respects_custom_ttl(monkeypatch, tmp_path) -> None:
+    cache_path = tmp_path / "pulse_cache.json"
+    monkeypatch.setenv("AI_MARKET_PULSE_CACHE_PATH", str(cache_path))
+    monkeypatch.setenv("AI_MARKET_PULSE_CACHE_TTL_MINUTES", "10")
+
+    snapshot_initial = compute_market_pulse(allow_cache=True)
+    snapshot_cached = compute_market_pulse(allow_cache=True)
+
+    assert snapshot_cached.timestamp == snapshot_initial.timestamp
+    assert snapshot_cached.freshness_seconds >= 0
+
+    payload = json.loads(cache_path.read_text(encoding="utf-8"))
+    payload["timestamp"] = (datetime.now(tz=UTC) - timedelta(minutes=11)).isoformat()
+    cache_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+    monkeypatch.setenv("AI_MARKET_PULSE_CACHE_TTL_MINUTES", "5")
+    snapshot_new = compute_market_pulse(allow_cache=True)
+
+    assert snapshot_new.timestamp > snapshot_initial.timestamp
+    assert snapshot_new.freshness_seconds == 0

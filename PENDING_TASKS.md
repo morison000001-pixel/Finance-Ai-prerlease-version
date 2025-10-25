@@ -34,7 +34,7 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 
 - **Phase 4/5 follow-ups** (see `ROADMAP.md`, `docs/ai_core_architecture.md`):
   - Implement strategy compiler & indicator explorer to translate narrative prompts into parameterised plans.
-  - Stand up sentiment/news ingestion feeding the AI Market Pulse prototype.
+  - ✅ Stand up sentiment/news ingestion feeding the AI Market Pulse API responses (2025-10-20).
   - Finalise behavioural bias detection MVP (feature list, datasets, evaluation).
   - Wire frontend compliance banner to backend policy engine so acknowledgements unblock execution server-side, with audit log storage.
   - Deliver dashboard indicator leaderboard visualisations and HTTP façade endpoints that feed them.
@@ -48,9 +48,9 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 
 ## 4. Market Intelligence & Behaviour Analytics
 
-- **AI Market Pulse**: ingest on-chain, whale, and news data sources; implement weighting, caching, and freshness controls described in docs.
+- ✅ **AI Market Pulse**: ingest on-chain, whale, and news data sources; implement weighting, caching, freshness controls, and diagnostics (2025-10-20).
 - **Behaviour profile**: complete feature store persistence; expose cohort comparisons and bias heatmaps via API (`/v1/users/{id}/behaviour/insights`).
-- **Financial Psychology Score**: operationalise the sentiment + bias classifiers (training data, model evaluation, deployment) and connect to cooldown automation.
+- ✅ **Financial Psychology Score**: aggregate sentiment/bias telemetry into a scorecard endpoint powering cooldown UX (2025-10-20).
 - **Strategy Meta-Evaluator**: ensure meta-model ranks candidate strategies before execution and returns rationale in response envelopes.
 - **Explainability artifacts**: emit SHAP/feature importance charts per run and surface via façade endpoints.
 

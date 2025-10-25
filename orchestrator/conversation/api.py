@@ -5,16 +5,23 @@ import asyncio
 import os
 from pathlib import Path
 from datetime import UTC, datetime
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Query
 
 from analytics.feature_store import FeatureStoreUnavailable, list_indicator_leaderboard, list_trade_metrics
+from ml.insights import (
+    get_explainability_engine,
+    get_indicator_combination_recommender,
+    get_meta_evaluator,
+)
 
 from ..behaviour import BehaviourStore
 from ..coach import resolve_persona
 from ..guardrails import GuardrailViolation
 from ..market_pulse import compute_market_pulse
+from ..indicator_registry import load_registry
+from ..strategy_compiler import IndicatorSpec, StrategyBlueprint, compile_strategy
 from ..service import orchestrate_prompt
 from ..surfaces import DashboardSurface, SurfaceUnavailable, build_dashboard_surface
 from .models import (
@@ -32,13 +39,18 @@ from .models import (
     FollowUpSchedule,
     PersonaStyle,
     MarketPulseSnapshotResponse,
+    FinancialPsychologyScoreResponse,
     PsychologyCooldownResponse,
     PsychologyHistoryResponse,
     PsychologySummaryResponse,
+    StrategyPreviewRequest,
+    StrategyPreviewResponse,
     TradeMetricsEntry,
     TradeMetricsListResponse,
     IndicatorLeaderboardEntry,
     IndicatorLeaderboardResponse,
+    StrategyBlueprintSummary,
+    StrategyIndicatorSummary,
     DashboardSurfaceResponse,
 )
 from .history import fetch_conversation_history
@@ -92,6 +104,60 @@ def _build_coach_settings_response(user_id: str, settings: Optional[Dict[str, An
         follow_up_enabled=enabled,
         follow_up_schedule=schedule,
         updated_at=settings.get("updated_at"),
+    )
+
+
+def _build_strategy_blueprint_from_request(payload: StrategyPreviewRequest) -> StrategyBlueprint:
+    registry = load_registry()
+
+    if payload.indicators:
+        specs: List[IndicatorSpec] = []
+        for indicator in payload.indicators:
+            try:
+                definition = registry.get(indicator.id)
+            except KeyError as exc:
+                raise HTTPException(status_code=404, detail=f"Indicator '{indicator.id}' not found in registry") from exc
+
+            params = {
+                name: param.default
+                for name, param in definition.parameters.items()
+            }
+            params.update(indicator.params)
+
+            specs.append(
+                IndicatorSpec(
+                    id=definition.id,
+                    params=params,
+                    metadata={
+                        "display_name": definition.name,
+                        "category": definition.category,
+                        "tags": definition.tags,
+                    },
+                )
+            )
+
+        blueprint_name = specs[0].id if len(specs) == 1 else (payload.description or "custom_multi_indicator")
+        return StrategyBlueprint(
+            name=blueprint_name,
+            description=payload.description or "",
+            indicators=specs,
+        )
+
+    return compile_strategy(payload.description, registry=registry)
+
+
+def _blueprint_to_summary(blueprint: StrategyBlueprint) -> StrategyBlueprintSummary:
+    return StrategyBlueprintSummary(
+        name=blueprint.name,
+        description=blueprint.description,
+        indicators=[
+            StrategyIndicatorSummary(
+                id=spec.id,
+                params=spec.params,
+                metadata=spec.metadata,
+            )
+            for spec in blueprint.indicators
+        ],
     )
 
 
@@ -231,6 +297,28 @@ async def psychology_cooldown_endpoint(
         raise HTTPException(status_code=404, detail="No active psychology cooldown")
 
     return PsychologyCooldownResponse(user_id=user_id, **cooldown)
+
+
+@app.get(
+    "/v1/users/{user_id}/psychology/scorecard",
+    response_model=FinancialPsychologyScoreResponse,
+    tags=["psychology"],
+)
+async def psychology_scorecard_endpoint(
+    user_id: str,
+    lookback_days: int = Query(30, ge=1, le=180, description="Days of behavioural data to include"),
+) -> FinancialPsychologyScoreResponse:
+    store = BehaviourStore.from_env()
+    if store is None:
+        raise HTTPException(status_code=503, detail="Behaviour store not configured")
+
+    scorecard = await asyncio.to_thread(
+        store.fetch_financial_psychology_score,
+        user_id,
+        lookback_days=lookback_days,
+    )
+
+    return FinancialPsychologyScoreResponse(**scorecard)
 
 
 @app.get(
@@ -617,6 +705,32 @@ async def latest_dashboard_surface_endpoint(
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
     return _surface_to_response(surface)
+
+
+@app.post(
+    "/v1/strategy/preview",
+    response_model=StrategyPreviewResponse,
+    tags=["strategy"],
+)
+async def strategy_preview_endpoint(payload: StrategyPreviewRequest) -> StrategyPreviewResponse:
+    blueprint = _build_strategy_blueprint_from_request(payload)
+
+    combinations = get_indicator_combination_recommender().recommend(
+        symbol=payload.symbol,
+        timeframe=payload.timeframe,
+        top_n=payload.top_n,
+        min_support=payload.min_support,
+    )
+
+    meta_evaluation = get_meta_evaluator().evaluate(blueprint, combinations)
+    explanations = get_explainability_engine().plan_explanations(blueprint, combinations)
+
+    return StrategyPreviewResponse(
+        blueprint=_blueprint_to_summary(blueprint),
+        meta_evaluation=meta_evaluation,
+        explanations=explanations,
+        indicator_combinations=[combo.as_dict() for combo in combinations],
+    )
 
 
 @app.get(
