@@ -212,3 +212,43 @@ export interface PsychologyInsightsData {
   scoreHistory: TimeSeriesDataPoint[];
   decisionLog: PsychologyLogEntry[];
 }
+
+export type IndicatorAvailability = 'stable' | 'beta' | 'experimental';
+
+export interface IndicatorDefinition {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  defaultTimeframes: string[];
+  signalTypes: string[];
+  tags: string[];
+  availability: IndicatorAvailability;
+  dataset?: string;
+}
+
+export interface StrategyPerformance {
+  cagr: number;
+  maxDrawdown: number;
+  sharpe: number;
+  sampleSize?: number;
+  timeframe: string;
+}
+
+export interface StrategyDefinition {
+  id: string;
+  name: string;
+  description: string;
+  indicators: string[];
+  targetMarket: string;
+  riskLevel: 'low' | 'medium' | 'high';
+  performance: StrategyPerformance;
+  tags: string[];
+}
+
+export interface IndicatorExplorerSnapshot {
+  updatedAt: string;
+  datasetVersion?: string;
+  indicators: IndicatorDefinition[];
+  strategies: StrategyDefinition[];
+}

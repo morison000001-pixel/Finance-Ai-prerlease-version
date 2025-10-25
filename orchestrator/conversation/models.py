@@ -1,6 +1,7 @@
 """Pydantic models powering the conversational API."""
 from __future__ import annotations
 
+from enum import Enum
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field, ConfigDict
@@ -383,6 +384,58 @@ class IndicatorLeaderboardResponse(BaseModel):
     items: List[IndicatorLeaderboardEntry] = Field(default_factory=list)
 
     model_config = ConfigDict(title="IndicatorLeaderboardResponse")
+
+
+class IndicatorAvailability(str, Enum):
+    STABLE = "stable"
+    BETA = "beta"
+    EXPERIMENTAL = "experimental"
+
+
+class IndicatorCatalogIndicator(BaseModel):
+    id: str
+    name: str
+    category: Optional[str] = None
+    description: Optional[str] = None
+    default_timeframes: List[str] = Field(default_factory=list, alias="defaultTimeframes")
+    signal_types: List[str] = Field(default_factory=list, alias="signalTypes")
+    tags: List[str] = Field(default_factory=list)
+    availability: IndicatorAvailability
+    dataset: Optional[str] = None
+
+    model_config = ConfigDict(title="IndicatorCatalogIndicator", populate_by_name=True)
+
+
+class StrategyPerformanceSummary(BaseModel):
+    cagr: float
+    max_drawdown: float = Field(..., alias="maxDrawdown")
+    sharpe: float
+    sample_size: Optional[int] = Field(None, alias="sampleSize")
+    timeframe: str
+
+    model_config = ConfigDict(title="StrategyPerformanceSummary", populate_by_name=True)
+
+
+class StrategyDefinitionSummary(BaseModel):
+    id: str
+    name: str
+    description: Optional[str] = None
+    indicators: List[str] = Field(default_factory=list)
+    target_market: Optional[str] = Field(None, alias="targetMarket")
+    risk_level: Optional[str] = Field(None, alias="riskLevel")
+    performance: StrategyPerformanceSummary
+    tags: List[str] = Field(default_factory=list)
+
+    model_config = ConfigDict(title="StrategyDefinitionSummary", populate_by_name=True)
+
+
+class IndicatorExplorerResponse(BaseModel):
+    updated_at: str = Field(..., alias="updatedAt")
+    dataset_version: Optional[str] = Field(None, alias="datasetVersion")
+    indicators: List[IndicatorCatalogIndicator] = Field(default_factory=list)
+    strategies: List[StrategyDefinitionSummary] = Field(default_factory=list)
+
+    model_config = ConfigDict(title="IndicatorExplorerResponse", populate_by_name=True)
 
 
 class DashboardSurfaceResponse(BaseModel):

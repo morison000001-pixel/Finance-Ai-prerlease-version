@@ -17,6 +17,11 @@ const PsychologyInsights = lazy(async () => {
     return { default: module.PsychologyInsights };
 });
 
+const IndicatorExplorer = lazy(async () => {
+    const module = await import('./components/IndicatorExplorer');
+    return { default: module.IndicatorExplorer };
+});
+
 const dashboardLoadingFallback = (
     <div className="flex h-full items-center justify-center p-6 text-center">
         <div className="space-y-2 text-sm text-gray-700 dark:text-gray-200">
@@ -54,6 +59,16 @@ export const AppRoutes: FC<AppRoutesProps> = ({ onNavigateBackToChat }) => (
                 <ErrorBoundary fallback={dashboardErrorFallback}>
                     <Suspense fallback={dashboardLoadingFallback}>
                         <PsychologyInsights onBack={onNavigateBackToChat} />
+                    </Suspense>
+                </ErrorBoundary>
+            )}
+        />
+        <Route
+            path="/indicator-explorer"
+            element={(
+                <ErrorBoundary fallback={dashboardErrorFallback}>
+                    <Suspense fallback={dashboardLoadingFallback}>
+                        <IndicatorExplorer onBack={onNavigateBackToChat} />
                     </Suspense>
                 </ErrorBoundary>
             )}

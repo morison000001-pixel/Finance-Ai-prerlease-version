@@ -24,6 +24,7 @@ from ..indicator_registry import load_registry
 from ..strategy_compiler import IndicatorSpec, StrategyBlueprint, compile_strategy
 from ..service import orchestrate_prompt
 from ..surfaces import DashboardSurface, SurfaceUnavailable, build_dashboard_surface
+from ..ta4j_client import CatalogQuery, Ta4jServiceError, fetch_indicator_catalog
 from .models import (
     ConversationHistoryResponse,
     ConversationMemoryResponse,
@@ -49,6 +50,7 @@ from .models import (
     TradeMetricsListResponse,
     IndicatorLeaderboardEntry,
     IndicatorLeaderboardResponse,
+    IndicatorExplorerResponse,
     StrategyBlueprintSummary,
     StrategyIndicatorSummary,
     DashboardSurfaceResponse,
@@ -677,6 +679,43 @@ async def indicator_leaderboard_endpoint(
     ]
 
     return IndicatorLeaderboardResponse(count=len(items), per_group=per_group, items=items)
+
+
+@app.get(
+    "/v1/indicators/explore",
+    response_model=IndicatorExplorerResponse,
+    tags=["analytics"],
+)
+async def indicator_explorer_endpoint(
+    category: Optional[str] = Query(None, description="Filter indicators by category"),
+    availability: Optional[str] = Query(
+        None,
+        description="Filter by availability tier (stable, beta, experimental)",
+    ),
+    timeframe: Optional[str] = Query(None, description="Filter by default timeframe token (e.g., 1H, 4H)"),
+    search: Optional[str] = Query(None, description="Full-text search query"),
+    include_all_strategies: bool = Query(
+        False,
+        description="Include all strategies even when indicator filters exclude their components",
+    ),
+) -> IndicatorExplorerResponse:
+    query = CatalogQuery(
+        category=category,
+        availability=availability,
+        timeframe=timeframe,
+        search=search,
+        include_all_strategies=include_all_strategies,
+    )
+
+    try:
+        payload = await asyncio.to_thread(
+            fetch_indicator_catalog,
+            query=query,
+        )
+    except Ta4jServiceError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    return IndicatorExplorerResponse.model_validate(payload)
 
 
 @app.get(

@@ -1,6 +1,6 @@
 import { useCallback, type FC } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { EditIcon, SearchIcon, UserIcon, PinIcon, TrashIcon, EmptyBoxIcon, ChartBarIcon, AlertTriangleIcon } from './components/icons';
+import { EditIcon, SearchIcon, UserIcon, PinIcon, TrashIcon, EmptyBoxIcon, ChartBarIcon, AlertTriangleIcon, CompassIcon } from './components/icons';
 import { ChatProvider, useChatContext } from './contexts/ChatContext';
 import { Conversation } from './types';
 import { AppRoutes } from './AppRoutes';
@@ -137,6 +137,17 @@ const AppContent: FC = () => {
                             >
                                 <ChartBarIcon className="w-5 h-5" />
                                 <span>داشبورد تکنیکال</span>
+                            </NavLink>
+                        </li>
+                        <li>
+                            <NavLink
+                                to="/indicator-explorer"
+                                className={({ isActive }) =>
+                                    `w-full flex items-center space-x-2 rtl:space-x-reverse p-2 rounded-md text-sm font-medium ${isActive ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-200' : 'hover:bg-gray-200 dark:hover:bg-gray-700/50'}`
+                                }
+                            >
+                                <CompassIcon className="w-5 h-5" />
+                                <span>اکسپلور سیگنال</span>
                             </NavLink>
                         </li>
                         <li>

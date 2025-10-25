@@ -212,7 +212,7 @@ export const ChatInterface: React.FC = () => {
         }
 
         previousConversationIdRef.current = activeConversationId;
-    }, [activeConversationId, guardrailState]);
+    }, [activeConversationId, guardrailState, guardrailAcknowledged]);
 
     useEffect(() => {
         if (!isDisclaimerModalOpen) {
