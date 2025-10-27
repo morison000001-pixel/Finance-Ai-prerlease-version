@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useRef, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Message, Sender, PlanStatus, BotResponseData, Conversation, type GuardrailAuditEventType } from '../types';
 import { PlusIcon, SendIcon, MicIcon, PaperclipIcon, CompassIcon, UserIcon, AlertTriangleIcon } from './icons';
 import { Switch } from './common/Switch';
@@ -9,6 +9,7 @@ import { cloneBotResponse } from '../mocks/chatMocks';
 import { guardrailApi } from '../services/guardrailService';
 import { auditApi } from '../services/auditService';
 import type { ChatCompletion } from '../services/chatProvider';
+import { PlanStatusDisplay } from './common/PlanStatusDisplay';
 
 const MessageCards = lazy(() => import('./MessageCards'));
 
@@ -46,6 +47,12 @@ interface ErrorBannerState {
     type: ErrorBannerType;
     message: string;
 }
+
+type SignalDisclaimerState = {
+    text?: string;
+    required: boolean;
+    acknowledged: boolean;
+};
 
 const ERROR_BANNER_CONTENT: Record<ErrorBannerType, { title: string; container: string; icon: string }> = {
     network: {
@@ -88,6 +95,30 @@ const classifyCompletionErrorType = (errorMessage: string): ErrorBannerType => {
     return 'general';
 };
 
+const formatConversationTimestamp = (timestamp?: number | null): string | null => {
+    if (!timestamp) {
+        return null;
+    }
+    try {
+        return new Date(timestamp).toLocaleString('fa-IR', {
+            dateStyle: 'short',
+            timeStyle: 'short',
+        });
+    } catch (error) {
+        console.warn('Failed to format conversation timestamp', error);
+        return null;
+    }
+};
+
+const countValidMessages = (entries?: string[] | null): number => {
+    if (!Array.isArray(entries)) {
+        return 0;
+    }
+    return entries.reduce((total, entry) => {
+        return entry && entry.trim().length > 0 ? total + 1 : total;
+    }, 0);
+};
+
 export const ChatInterface: React.FC = () => {
 
     const {
@@ -113,13 +144,11 @@ export const ChatInterface: React.FC = () => {
     const [isDisclaimerModalOpen, setDisclaimerModalOpen] = useState(false);
     const [selectedPersona, setSelectedPersona] = useState<string>(PERSONA_OPTIONS[0]?.value ?? 'advisor_balanced');
     const [selectedTone, setSelectedTone] = useState<string>(TONE_OPTIONS[0]?.value ?? 'balanced');
-    const [signalDisclaimer, setSignalDisclaimer] = useState<{ text?: string; required: boolean; acknowledged: boolean }>(
-        {
-            text: undefined,
-            required: false,
-            acknowledged: false,
-        },
-    );
+    const [signalDisclaimer, setSignalDisclaimer] = useState<SignalDisclaimerState>({
+        text: undefined,
+        required: false,
+        acknowledged: false,
+    });
     const previousPlanStatusRef = useRef<PlanStatus>(PlanStatus.Idle);
     const lastLocalGuardrailAckUpdateRef = useRef<number>(0);
     const previousConversationIdRef = useRef<string | null>(null);
@@ -130,6 +159,44 @@ export const ChatInterface: React.FC = () => {
     }, [updateGuardrailState]);
 
     const chatEndRef = useRef<HTMLDivElement>(null);
+    const latestBotMessage = useMemo(() => {
+        if (!activeConversation) {
+            return null;
+        }
+        for (let index = activeConversation.messages.length - 1; index >= 0; index -= 1) {
+            const candidate = activeConversation.messages[index];
+            if (candidate.sender === Sender.Bot && !candidate.isProcessing) {
+                return candidate;
+            }
+        }
+        return null;
+    }, [activeConversation]);
+
+    const headerLatencyMs = useMemo(() => {
+        const latency = latestBotMessage?.latencyMs;
+        if (typeof latency !== 'number' || Number.isNaN(latency)) {
+            return null;
+        }
+        const rounded = Math.round(latency);
+        return rounded >= 0 ? rounded : null;
+    }, [latestBotMessage]);
+
+    const headerWarningCount = useMemo(() => countValidMessages(latestBotMessage?.warnings), [latestBotMessage]);
+    const headerErrorCount = useMemo(() => countValidMessages(latestBotMessage?.errors), [latestBotMessage]);
+    const isHeaderCached = Boolean(latestBotMessage?.cached);
+    const conversationUpdatedLabel = useMemo(() => {
+        if (!activeConversation) {
+            return null;
+        }
+        return formatConversationTimestamp(activeConversation.timestamp);
+    }, [activeConversation]);
+
+    const conversationTitle = useMemo(() => {
+        if (!activeConversation) {
+            return '';
+        }
+        return activeConversation.title?.trim() || 'مکالمه جاری';
+    }, [activeConversation]);
     const recordGuardrailAudit = useCallback(
         (conversationId: string, eventType: GuardrailAuditEventType, payload?: Record<string, unknown>) => {
             auditApi
@@ -401,7 +468,7 @@ export const ChatInterface: React.FC = () => {
     }, [activeConversationId, guardrailAcknowledged, isDryRun, recordGuardrailAudit, updateGuardrailState]);
 
     const handleAcceptSignalDisclaimer = useCallback(() => {
-        setSignalDisclaimer((previous) => ({
+        setSignalDisclaimer((previous: SignalDisclaimerState) => ({
             text: previous.text,
             required: previous.required,
             acknowledged: true,
@@ -491,7 +558,7 @@ export const ChatInterface: React.FC = () => {
                     aiResponseText = completionResult.text;
                     responseData = completionResult.data ?? cloneBotResponse();
 
-                    setSignalDisclaimer((previous) => {
+                    setSignalDisclaimer((previous: SignalDisclaimerState) => {
                         const compliance = completionResult?.compliance;
                         if (!compliance) {
                             if (!previous.required && !previous.text) {
@@ -522,7 +589,7 @@ export const ChatInterface: React.FC = () => {
                         return nextDisclaimer;
                     });
                 } else {
-                    setSignalDisclaimer((previous) => (
+                    setSignalDisclaimer((previous: SignalDisclaimerState) => (
                         previous.required || previous.text
                             ? { text: undefined, required: false, acknowledged: previous.acknowledged }
                             : previous
@@ -719,6 +786,81 @@ export const ChatInterface: React.FC = () => {
                                     </div>
                                 </div>
                             )}
+                            <div className="rounded-lg border border-gray-200 bg-white/60 px-4 py-3 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-800/50">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div className="space-y-1">
+                                        <h2 className="text-base font-semibold text-gray-800 dark:text-gray-100">
+                                            {conversationTitle}
+                                        </h2>
+                                        {conversationUpdatedLabel && (
+                                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                                                آخرین بروزرسانی: {conversationUpdatedLabel}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <PlanStatusDisplay status={currentPlanStatus} />
+                                        {cooldownActive && (
+                                            <span
+                                                data-testid="conversation-cooldown-badge"
+                                                className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-100"
+                                            >
+                                                <AlertTriangleIcon className="h-3 w-3" aria-hidden="true" />
+                                                <span>کول‌داون فعال</span>
+                                            </span>
+                                        )}
+                                        {signalDisclaimer.required && (
+                                            <span
+                                                data-testid="conversation-disclaimer-badge"
+                                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                                    signalDisclaimer.acknowledged
+                                                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-100'
+                                                        : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-100'
+                                                }`}
+                                            >
+                                                <AlertTriangleIcon className="h-3 w-3" aria-hidden="true" />
+                                                <span>{signalDisclaimer.acknowledged ? 'تایید شد' : 'نیازمند تایید'}</span>
+                                            </span>
+                                        )}
+                                        {headerLatencyMs !== null && (
+                                            <span
+                                                data-testid="conversation-latency-badge"
+                                                className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-100"
+                                            >
+                                                <span className="font-semibold">LAT</span>
+                                                <span>زمان پاسخ: {headerLatencyMs} ms</span>
+                                            </span>
+                                        )}
+                                        {headerWarningCount > 0 && (
+                                            <span
+                                                data-testid="conversation-warning-badge"
+                                                className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-100"
+                                            >
+                                                <AlertTriangleIcon className="h-3 w-3" aria-hidden="true" />
+                                                <span>{headerWarningCount} هشدار</span>
+                                            </span>
+                                        )}
+                                        {headerErrorCount > 0 && (
+                                            <span
+                                                data-testid="conversation-error-badge"
+                                                className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-100"
+                                            >
+                                                <AlertTriangleIcon className="h-3 w-3" aria-hidden="true" />
+                                                <span>{headerErrorCount} خطا</span>
+                                            </span>
+                                        )}
+                                        {isHeaderCached && (
+                                            <span
+                                                data-testid="conversation-cache-badge"
+                                                className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700 dark:bg-gray-700 dark:text-gray-200"
+                                            >
+                                                <span className="font-semibold">CACHE</span>
+                                                <span>پاسخ کش‌شده</span>
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
                             {activeConversation.messages.map(msg => (
                                 <div key={msg.id} className={`flex items-start gap-4 ${msg.sender === Sender.User ? 'justify-end' : 'justify-start'}`}>
                                     {msg.sender === Sender.Bot && <div className="w-8 h-8 rounded-full bg-indigo-500 flex-shrink-0" />}
