@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sqlite3
 from collections import Counter, defaultdict
@@ -10,6 +11,10 @@ from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from .memory_store import MemoryStore, MemoryStoreUnavailable
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(slots=True)
@@ -50,10 +55,12 @@ def extract_behaviour_stats(envelope: Dict[str, Any]) -> BehaviourStats:
 class BehaviourStore:
     """Lightweight SQLite-backed store for user behaviour summaries."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, *, memory_store: Optional[MemoryStore] = None) -> None:
         self._path = path
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._connection = sqlite3.connect(self._path, check_same_thread=False)
+        self._memory_store: Optional[MemoryStore] = memory_store
+        self._memory_store_checked = memory_store is not None
         self._connection.execute(
             """
             CREATE TABLE IF NOT EXISTS user_behaviour (
@@ -153,6 +160,17 @@ class BehaviourStore:
         )
         self._connection.execute(
             """
+            CREATE TABLE IF NOT EXISTS guardrail_state (
+                conversation_id TEXT PRIMARY KEY,
+                acknowledged INTEGER NOT NULL,
+                cooldown_active INTEGER NOT NULL,
+                plan_status TEXT,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+        self._connection.execute(
+            """
             CREATE INDEX IF NOT EXISTS idx_coach_followups_status_schedule
             ON coach_followups (status, scheduled_at)
             """
@@ -187,7 +205,28 @@ class BehaviourStore:
         path = os.getenv("AI_BEHAVIOUR_STORE_PATH")
         if not path:
             return None
-        return _get_cached_store(Path(path).expanduser())
+        store = _get_cached_store(Path(path).expanduser())
+
+        if not store._memory_store_checked:
+            store._memory_store_checked = True
+            try:
+                memory_store = MemoryStore.from_env()
+            except MemoryStoreUnavailable as exc:
+                logger.warning("Memory store unavailable: %s", exc)
+                memory_store = None
+            if memory_store is not None:
+                store.attach_memory_store(memory_store)
+
+        return store
+
+    def attach_memory_store(self, memory_store: Optional[MemoryStore]) -> None:
+        if memory_store is None:
+            return
+        self._memory_store = memory_store
+        self._memory_store_checked = True
+
+    def has_memory_store(self) -> bool:
+        return self._memory_store is not None
 
     def update_from_envelope(self, envelope: Dict[str, Any]) -> None:
         stats = extract_behaviour_stats(envelope)
@@ -261,6 +300,11 @@ class BehaviourStore:
 
     def close(self) -> None:
         self._connection.close()
+        if self._memory_store is not None:
+            try:
+                self._memory_store.close()
+            except Exception:  # pragma: no cover - defensive logging
+                logger.exception("Failed closing memory store connection")
 
     @staticmethod
     def _derive_mood(psychology_level: Optional[str], sentiment_score: Optional[float]) -> str:
@@ -330,7 +374,29 @@ class BehaviourStore:
                 ),
             )
 
+        if self._memory_store is not None:
+            try:
+                self._memory_store.record_entry(
+                    user_id=user_id,
+                    logged_at=timestamp,
+                    prompt=prompt,
+                    intent_name=intent_name,
+                    sentiment_score=sentiment_score,
+                    sentiment_label=sentiment_label,
+                    psychology_level=psychology_level,
+                    accepted_recommendation=accepted_recommendation,
+                    mood_label=mood,
+                )
+            except Exception:  # pragma: no cover - optional integration
+                logger.exception("Failed to record conversation memory in Postgres store")
+
     def fetch_conversation_memory(self, user_id: str, *, limit: int = 20) -> Dict[str, Any]:
+        if self._memory_store is not None:
+            try:
+                return self._memory_store.fetch_conversation_memory(user_id, limit=limit)
+            except Exception:  # pragma: no cover - optional integration fallback
+                logger.exception("Failed to fetch conversation memory from Postgres store; falling back to SQLite")
+
         cursor = self._connection.execute(
             """
             SELECT
@@ -1295,6 +1361,74 @@ class BehaviourStore:
                     datetime.now(tz=UTC).isoformat(),
                 ),
             )
+
+    def upsert_guardrail_state(
+        self,
+        conversation_id: str,
+        *,
+        acknowledged: Optional[bool] = None,
+        cooldown_active: Optional[bool] = None,
+        plan_status: Optional[str] = None,
+        updated_at: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        current = self.fetch_guardrail_state(conversation_id)
+        default_timestamp = datetime.now(tz=UTC).isoformat()
+
+        next_state = {
+            "acknowledged": acknowledged
+            if acknowledged is not None
+            else bool(current.get("acknowledged")) if current else False,
+            "cooldown_active": cooldown_active
+            if cooldown_active is not None
+            else bool(current.get("cooldown_active")) if current else False,
+            "plan_status": plan_status
+            if plan_status is not None
+            else current.get("plan_status") if current else None,
+            "updated_at": updated_at or (current.get("updated_at") if current else default_timestamp),
+        }
+
+        with self._connection:
+            self._connection.execute(
+                """
+                INSERT INTO guardrail_state (conversation_id, acknowledged, cooldown_active, plan_status, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(conversation_id) DO UPDATE SET
+                    acknowledged = excluded.acknowledged,
+                    cooldown_active = excluded.cooldown_active,
+                    plan_status = excluded.plan_status,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    conversation_id,
+                    1 if next_state["acknowledged"] else 0,
+                    1 if next_state["cooldown_active"] else 0,
+                    next_state["plan_status"],
+                    next_state["updated_at"],
+                ),
+            )
+
+        return next_state
+
+    def fetch_guardrail_state(self, conversation_id: str) -> Optional[Dict[str, Any]]:
+        cursor = self._connection.execute(
+            """
+            SELECT acknowledged, cooldown_active, plan_status, updated_at
+            FROM guardrail_state
+            WHERE conversation_id = ?
+            """,
+            (conversation_id,),
+        )
+        row = cursor.fetchone()
+        if not row:
+            return None
+
+        acknowledged, cooldown_active, plan_status, updated_at = row
+        return {
+            "acknowledged": bool(acknowledged),
+            "cooldown_active": bool(cooldown_active),
+            "plan_status": plan_status,
+            "updated_at": updated_at,
+        }
 
     def fetch_guardrail_events(self, *, conversation_id: Optional[str] = None) -> List[Dict[str, Any]]:
         query = "SELECT event_id, conversation_id, event_type, event_timestamp, payload, received_at FROM guardrail_audit_events"

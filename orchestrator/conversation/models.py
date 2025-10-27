@@ -173,6 +173,73 @@ class MarketPulseSnapshotResponse(BaseModel):
     model_config = ConfigDict(title="MarketPulseSnapshotResponse")
 
 
+class GuardrailPlanStatus(str, Enum):
+    IN_PROGRESS = "در حال انجام"
+    SUCCESS = "موفق"
+    ERROR = "خطا"
+    WARNING = "هشدار"
+    COOLDOWN = "بلاک کول‌داون"
+    IDLE = "بیکار"
+
+
+class GuardrailAcknowledgeRequest(BaseModel):
+    conversation_id: str = Field(..., alias="conversationId", description="Conversation identifier scoped to the chat UI")
+    acknowledged: bool = Field(..., description="Whether the guardrail disclaimer has been acknowledged")
+    timestamp: int = Field(..., ge=0, description="Client-side timestamp in milliseconds when the acknowledgement occurred")
+
+    model_config = ConfigDict(title="GuardrailAcknowledgeRequest", populate_by_name=True)
+
+
+class GuardrailAcknowledgeResponse(BaseModel):
+    conversation_id: str = Field(..., alias="conversationId")
+    acknowledged: bool
+    acknowledged_at: str = Field(..., alias="acknowledgedAt", description="ISO8601 timestamp when the acknowledgement was recorded")
+
+    model_config = ConfigDict(title="GuardrailAcknowledgeResponse", populate_by_name=True)
+
+
+class GuardrailOverrideRequest(BaseModel):
+    conversation_id: str = Field(..., alias="conversationId", description="Conversation identifier scoped to the chat UI")
+    reason: Optional[str] = Field(None, description="Optional rationale supplied by the client")
+
+    model_config = ConfigDict(title="GuardrailOverrideRequest", populate_by_name=True)
+
+
+class GuardrailOverrideResponse(BaseModel):
+    conversation_id: str = Field(..., alias="conversationId")
+    override_id: str = Field(..., alias="overrideId")
+    status: str
+    submitted_at: str = Field(..., alias="submittedAt")
+
+    model_config = ConfigDict(title="GuardrailOverrideResponse", populate_by_name=True)
+
+
+class GuardrailStatusResponse(BaseModel):
+    conversation_id: str = Field(..., alias="conversationId")
+    status: GuardrailPlanStatus
+    acknowledged: bool
+    cooldown_active: bool = Field(..., alias="cooldownActive")
+    last_updated: str = Field(..., alias="lastUpdated")
+
+    model_config = ConfigDict(title="GuardrailStatusResponse", populate_by_name=True)
+
+
+class GuardrailAuditEventRequest(BaseModel):
+    conversation_id: str = Field(..., alias="conversationId")
+    event_type: str = Field(..., alias="eventType")
+    timestamp: int = Field(..., ge=0, description="Client-side timestamp in milliseconds")
+    payload: Optional[Dict[str, Any]] = Field(None, description="Optional metadata for the audit trail")
+
+    model_config = ConfigDict(title="GuardrailAuditEventRequest", populate_by_name=True)
+
+
+class GuardrailAuditEventResponse(BaseModel):
+    event_id: str = Field(..., alias="eventId")
+    accepted: bool
+
+    model_config = ConfigDict(title="GuardrailAuditEventResponse", populate_by_name=True)
+
+
 class BehaviourMetrics(BaseModel):
     prompts_total: int = 0
     executions_total: int = 0

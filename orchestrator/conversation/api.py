@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from datetime import UTC, datetime
 from typing import Any, Dict, List, Optional
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Query
 
@@ -16,6 +17,7 @@ from ml.insights import (
     get_meta_evaluator,
 )
 
+from .. import audit
 from ..behaviour import BehaviourStore
 from ..coach import resolve_persona
 from ..guardrails import GuardrailViolation
@@ -54,6 +56,14 @@ from .models import (
     StrategyBlueprintSummary,
     StrategyIndicatorSummary,
     DashboardSurfaceResponse,
+    GuardrailAcknowledgeRequest,
+    GuardrailAcknowledgeResponse,
+    GuardrailAuditEventRequest,
+    GuardrailAuditEventResponse,
+    GuardrailOverrideRequest,
+    GuardrailOverrideResponse,
+    GuardrailPlanStatus,
+    GuardrailStatusResponse,
 )
 from .history import fetch_conversation_history
 
@@ -62,6 +72,28 @@ app = FastAPI(
     version="0.1.0",
     summary="Lazy orchestration layer for chat-driven trading copilots.",
 )
+
+
+DEFAULT_GUARDRAIL_PLAN_STATUS = GuardrailPlanStatus.IDLE
+IN_PROGRESS_GUARDRAIL_PLAN_STATUS = GuardrailPlanStatus.IN_PROGRESS
+
+
+def _timestamp_ms_to_datetime(timestamp_ms: int) -> datetime:
+    try:
+        return datetime.fromtimestamp(timestamp_ms / 1000, tz=UTC)
+    except (OverflowError, OSError, ValueError):
+        return datetime.now(tz=UTC)
+
+
+def _default_guardrail_status(conversation_id: str) -> GuardrailStatusResponse:
+    now_ts = datetime.now(tz=UTC).isoformat()
+    return GuardrailStatusResponse(
+        conversation_id=conversation_id,
+        status=DEFAULT_GUARDRAIL_PLAN_STATUS,
+        acknowledged=False,
+        cooldown_active=False,
+        last_updated=now_ts,
+    )
 
 
 def _build_coach_settings_response(user_id: str, settings: Optional[Dict[str, Any]]) -> CoachSettingsResponse:
@@ -226,6 +258,115 @@ async def chat_endpoint(payload: ConversationRequest) -> ConversationResponse:
         cached=False,
         message_echo=payload.message,
     )
+
+
+@app.post("/guardrail/acknowledge", response_model=GuardrailAcknowledgeResponse, tags=["guardrail"])
+async def guardrail_acknowledge_endpoint(payload: GuardrailAcknowledgeRequest) -> GuardrailAcknowledgeResponse:
+    """Persist guardrail acknowledgement state and emit an audit event."""
+
+    store = BehaviourStore.from_env()
+    event_timestamp = _timestamp_ms_to_datetime(payload.timestamp)
+
+    if store is not None:
+        await asyncio.to_thread(
+            store.upsert_guardrail_state,
+            payload.conversation_id,
+            acknowledged=payload.acknowledged,
+            updated_at=event_timestamp.isoformat(),
+        )
+
+    await asyncio.to_thread(
+        audit.record_guardrail_event,
+        conversation_id=payload.conversation_id,
+        event_type="guardrail_acknowledged" if payload.acknowledged else "guardrail_acknowledgement_revoked",
+        event_timestamp=event_timestamp,
+        payload={"acknowledged": payload.acknowledged},
+    )
+
+    return GuardrailAcknowledgeResponse(
+        conversation_id=payload.conversation_id,
+        acknowledged=payload.acknowledged,
+        acknowledged_at=event_timestamp.isoformat(),
+    )
+
+
+@app.post("/guardrail/override", response_model=GuardrailOverrideResponse, tags=["guardrail"])
+async def guardrail_override_endpoint(payload: GuardrailOverrideRequest) -> GuardrailOverrideResponse:
+    """Record a guardrail override request and publish an audit entry."""
+
+    store = BehaviourStore.from_env()
+    override_id = f"ovr-{uuid4()}"
+    submitted_at = datetime.now(tz=UTC)
+
+    if store is not None:
+        current_state = await asyncio.to_thread(store.fetch_guardrail_state, payload.conversation_id)
+        await asyncio.to_thread(
+            store.upsert_guardrail_state,
+            payload.conversation_id,
+            acknowledged=bool(current_state.get("acknowledged")) if current_state else True,
+            cooldown_active=bool(current_state.get("cooldown_active")) if current_state else False,
+            plan_status=IN_PROGRESS_GUARDRAIL_PLAN_STATUS,
+            updated_at=submitted_at.isoformat(),
+        )
+
+    await asyncio.to_thread(
+        audit.record_guardrail_event,
+        conversation_id=payload.conversation_id,
+        event_type="override_requested",
+        event_timestamp=submitted_at,
+        payload={
+            "override_id": override_id,
+            "status": "pending",
+            "reason": payload.reason,
+        },
+    )
+
+    return GuardrailOverrideResponse(
+        conversation_id=payload.conversation_id,
+        override_id=override_id,
+        status="pending",
+        submitted_at=submitted_at.isoformat(),
+    )
+
+
+@app.get("/guardrail/status", response_model=GuardrailStatusResponse, tags=["guardrail"])
+async def guardrail_status_endpoint(conversation_id: str = Query(..., alias="conversationId")) -> GuardrailStatusResponse:
+    """Return the persisted guardrail status for a conversation when available."""
+
+    store = BehaviourStore.from_env()
+    if store is None:
+        return _default_guardrail_status(conversation_id)
+
+    state = await asyncio.to_thread(store.fetch_guardrail_state, conversation_id)
+    if not state:
+        return _default_guardrail_status(conversation_id)
+
+    last_updated = state.get("updated_at") or datetime.now(tz=UTC).isoformat()
+    plan_status = state.get("plan_status") or DEFAULT_GUARDRAIL_PLAN_STATUS
+
+    return GuardrailStatusResponse(
+        conversation_id=conversation_id,
+        status=plan_status,
+        acknowledged=bool(state.get("acknowledged")),
+        cooldown_active=bool(state.get("cooldown_active")),
+        last_updated=last_updated,
+    )
+
+
+@app.post("/audit/guardrail-event", response_model=GuardrailAuditEventResponse, tags=["audit"])
+async def guardrail_audit_event_endpoint(payload: GuardrailAuditEventRequest) -> GuardrailAuditEventResponse:
+    """Record a guardrail-related audit event and broadcast it via the event stream."""
+
+    event_timestamp = _timestamp_ms_to_datetime(payload.timestamp)
+    event_id = await asyncio.to_thread(
+        audit.record_guardrail_event,
+        conversation_id=payload.conversation_id,
+        event_type=payload.event_type,
+        event_timestamp=event_timestamp,
+        payload=payload.payload or {},
+    )
+
+    return GuardrailAuditEventResponse(event_id=event_id, accepted=True)
 
 
 @app.get(

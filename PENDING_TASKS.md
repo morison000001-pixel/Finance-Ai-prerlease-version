@@ -6,7 +6,7 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 
 ## 1. Frontend – Gemini Financial Co-Pilot
 
-- **Backend override telemetry**: persist signal-disclaimer acknowledgements and guardrail overrides to the orchestrator audit log once the API exposes the hook (`components/ChatInterface.tsx`, `docs/ai_core_architecture.md`).
+- ✅ **Backend override telemetry**: persist signal-disclaimer acknowledgements and guardrail overrides to the orchestrator audit log once the API exposes the hook (`components/ChatInterface.tsx`, `docs/ai_core_architecture.md`). _(2025-10-27)_
 - **Cooldown UX coverage**: add Vitest scenarios for cooldown transitions, override approval failures, and error fallback flows (`components/__tests__/ChatInterface.test.tsx`).
 - **Additional UI surfacing**:
   - ✅ Distinguish backend error types (network failure vs. cooldown denial) and route به بنرهای اختصاصی با پیام‌های پیش‌فرض و جزئیات اصلی (`ChatInterface.buildResponse`). _(2025-10-27)_
