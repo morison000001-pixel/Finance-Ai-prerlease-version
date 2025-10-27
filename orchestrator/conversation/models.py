@@ -510,6 +510,30 @@ class IndicatorExplorerResponse(BaseModel):
     model_config = ConfigDict(title="IndicatorExplorerResponse", populate_by_name=True)
 
 
+class SignalExecutionRequestPayload(BaseModel):
+    indicator_id: str = Field(..., alias="indicatorId")
+    symbol: str
+    timeframe: str
+    parameters: Dict[str, Any] = Field(default_factory=dict)
+    conversation_id: Optional[str] = Field(None, alias="conversationId")
+    user_id: Optional[str] = Field(None, alias="userId")
+
+    model_config = ConfigDict(title="SignalExecutionRequestPayload", populate_by_name=True)
+
+
+class SignalExecutionResponsePayload(BaseModel):
+    job_id: str = Field(..., alias="jobId")
+    status: str
+    indicator_id: str = Field(..., alias="indicatorId")
+    symbol: str
+    timeframe: str
+    requested_at: str = Field(..., alias="requestedAt")
+    event_published: bool = Field(..., alias="eventPublished")
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+
+    model_config = ConfigDict(title="SignalExecutionResponsePayload", populate_by_name=True)
+
+
 class DashboardSurfaceResponse(BaseModel):
     dataset_id: str
     dataset: Dict[str, Any]

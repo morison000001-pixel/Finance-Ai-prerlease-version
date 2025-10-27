@@ -117,6 +117,16 @@ make compose-up
 The conversation API will be available on `http://localhost:8080`, while
 `orchestrator.event_worker` tails guardrail/audit events and acknowledges them
 through the same event bus.
+
+### TA4J Service Bridge
+
+- `GET /v1/indicators/explore` proxies the Spring Boot `ta4j-service` catalog so the UI can filter indicators and strategies with the same metadata the Java stack exposes.
+- `POST /v1/signals/execute` validates the indicator against the merged registry, calls the ta4j-service `/signals/execute` endpoint, and emits a `signals.execution.requested` event onto Redis Streams. Workers can subscribe to that stream to launch the actual Java backtests and publish status updates.
+
+Run `make compose-up` to start Redis, the ta4j-service container, the conversation
+API, and the event worker together; the orchestrator will emit signal execution
+events even if downstream consumers are offline (the Redis stream retains them
+until acknowledged).
 The intent router currently supports:
 
 - `Backtest` (English or Persian mentions of "backtest" / "بک تست")

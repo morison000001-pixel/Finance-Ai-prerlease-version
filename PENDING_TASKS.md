@@ -94,6 +94,15 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 4. Expand Vitest coverage for guardrail/cooldown flows and publish coverage metrics.
 5. ✅ Plan the event bus + memory store implementation to unlock Phase 6+ roadmap items. _(Redis Streams + Postgres/pgvector baseline landed 2025-10-27.)_
 
+## 10. TA4J Integration
+
+- ✅ **Indicator catalog sync**: orchestrator now proxies `ta4j-service` metadata (`GET /v1/indicators/explore`) and the generated registry overlay includes the Java indicator identifiers (`indicator_registry.generated.yaml`). _(2025-10-27)_
+- ✅ **Signal execution bridge**: `/v1/signals/execute` validates requests, calls the Spring service, and publishes `signals.execution.requested` events via Redis Streams for downstream workers. _(2025-10-27)_
+- **Dataset acquisition**: wrap the Java loaders (`BinanceMonthlyArchiveDownloader`, `AlphaVantageDailyExporter`, `BinanceKlinesExporter`) behind orchestrator tasks so AI flows can request historical data without manual CLI usage.
+- **Backtest automation**: integrate `SolanaScalperBacktest`, `SolanaReversalBacktest`, and `LongHorizonBacktestRunner` outputs into AI insights dashboards, including artifact rotation and chart exports.
+- **ML trade filters**: expose `XGBoostJsonPredictor`, `MlTradeFilter`, and related telemetry from `ta4jexamples/solana/ml` to guardrail/plan evaluation so AI decisions can lean on Java ML approvals.
+- **Performance reporting**: consume `PerformanceReportGenerator`, `TradingStatementGenerator`, and TA4J analysis criteria to enrich AI-produced strategy summaries with PnL/drawdown metrics and report artifacts.
+
 ---
 
 This document should be regenerated whenever major features land to keep the backlog accurate. Contributions are welcome—open issues/PRs should link back to the relevant checklist item above.

@@ -55,6 +55,8 @@ from .models import (
     IndicatorExplorerResponse,
     StrategyBlueprintSummary,
     StrategyIndicatorSummary,
+    SignalExecutionRequestPayload,
+    SignalExecutionResponsePayload,
     DashboardSurfaceResponse,
     GuardrailAcknowledgeRequest,
     GuardrailAcknowledgeResponse,
@@ -66,6 +68,7 @@ from .models import (
     GuardrailStatusResponse,
 )
 from .history import fetch_conversation_history
+from ..signal_execution import SignalExecutionError, submit_signal_execution
 
 app = FastAPI(
     title="Finance-AI Conversation API",
@@ -858,6 +861,38 @@ async def indicator_explorer_endpoint(
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     return IndicatorExplorerResponse.model_validate(payload)
+
+
+@app.post(
+    "/v1/signals/execute",
+    response_model=SignalExecutionResponsePayload,
+    status_code=202,
+    tags=["signals"],
+)
+async def execute_signal_endpoint(payload: SignalExecutionRequestPayload) -> SignalExecutionResponsePayload:
+    try:
+        job = await asyncio.to_thread(
+            submit_signal_execution,
+            indicator_id=payload.indicator_id,
+            symbol=payload.symbol,
+            timeframe=payload.timeframe,
+            parameters=payload.parameters,
+            conversation_id=payload.conversation_id,
+            user_id=payload.user_id,
+        )
+    except SignalExecutionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+    return SignalExecutionResponsePayload(
+        job_id=job.job_id,
+        status=job.status,
+        indicator_id=job.indicator_id,
+        symbol=job.symbol,
+        timeframe=job.timeframe,
+        requested_at=job.requested_at.isoformat(),
+        event_published=job.event_published,
+        metadata=job.metadata,
+    )
 
 
 @app.get(

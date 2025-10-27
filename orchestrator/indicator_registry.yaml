@@ -200,3 +200,63 @@ indicators:
         max: 200
     supported_timeframes: ["5m", "15m", "1h", "4h", "1d", "1w"]
     tags: [volatility, risk]
+
+  - id: ta.sma_cross.v1
+    name: "تقاطع میانگین متحرک"
+    category: trend
+    description: "تشخیص تغییر روند با استفاده از تقاطع SMA نمایی سه‌گانه."
+    ta4j_class: ai.finance.ta4j.service.indicators.SmaCrossV1Indicator
+    inputs: []
+    parameters: {}
+    supported_timeframes: ["1h", "4h", "1d"]
+    tags: [trend, momentum, swing, ta4j_service]
+
+  - id: ta.macd_press.v2
+    name: "فشار MACD"
+    category: momentum
+    description: "تحلیل واگرایی هیستوگرام MACD جهت تشخیص فشردگی انرژی بازار."
+    ta4j_class: ai.finance.ta4j.service.indicators.MacdPressV2Indicator
+    inputs: []
+    parameters: {}
+    supported_timeframes: ["4h", "1d"]
+    tags: [momentum, volatility, ta4j_service]
+
+  - id: ta.rsi_regime.v1
+    name: "ریژیم RSI تطبیقی"
+    category: oscillator
+    description: "RSI پویا با تنظیم خودکار آستانه‌ها بر اساس محیط نوسان."
+    ta4j_class: ai.finance.ta4j.service.indicators.RsiRegimeV1Indicator
+    inputs: []
+    parameters: {}
+    supported_timeframes: ["1h", "1d"]
+    tags: [oscillator, adaptive, ta4j_service]
+
+  - id: ml.sequence_break.v1
+    name: "شکست دنباله‌ای ML"
+    category: machine-learning
+    description: "مدل دنباله‌ای LSTM برای تشخیص شکست سطوح و شکست ترند."
+    ta4j_class: ai.finance.ta4j.service.ml.SequenceBreakV1Indicator
+    inputs: []
+    parameters: {}
+    supported_timeframes: ["15m", "1h"]
+    tags: [machine-learning, lstm, regime-detection, ta4j_service]
+
+  - id: psy.relief_index.v1
+    name: "شاخص رهایی احساسات"
+    category: psychology
+    description: "ترکیب داده‌های احساسات و توییتر برای سنجش شدت فشار روانی."
+    ta4j_class: ai.finance.ta4j.service.psychology.ReliefIndexV1Indicator
+    inputs: []
+    parameters: {}
+    supported_timeframes: ["1d"]
+    tags: [sentiment, alt-data, psychology, ta4j_service]
+
+  - id: fusion.signal_matrix.v1
+    name: "ماتریس فیوژن سیگنال"
+    category: fusion
+    description: "ترکیب سیگنال‌های تکنیکال و احساسات با امتیازدهی وزنی پویا."
+    ta4j_class: ai.finance.ta4j.service.fusion.SignalMatrixV1Indicator
+    inputs: []
+    parameters: {}
+    supported_timeframes: ["4h", "1d"]
+    tags: [fusion, risk, ta4j_service]
