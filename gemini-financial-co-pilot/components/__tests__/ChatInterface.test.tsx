@@ -227,6 +227,7 @@ describe('ChatInterface compliance flow', () => {
         await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
 
         await screen.findByText('محدودیت جدید فعال شده است.');
+    expect(await screen.findByTestId('conversation-disclaimer-cta')).toBeInTheDocument();
 
         const acknowledgeButton = await screen.findByRole('button', { name: 'تایید مفاد سیگنال' });
         expect(acknowledgeButton).toBeInTheDocument();
@@ -246,6 +247,7 @@ describe('ChatInterface compliance flow', () => {
         await user.keyboard('{Enter}');
 
         await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId('conversation-disclaimer-cta')).not.toBeInTheDocument();
     });
 
     it('enters cooldown flow and surfaces guardrail guidance when backend responds with cooldown status', async () => {

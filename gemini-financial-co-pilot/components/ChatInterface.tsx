@@ -910,6 +910,17 @@ export const ChatInterface: React.FC = () => {
                                                 <span>{signalDisclaimer.acknowledged ? 'تایید شد' : 'نیازمند تایید'}</span>
                                             </span>
                                         )}
+                                        {signalDisclaimer.required && !signalDisclaimer.acknowledged && (
+                                            <button
+                                                type="button"
+                                                data-testid="conversation-disclaimer-cta"
+                                                onClick={() => setDisclaimerModalOpen(true)}
+                                                className="inline-flex items-center gap-1 rounded-full border border-amber-400 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 dark:border-amber-600 dark:bg-amber-900/30 dark:text-amber-100 dark:hover:bg-amber-900/50"
+                                            >
+                                                <AlertTriangleIcon className="h-3 w-3" aria-hidden="true" />
+                                                <span>نمایش تاییدیه</span>
+                                            </button>
+                                        )}
                                         {headerLatencyMs !== null && (
                                             <span
                                                 data-testid="conversation-latency-badge"
