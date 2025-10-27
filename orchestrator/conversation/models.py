@@ -566,6 +566,37 @@ class DatasetRequestResponse(BaseModel):
     model_config = ConfigDict(title="DatasetRequestResponse", populate_by_name=True)
 
 
+class BacktestKind(str, Enum):
+    SOLANA_SCALPER = "solana_scalper"
+    SOLANA_REVERSAL = "solana_reversal"
+    LONG_HORIZON = "long_horizon"
+
+
+class BacktestRequestPayload(BaseModel):
+    kind: BacktestKind
+    symbol: str
+    timeframe: str
+    dataset_path: Optional[str] = Field(None, alias="datasetPath")
+    lookback: Optional[str] = None
+    options: Dict[str, Any] = Field(default_factory=dict)
+    conversation_id: Optional[str] = Field(None, alias="conversationId")
+    user_id: Optional[str] = Field(None, alias="userId")
+
+    model_config = ConfigDict(title="BacktestRequestPayload", populate_by_name=True)
+
+
+class BacktestRequestResponse(BaseModel):
+    request_id: str = Field(..., alias="requestId")
+    acknowledged: bool
+    event_published: bool = Field(..., alias="eventPublished")
+    kind: BacktestKind
+    symbol: str
+    timeframe: str
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+
+    model_config = ConfigDict(title="BacktestRequestResponse", populate_by_name=True)
+
+
 class DashboardSurfaceResponse(BaseModel):
     dataset_id: str
     dataset: Dict[str, Any]

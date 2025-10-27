@@ -59,6 +59,8 @@ from .models import (
     SignalExecutionResponsePayload,
     DatasetRequestPayload,
     DatasetRequestResponse,
+    BacktestRequestPayload,
+    BacktestRequestResponse,
     DashboardSurfaceResponse,
     GuardrailAcknowledgeRequest,
     GuardrailAcknowledgeResponse,
@@ -72,6 +74,7 @@ from .models import (
 from .history import fetch_conversation_history
 from ..signal_execution import SignalExecutionError, submit_signal_execution
 from ..dataset_requests import DatasetRequestError, submit_dataset_request
+from ..backtest_requests import BacktestRequestError, submit_backtest_request
 
 app = FastAPI(
     title="Finance-AI Conversation API",
@@ -929,6 +932,39 @@ async def request_dataset_endpoint(payload: DatasetRequestPayload) -> DatasetReq
         timeframe=result.timeframe,
         start=result.start,
         end=result.end,
+        metadata=result.metadata,
+    )
+
+
+@app.post(
+    "/v1/backtests/request",
+    response_model=BacktestRequestResponse,
+    status_code=202,
+    tags=["backtests"],
+)
+async def request_backtest_endpoint(payload: BacktestRequestPayload) -> BacktestRequestResponse:
+    try:
+        result = await asyncio.to_thread(
+            submit_backtest_request,
+            kind=payload.kind,
+            symbol=payload.symbol,
+            timeframe=payload.timeframe,
+            dataset_path=payload.dataset_path,
+            lookback=payload.lookback,
+            options=payload.options,
+            conversation_id=payload.conversation_id,
+            user_id=payload.user_id,
+        )
+    except BacktestRequestError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+    return BacktestRequestResponse(
+        request_id=result.request_id,
+        acknowledged=result.event_published,
+        event_published=result.event_published,
+        kind=result.kind,
+        symbol=result.symbol,
+        timeframe=result.timeframe,
         metadata=result.metadata,
     )
 
