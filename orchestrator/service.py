@@ -29,6 +29,7 @@ from .guardrails import (
 )
 from .intent_router import interpret_prompt
 from .plan_builder import build_plan
+from .conversation.models import GuardrailPlanStatus
 from .response_schema import build_response_envelope
 from .market_pulse import attach_market_pulse
 from .market_intelligence import attach_market_intelligence
@@ -40,10 +41,69 @@ from .psychology.conditioning import generate_conditioning_plan
 from .signal_fusion import attach_signal_fusion
 
 
+def _normalize_execution_status(execution: Optional[Dict[str, Any]]) -> str:
+    if not execution:
+        return "NOT_EXECUTED"
+    status = execution.get("status")
+    if not status:
+        return "NOT_EXECUTED"
+    if isinstance(status, str):
+        return status.upper()
+    return str(status).upper()
+
+
+def _derive_guardrail_plan_status(
+    *,
+    execution_status: str,
+    has_errors: bool,
+    has_warnings: bool,
+    cooldown_active: bool,
+    dry_run: bool,
+) -> GuardrailPlanStatus:
+    if dry_run:
+        return GuardrailPlanStatus.IDLE
+    if cooldown_active or execution_status.startswith("BLOCKED_COOLDOWN"):
+        return GuardrailPlanStatus.COOLDOWN
+    if has_errors:
+        return GuardrailPlanStatus.ERROR
+    if execution_status == "SUCCEEDED":
+        return GuardrailPlanStatus.SUCCESS
+    if has_warnings or execution_status in {"PARTIAL", "UNSUPPORTED"}:
+        return GuardrailPlanStatus.WARNING
+    if execution_status in {"RUNNING", "IN_PROGRESS"}:
+        return GuardrailPlanStatus.IN_PROGRESS
+    if execution_status in {"NOT_EXECUTED", "PENDING", "SKIPPED"}:
+        return GuardrailPlanStatus.IDLE
+    return GuardrailPlanStatus.IN_PROGRESS
+
+
+def _persist_guardrail_state(
+    *,
+    store: Optional[BehaviourStore],
+    conversation_id: Optional[str],
+    acknowledged: Optional[bool],
+    plan_status: GuardrailPlanStatus,
+    cooldown_active: bool,
+) -> None:
+    if store is None or not conversation_id:
+        return
+    try:
+        store.upsert_guardrail_state(
+            conversation_id,
+            acknowledged=acknowledged,
+            cooldown_active=cooldown_active,
+            plan_status=plan_status.value,
+        )
+    except Exception:
+        # Guardrail persistence is best-effort; failures must not block responses.
+        pass
+
+
 def orchestrate_prompt(
     prompt: str,
     user_id: str = "demo-user",
     *,
+    conversation_id: Optional[str] = None,
     execute: bool = False,
     dry_run: bool = False,
     synthetic: bool = False,
@@ -542,5 +602,25 @@ def orchestrate_prompt(
 
     if audit:
         write_audit_entry(envelope, base_dir=audit_base_dir)
+
+    execution_status = _normalize_execution_status(envelope.get("execution"))
+    cooldown_active_flag = bool(active_cooldown) or execution_status.startswith("BLOCKED_COOLDOWN")
+    has_errors = bool(envelope.get("errors"))
+    has_warnings = bool(envelope.get("warnings"))
+    plan_status = _derive_guardrail_plan_status(
+        execution_status=execution_status,
+        has_errors=has_errors,
+        has_warnings=has_warnings,
+        cooldown_active=cooldown_active_flag,
+        dry_run=dry_run,
+    )
+
+    _persist_guardrail_state(
+        store=behaviour_store,
+        conversation_id=conversation_id,
+        acknowledged=signal_disclaimer_acknowledged if requires_disclaimer else None,
+        plan_status=plan_status,
+        cooldown_active=cooldown_active_flag,
+    )
 
     return envelope

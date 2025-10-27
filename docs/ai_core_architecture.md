@@ -38,7 +38,7 @@ User Chat  ──► Conversation API (FastAPI) ──► Orchestrator Gateway �
     - **Intent intelligence**: an LLM-backed router (configurable via `AI_INTENT_LLM_*` env vars) classifies prompts with guardrails, while the legacy heuristic router remains the safety net when the model is offline.
   - **Compliance hooks**: returns `compliance` metadata (`disclaimer`, `acknowledgementRequired`, `acknowledged`) in every chat envelope so UI clients can force acknowledgement before execution.
     Frontend clients record every disclaimer acknowledgement and guardrail override through `/audit/guardrail-event` so the orchestrator audit log stays complete.
-2. **Orchestrator Gateway**: existing planner now with chat-specific intents (`Conversation`, `InsightRequest`, `StrategyExplain`, `MoodCheck`). Routes jobs to the specialised services through an internal event bus or async task queue (Redis Streams / RabbitMQ).
+2. **Orchestrator Gateway**: existing planner now with chat-specific intents (`Conversation`, `InsightRequest`, `StrategyExplain`, `MoodCheck`). Routes jobs to the specialised services through an internal event bus or async task queue (Redis Streams / RabbitMQ – the current implementation ships with Redis Streams via `orchestrator/event_bus.py`).
 3. **Specialised Services** (stateless workers orchestrated via tasks):
    - **Behaviour Analytics Service**
    - **Psychology Engine**
@@ -111,8 +111,8 @@ The conversation API now exposes dedicated endpoints for these artefacts:
 | Psychology Engine | Emotion detection, bias scoring, cooldown orchestration | Python, HuggingFace transformers, spaCy |
 | Market Intelligence | External data ingestion, AI Market Pulse, whale tracking | Python, Prefect/Airflow, TimescaleDB |
 | Portfolio & Strategy | Goal-based planning, indicator selection, portfolio rebalance | Python + existing orchestrator modules |
-| Event Bus | Async job distribution | Redis Streams / RabbitMQ |
-| Memory Store | Conversation context, scores, features | PostgreSQL + pgvector or Neo4j |
+| Event Bus | Async job distribution | Redis Streams (default) / RabbitMQ |
+| Memory Store | Conversation context, scores, features | PostgreSQL + pgvector (current) / Neo4j (future option) |
 
 ## 7. Data Contracts
 
@@ -230,4 +230,4 @@ The conversation API now exposes dedicated endpoints for these artefacts:
 
 ---
 
-This document serves as the canonical blueprint for implementing the conversational AI core while leveraging existing Finance-AI assets. Subsequent ADRs will document key decisions (event bus choice, memory store selection, model architecture specifics).
+This document serves as the canonical blueprint for implementing the conversational AI core while leveraging existing Finance-AI assets. Subsequent ADRs will document key decisions (event bus evolution beyond the current Redis Streams adapter, memory store governance for the new PostgreSQL+pgvector layer, and model architecture specifics).

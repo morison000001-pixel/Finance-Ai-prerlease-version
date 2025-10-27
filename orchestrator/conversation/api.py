@@ -233,6 +233,7 @@ async def chat_endpoint(payload: ConversationRequest) -> ConversationResponse:
             orchestrate_prompt,
             payload.message,
             user_id=payload.user_id,
+            conversation_id=payload.conversation_id,
             execute=payload.execute,
             dry_run=payload.dry_run,
             synthetic=payload.synthetic,

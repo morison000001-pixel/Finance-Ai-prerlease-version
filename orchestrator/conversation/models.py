@@ -9,6 +9,11 @@ from pydantic import BaseModel, Field, ConfigDict
 
 class ConversationRequest(BaseModel):
     user_id: str = Field(..., description="Unique identifier for the user/session")
+    conversation_id: Optional[str] = Field(
+        None,
+        alias="conversationId",
+        description="Opaque conversation identifier supplied by the chat UI",
+    )
     message: str = Field(..., description="Raw natural-language prompt")
     execute: bool = Field(False, description="Run the resulting plan immediately")
     dry_run: bool = Field(False, description="Simulate execution without side effects")
@@ -25,7 +30,7 @@ class ConversationRequest(BaseModel):
         description="Acknowledges the risk disclaimer when requesting signal execution",
     )
 
-    model_config = ConfigDict(title="ConversationRequest")
+    model_config = ConfigDict(title="ConversationRequest", populate_by_name=True)
 
 
 class ConversationResponse(BaseModel):

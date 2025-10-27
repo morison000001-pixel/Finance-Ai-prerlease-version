@@ -94,6 +94,29 @@ Each invocation also appends a sanitized JSONL audit record under
 `orchestrator/logs/audit.log.jsonl`; chart HTML is truncated so the log remains
 lightweight.
 
+## Event Bus & Memory Store
+
+The orchestrator can publish plan/audit telemetry onto Redis Streams (or any
+future adapter) and persist rich conversation memory in PostgreSQL + pgvector.
+
+Key environment variables:
+
+- `AI_EVENT_BUS_BACKEND=redis`
+- `AI_EVENT_STREAM_URL=redis://redis:6379/0`
+- `AI_EVENT_STREAM` (optional stream name override)
+- `AI_MEMORY_STORE_URL=postgresql://finance:finance@memory-db:5432/finance_ai`
+- `AI_MEMORY_STORE_SCHEMA=ai_memory`
+- `AI_MEMORY_STORE_EMBED_DIM=1536`
+
+Bring up the local stack (Redis + Postgres + API + worker) via:
+
+```bash
+make compose-up
+```
+
+The conversation API will be available on `http://localhost:8080`, while
+`orchestrator.event_worker` tails guardrail/audit events and acknowledges them
+through the same event bus.
 The intent router currently supports:
 
 - `Backtest` (English or Persian mentions of "backtest" / "بک تست")

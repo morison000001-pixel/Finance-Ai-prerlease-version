@@ -1,0 +1,73 @@
+version: "3.9"
+
+services:
+  memory-db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: finance_ai
+      POSTGRES_USER: finance
+      POSTGRES_PASSWORD: finance
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finance -d finance_ai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - memory-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  orchestrator-api:
+    build:
+      context: .
+      dockerfile: orchestrator/Dockerfile
+    restart: unless-stopped
+    environment:
+      AI_BEHAVIOUR_STORE_PATH: /data/behaviour.sqlite
+      AI_MEMORY_STORE_URL: postgresql://finance:finance@memory-db:5432/finance_ai
+      AI_MEMORY_STORE_SCHEMA: ai_memory
+      AI_MEMORY_STORE_EMBED_DIM: "1536"
+      AI_EVENT_BUS_BACKEND: redis
+      AI_EVENT_STREAM_URL: redis://redis:6379/0
+      UVICORN_WORKERS: "1"
+    volumes:
+      - orchestrator-data:/data
+    ports:
+      - "8080:8080"
+    depends_on:
+      memory-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  event-worker:
+    build:
+      context: .
+      dockerfile: orchestrator/Dockerfile
+    restart: unless-stopped
+    command: ["python", "-m", "orchestrator.event_worker", "guardrail-audit", "orchestrator-1"]
+    environment:
+      AI_BEHAVIOUR_STORE_PATH: /data/behaviour.sqlite
+      AI_MEMORY_STORE_URL: postgresql://finance:finance@memory-db:5432/finance_ai
+      AI_MEMORY_STORE_SCHEMA: ai_memory
+      AI_EVENT_BUS_BACKEND: redis
+      AI_EVENT_STREAM_URL: redis://redis:6379/0
+    volumes:
+      - orchestrator-data:/data
+    depends_on:
+      memory-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  orchestrator-data: {}
+  memory-data: {}

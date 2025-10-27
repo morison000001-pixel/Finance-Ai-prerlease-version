@@ -421,7 +421,7 @@ describe('ChatInterface compliance flow', () => {
 
         await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
 
-        expect(await screen.findByTestId('conversation-latency-badge')).toHaveTextContent('227');
+    expect(await screen.findByTestId('conversation-latency-badge')).toHaveTextContent('زمان پاسخ: 228 ms');
         expect(await screen.findByTestId('conversation-warning-badge')).toHaveTextContent('1 هشدار');
         expect(await screen.findByTestId('conversation-error-badge')).toHaveTextContent('1 خطا');
         expect(await screen.findByTestId('conversation-cache-badge')).toHaveTextContent('پاسخ کش‌شده');

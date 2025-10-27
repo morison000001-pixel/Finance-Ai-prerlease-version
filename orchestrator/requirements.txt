@@ -6,3 +6,4 @@ uvicorn[standard]>=0.29
 vaderSentiment>=3.3
 duckdb>=0.10
 requests>=2.32
+psycopg[binary]>=3.1
