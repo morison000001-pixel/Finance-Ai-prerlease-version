@@ -1,6 +1,6 @@
 # Remaining Work Backlog
 
-_Updated: 2025-10-20_
+_Updated: 2025-10-27_
 
 This backlog consolidates unresolved items across the Finance-AI stack. Tasks are grouped by domain and reference the originating files or discussions when possible.
 
@@ -10,12 +10,13 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 - **Cooldown UX coverage**: add Vitest scenarios for cooldown transitions, override approval failures, and error fallback flows (`components/__tests__/ChatInterface.test.tsx`).
 - **Additional UI surfacing**:
   - Distinguish backend error types (network failure vs. cooldown denial) and route to dedicated banners/toasts (`ChatInterface.buildResponse`).
-  - Render latency and warning badges in the transcript header when `msg.latencyMs` or `msg.warnings` exists.
+  - ✅ Render latency and warning badges in the transcript header when `msg.latencyMs` or `msg.warnings` exists. _(2025-10-27)_
   - Provide an entry point for acknowledging guardrail disclaimers outside message send (e.g., modal entry point).
 - **Performance**: split rarely used dashboards (Technical/Psychology) and large card bundles behind `React.lazy` to reduce the 470 kB main bundle (see `npm run build` output).
 - **Routing**: add suspense/error boundaries for lazy dashboard routes and ensure fallback UI localised for Persian/English.
 - **State persistence**: cache disclaimer acknowledgement and guardrail state per conversation so full-page refreshes do not forget prior acknowledgement (`ChatContext`, `guardrailApi.fetchStatus`).
 - **Provider UX**: expose persona/tone selection in the Settings row and wire options through `ChatGenerationOptions`.
+  - ✅ Persist persona و tone و حالت اجرا/هوش‌مصنوعی در localStorage برای تجربه پایدار. _(2025-10-27)_
 - **Dependencies**: upgrade Vite/Vitest (≥3.2.4) once regression plan is ready to remediate the `esbuild` advisory flagged by `npm audit`.
 - **Accessibility & i18n**: audit RTL handling for newly added compliance banners and guardrail cards; add tests to ensure assistive technology can read all labels (`aria-label`, role assignments).
 - **Docs**: extend `gemini-financial-co-pilot/README.md` with screenshots or GIFs and note the warning/error banner behaviour.
@@ -40,9 +41,9 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
   - Deliver dashboard indicator leaderboard visualisations and HTTP façade endpoints that feed them.
 - **Guardrail Policies**: complete quota enforcement (lookback caps, concurrent job limits, symbol allowlists) and surface policy rejections with detailed reason codes.
 - **Monitoring**: add metrics (latency, error rate, data freshness) and dashboards per Phase 5 goals.
-- **Containerisation**: author Docker/Compose definitions for orchestrator, façade, and auxiliary services; integrate with CI release pipeline.
-- **Event Bus**: choose and implement the async bus (Redis Streams/RabbitMQ) outlined in `docs/ai_core_architecture.md` and refactor services to publish tasks instead of synchronous calls.
-- **Memory Store**: finalise conversation memory backend (PostgreSQL + pgvector or Neo4j) and expose `/v1/users/{id}/memory` and related endpoints referenced in architecture notes.
+- **Containerisation**: author Docker/Compose definitions for orchestrator, façade, and auxiliary services; integrate with CI release pipeline. _(Orchestrator stack + worker now available via `docker-compose.orchestrator.yml`; façade packaging still pending.)_
+- ✅ **Event Bus**: Redis Streams adapter shipped (`orchestrator/event_bus.py`, `event_stream.py`) with worker CLI and compose wiring (2025-10-27).
+- ✅ **Memory Store**: PostgreSQL + pgvector backing store implemented (`orchestrator/memory_store.py`) and BehaviourStore bridge now syncs conversation history (2025-10-27).
 - **Compliance APIs**: add REST endpoints to fetch disclaimer history and guardrail override audit trails for admin tooling.
 - **API Error taxonomy**: standardise error codes for cooldown, guardrail, disclaimer, and quota violations so UI can branch cleanly.
 
@@ -91,7 +92,7 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 2. Instrument backend audit logging for disclaimer acknowledgements.
 3. Add bundle analysis and `npm audit` steps to the frontend CI pipeline.
 4. Expand Vitest coverage for guardrail/cooldown flows and publish coverage metrics.
-5. Plan the event bus + memory store implementation to unlock Phase 6+ roadmap items.
+5. ✅ Plan the event bus + memory store implementation to unlock Phase 6+ roadmap items. _(Redis Streams + Postgres/pgvector baseline landed 2025-10-27.)_
 
 ---
 

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { useMemo, useState } from 'react';
-import { ChatInterface, GUARDRAIL_STORAGE_KEY } from '../ChatInterface';
+import { ChatInterface, GUARDRAIL_STORAGE_KEY, CHAT_PREFERENCES_STORAGE_KEY } from '../ChatInterface';
 import { ChatContext } from '../../contexts/ChatContext';
 import type { ChatCompletionProvider, ChatCompletion } from '../../services/chatProvider';
 import { PlanStatus, type Conversation, type Message, type ChatProviderMode } from '../../types';
@@ -381,6 +381,113 @@ describe('ChatInterface compliance flow', () => {
         consoleErrorSpy.mockRestore();
     });
 
+    it('renders conversation header telemetry badges when the latest bot reply includes metadata', async () => {
+        const generateReply = vi
+            .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
+            .mockResolvedValue({
+                text: 'پاسخ همراه با متادیتا',
+                provider: 'backend',
+                latencyMs: 227.6,
+                warnings: ['سیگنال نیازمند بررسی دستی است.'],
+                errors: ['Execution fallback engaged.'],
+                cached: true,
+                data: {
+                    planStatus: PlanStatus.Warning,
+                },
+            });
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for telemetry badge test',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        render(
+            <ChatTestProvider chatProvider={mockChatProvider}>
+                <ChatInterface />
+            </ChatTestProvider>,
+        );
+
+        const dryRunSwitch = await screen.findByLabelText('Dry-Run');
+        await user.click(dryRunSwitch);
+
+        const textarea = screen.getByPlaceholderText('هرچیزی بپرسید...');
+        await user.type(textarea, 'درخواست تحلیل');
+        await user.keyboard('{Enter}');
+
+        await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
+
+        expect(await screen.findByTestId('conversation-latency-badge')).toHaveTextContent('227');
+        expect(await screen.findByTestId('conversation-warning-badge')).toHaveTextContent('1 هشدار');
+        expect(await screen.findByTestId('conversation-error-badge')).toHaveTextContent('1 خطا');
+        expect(await screen.findByTestId('conversation-cache-badge')).toHaveTextContent('پاسخ کش‌شده');
+    });
+
+    it('persists AI enablement, persona, tone, and execution mode preferences across reloads', async () => {
+        const generateReply = vi
+            .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
+            .mockResolvedValue({
+                text: 'پاسخ اولیه',
+                provider: 'backend',
+            });
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for preference persistence test',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        const renderInterface = () =>
+            render(
+                <ChatTestProvider chatProvider={mockChatProvider}>
+                    <ChatInterface />
+                </ChatTestProvider>,
+            );
+
+        const { unmount } = renderInterface();
+
+        const aiToggle = await screen.findByLabelText('گفت‌وگوی هوش مصنوعی');
+        await user.click(aiToggle);
+
+        const executionToggle = await screen.findByLabelText('Dry-Run');
+        await user.click(executionToggle);
+
+        const personaSelect = screen.getByLabelText('انتخاب پرسونا') as HTMLSelectElement;
+        await user.selectOptions(personaSelect, 'advisor_aggressive');
+
+        const toneSelect = screen.getByLabelText('انتخاب لحن پاسخ') as HTMLSelectElement;
+        await user.selectOptions(toneSelect, 'optimistic');
+
+        const storedPreferences = JSON.parse(window.localStorage.getItem(CHAT_PREFERENCES_STORAGE_KEY) ?? '{}');
+        expect(storedPreferences).toMatchObject({
+            isAiConversationEnabled: false,
+            isDryRun: false,
+            selectedPersona: 'advisor_aggressive',
+            selectedTone: 'optimistic',
+        });
+
+        unmount();
+        const rerendered = renderInterface();
+
+        const aiToggleAfterReload = await screen.findByLabelText('گفت‌وگوی هوش مصنوعی');
+        expect(aiToggleAfterReload).not.toBeChecked();
+
+        const executionToggleAfterReload = await screen.findByRole('switch', { name: 'اجرای پلن' });
+        expect(executionToggleAfterReload).toBeChecked();
+
+        const personaSelectAfterReload = screen.getByLabelText('انتخاب پرسونا') as HTMLSelectElement;
+        expect(personaSelectAfterReload.value).toBe('advisor_aggressive');
+
+        const toneSelectAfterReload = screen.getByLabelText('انتخاب لحن پاسخ') as HTMLSelectElement;
+        expect(toneSelectAfterReload.value).toBe('optimistic');
+
+        rerendered.unmount();
+    });
+
     it('shows policy error banner when backend flags guardrail violations', async () => {
         const generateReply = vi
             .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
@@ -412,7 +519,7 @@ describe('ChatInterface compliance flow', () => {
 
         await screen.findByText('هشدار سیاست');
         const policyOccurrences = await screen.findAllByText('Policy guardrail violation: disclosures required.');
-        expect(policyOccurrences.some((element) => element.closest('[role="alert"]'))).toBe(true);
+    expect(policyOccurrences.some((element: HTMLElement) => element.closest('[role="alert"]'))).toBe(true);
     });
 
     it('shows network error banner when backend signals connectivity issues', async () => {
@@ -446,7 +553,7 @@ describe('ChatInterface compliance flow', () => {
 
         await screen.findByText('خطای شبکه');
         const networkOccurrences = await screen.findAllByText('Network timeout: upstream service unreachable.');
-        expect(networkOccurrences.some((element) => element.closest('[role="alert"]'))).toBe(true);
+    expect(networkOccurrences.some((element: HTMLElement) => element.closest('[role="alert"]'))).toBe(true);
     });
 
     it('passes persona and tone selections to the provider options payload', async () => {

@@ -119,6 +119,70 @@ const countValidMessages = (entries?: string[] | null): number => {
     }, 0);
 };
 
+type ChatPreferences = {
+    isAiConversationEnabled: boolean;
+    isDryRun: boolean;
+    selectedPersona: string;
+    selectedTone: string;
+};
+
+const CHAT_PREFERENCES_STORAGE_KEY = 'gemini-copilot.chat-preferences';
+
+const DEFAULT_CHAT_PREFERENCES: ChatPreferences = {
+    isAiConversationEnabled: true,
+    isDryRun: true,
+    selectedPersona: PERSONA_OPTIONS[0]?.value ?? 'advisor_balanced',
+    selectedTone: TONE_OPTIONS[0]?.value ?? 'balanced',
+};
+
+const normalizeChatPreferences = (raw: Partial<ChatPreferences> | null): ChatPreferences => {
+    const persona = PERSONA_OPTIONS.some((option) => option.value === raw?.selectedPersona)
+        ? raw?.selectedPersona
+        : DEFAULT_CHAT_PREFERENCES.selectedPersona;
+    const tone = TONE_OPTIONS.some((option) => option.value === raw?.selectedTone)
+        ? raw?.selectedTone
+        : DEFAULT_CHAT_PREFERENCES.selectedTone;
+    return {
+        isAiConversationEnabled:
+            typeof raw?.isAiConversationEnabled === 'boolean'
+                ? raw.isAiConversationEnabled
+                : DEFAULT_CHAT_PREFERENCES.isAiConversationEnabled,
+        isDryRun: typeof raw?.isDryRun === 'boolean' ? raw.isDryRun : DEFAULT_CHAT_PREFERENCES.isDryRun,
+        selectedPersona: persona ?? DEFAULT_CHAT_PREFERENCES.selectedPersona,
+        selectedTone: tone ?? DEFAULT_CHAT_PREFERENCES.selectedTone,
+    };
+};
+
+const readChatPreferences = (): ChatPreferences => {
+    if (typeof window === 'undefined') {
+        return DEFAULT_CHAT_PREFERENCES;
+    }
+    try {
+        const payload = window.localStorage.getItem(CHAT_PREFERENCES_STORAGE_KEY);
+        if (!payload) {
+            return DEFAULT_CHAT_PREFERENCES;
+        }
+        const parsed = JSON.parse(payload) as Partial<ChatPreferences> | null;
+        return normalizeChatPreferences(parsed);
+    } catch (error) {
+        console.warn('Failed to read chat preferences from storage', error);
+        return DEFAULT_CHAT_PREFERENCES;
+    }
+};
+
+const writeChatPreferences = (preferences: ChatPreferences): void => {
+    if (typeof window === 'undefined') {
+        return;
+    }
+    try {
+        window.localStorage.setItem(CHAT_PREFERENCES_STORAGE_KEY, JSON.stringify(preferences));
+    } catch (error) {
+        console.warn('Failed to persist chat preferences', error);
+    }
+};
+
+export { CHAT_PREFERENCES_STORAGE_KEY };
+
 export const ChatInterface: React.FC = () => {
 
     const {
@@ -129,12 +193,13 @@ export const ChatInterface: React.FC = () => {
         guardrailState,
         updateGuardrailState,
     } = useChatContext();
+    const storedPreferences = useMemo(() => readChatPreferences(), []);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
     // Settings States
-    const [isAiConversationEnabled, setAiConversationEnabled] = useState(true);
-    const [isDryRun, setDryRun] = useState(true);
+    const [isAiConversationEnabled, setAiConversationEnabled] = useState<boolean>(storedPreferences.isAiConversationEnabled);
+    const [isDryRun, setDryRun] = useState<boolean>(storedPreferences.isDryRun);
     const [currentPlanStatus, setCurrentPlanStatus] = useState<PlanStatus>(PlanStatus.Idle);
     const [guardrailAcknowledged, setGuardrailAcknowledged] = useState(false);
     const [overrideRequested, setOverrideRequested] = useState(false);
@@ -142,8 +207,8 @@ export const ChatInterface: React.FC = () => {
     const [errorBanner, setErrorBanner] = useState<ErrorBannerState | null>(null);
     const [cooldownNotice, setCooldownNotice] = useState<string | null>(null);
     const [isDisclaimerModalOpen, setDisclaimerModalOpen] = useState(false);
-    const [selectedPersona, setSelectedPersona] = useState<string>(PERSONA_OPTIONS[0]?.value ?? 'advisor_balanced');
-    const [selectedTone, setSelectedTone] = useState<string>(TONE_OPTIONS[0]?.value ?? 'balanced');
+    const [selectedPersona, setSelectedPersona] = useState<string>(storedPreferences.selectedPersona);
+    const [selectedTone, setSelectedTone] = useState<string>(storedPreferences.selectedTone);
     const [signalDisclaimer, setSignalDisclaimer] = useState<SignalDisclaimerState>({
         text: undefined,
         required: false,
@@ -157,6 +222,15 @@ export const ChatInterface: React.FC = () => {
     useEffect(() => {
         updateGuardrailStateRef.current = updateGuardrailState;
     }, [updateGuardrailState]);
+
+    useEffect(() => {
+        writeChatPreferences({
+            isAiConversationEnabled,
+            isDryRun,
+            selectedPersona,
+            selectedTone,
+        });
+    }, [isAiConversationEnabled, isDryRun, selectedPersona, selectedTone]);
 
     const chatEndRef = useRef<HTMLDivElement>(null);
     const latestBotMessage = useMemo(() => {
@@ -234,8 +308,6 @@ export const ChatInterface: React.FC = () => {
             setErrorBanner(null);
             setCooldownNotice(null);
             setDisclaimerModalOpen(false);
-            setSelectedPersona(PERSONA_OPTIONS[0]?.value ?? 'advisor_balanced');
-            setSelectedTone(TONE_OPTIONS[0]?.value ?? 'balanced');
             lastLocalGuardrailAckUpdateRef.current = storedState?.updatedAt ?? 0;
         }
 
@@ -1005,7 +1077,12 @@ export const ChatInterface: React.FC = () => {
                             <span className="mb-1 font-medium">پرسونا</span>
                             <select
                                 value={selectedPersona}
-                                onChange={(event) => setSelectedPersona(event.target.value)}
+                                onChange={(event: React.ChangeEvent<HTMLSelectElement>) => {
+                                    const nextValue = event.target.value;
+                                    const fallbackValue = DEFAULT_CHAT_PREFERENCES.selectedPersona;
+                                    const isValidPersona = PERSONA_OPTIONS.some((option) => option.value === nextValue);
+                                    setSelectedPersona(isValidPersona ? nextValue : fallbackValue);
+                                }}
                                 className="rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                                 aria-label="انتخاب پرسونا"
                             >
@@ -1020,7 +1097,12 @@ export const ChatInterface: React.FC = () => {
                             <span className="mb-1 font-medium">لحن پاسخ</span>
                             <select
                                 value={selectedTone}
-                                onChange={(event) => setSelectedTone(event.target.value)}
+                                onChange={(event: React.ChangeEvent<HTMLSelectElement>) => {
+                                    const nextValue = event.target.value;
+                                    const fallbackValue = DEFAULT_CHAT_PREFERENCES.selectedTone;
+                                    const isValidTone = TONE_OPTIONS.some((option) => option.value === nextValue);
+                                    setSelectedTone(isValidTone ? nextValue : fallbackValue);
+                                }}
                                 className="rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                                 aria-label="انتخاب لحن پاسخ"
                             >
