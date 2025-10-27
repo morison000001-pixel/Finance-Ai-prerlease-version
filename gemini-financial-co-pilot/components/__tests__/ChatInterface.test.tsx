@@ -375,7 +375,7 @@ describe('ChatInterface compliance flow', () => {
         await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
 
     await screen.findByText('خطای شبکه');
-    await screen.findByText('ارتباط با سرویس پاسخگو نبود؛ لطفا پس از چند لحظه دوباره تلاش کنید.');
+    await screen.findByText('اتصال به سرویس پاسخ‌دهنده با مشکل مواجه شد. لطفاً اتصال شبکه را بررسی کرده و مجدد تلاش کنید.');
 
         expect(consoleErrorSpy).toHaveBeenCalled();
         consoleErrorSpy.mockRestore();
@@ -518,8 +518,9 @@ describe('ChatInterface compliance flow', () => {
         await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
 
         await screen.findByText('هشدار سیاست');
+        await screen.findByText('در این درخواست محدودیت‌های سیاستی یا گاردریل فعال شده است. پیام‌های زیر را بررسی کرده و اقدامات لازم را انجام دهید.');
         const policyOccurrences = await screen.findAllByText('Policy guardrail violation: disclosures required.');
-    expect(policyOccurrences.some((element: HTMLElement) => element.closest('[role="alert"]'))).toBe(true);
+        expect(policyOccurrences.some((element: HTMLElement) => element.closest('[role="alert"]'))).toBe(true);
     });
 
     it('shows network error banner when backend signals connectivity issues', async () => {
@@ -552,8 +553,9 @@ describe('ChatInterface compliance flow', () => {
         await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
 
         await screen.findByText('خطای شبکه');
+        await screen.findByText('اتصال به سرویس پاسخ‌دهنده با مشکل مواجه شد. لطفاً اتصال شبکه را بررسی کرده و مجدد تلاش کنید.');
         const networkOccurrences = await screen.findAllByText('Network timeout: upstream service unreachable.');
-    expect(networkOccurrences.some((element: HTMLElement) => element.closest('[role="alert"]'))).toBe(true);
+        expect(networkOccurrences.some((element: HTMLElement) => element.closest('[role="alert"]'))).toBe(true);
     });
 
     it('passes persona and tone selections to the provider options payload', async () => {

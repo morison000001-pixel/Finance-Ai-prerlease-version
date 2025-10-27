@@ -46,6 +46,7 @@ type ErrorBannerType = 'network' | 'policy' | 'general';
 interface ErrorBannerState {
     type: ErrorBannerType;
     message: string;
+    details?: string[];
 }
 
 type SignalDisclaimerState = {
@@ -54,19 +55,22 @@ type SignalDisclaimerState = {
     acknowledged: boolean;
 };
 
-const ERROR_BANNER_CONTENT: Record<ErrorBannerType, { title: string; container: string; icon: string }> = {
+const ERROR_BANNER_CONTENT: Record<ErrorBannerType, { title: string; description: string; container: string; icon: string }> = {
     network: {
         title: 'خطای شبکه',
+        description: 'اتصال به سرویس پاسخ‌دهنده با مشکل مواجه شد. لطفاً اتصال شبکه را بررسی کرده و مجدد تلاش کنید.',
         container: 'rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-700 dark:bg-blue-950/60 dark:text-blue-100',
         icon: 'text-blue-500 dark:text-blue-300',
     },
     policy: {
         title: 'هشدار سیاست',
+        description: 'در این درخواست محدودیت‌های سیاستی یا گاردریل فعال شده است. پیام‌های زیر را بررسی کرده و اقدامات لازم را انجام دهید.',
         container: 'rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-600 dark:bg-amber-950/40 dark:text-amber-100',
         icon: 'text-amber-600 dark:text-amber-300',
     },
     general: {
         title: 'خطای سرویس',
+        description: 'در زمان پردازش پاسخ خطایی رخ داد. لطفاً دوباره تلاش کرده یا تیم پشتیبانی را مطلع کنید.',
         container: 'rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-700 dark:bg-red-950/60 dark:text-red-100',
         icon: 'text-red-500 dark:text-red-300',
     },
@@ -740,7 +744,8 @@ export const ChatInterface: React.FC = () => {
                     }
                     setErrorBanner({
                         type: bannerType,
-                        message: nonCooldownErrors.join(' '),
+                        message: ERROR_BANNER_CONTENT[bannerType].description,
+                        details: nonCooldownErrors,
                     });
                 } else {
                     setErrorBanner(null);
@@ -785,7 +790,8 @@ export const ChatInterface: React.FC = () => {
                 setCooldownNotice(null);
                 setErrorBanner({
                     type: 'network',
-                    message: 'ارتباط با سرویس پاسخگو نبود؛ لطفا پس از چند لحظه دوباره تلاش کنید.',
+                    message: ERROR_BANNER_CONTENT.network.description,
+                    details: [error instanceof Error ? error.message : 'unknown error'],
                 });
                 lastLocalGuardrailAckUpdateRef.current = Date.now();
                 console.log('ack_set_build_response_error', { conversationId: activeConversationId, value: false });
@@ -834,14 +840,24 @@ export const ChatInterface: React.FC = () => {
                     ) : (
                         <div className="space-y-6">
                             {errorBanner && (() => {
-                                const content = ERROR_BANNER_CONTENT[errorBanner.type];
+                                const bannerType: ErrorBannerType = errorBanner.type;
+                                const content = ERROR_BANNER_CONTENT[bannerType];
                                 return (
                                     <div className={content.container} role="alert">
                                         <div className="flex items-start gap-3">
                                             <AlertTriangleIcon className={`mt-0.5 h-5 w-5 flex-shrink-0 ${content.icon}`} />
-                                            <div>
-                                                <p className="font-semibold">{content.title}</p>
-                                                <p>{errorBanner.message}</p>
+                                            <div className="space-y-2">
+                                                <div>
+                                                    <p className="font-semibold">{content.title}</p>
+                                                    <p>{content.description}</p>
+                                                </div>
+                                                {errorBanner.details && errorBanner.details.length > 0 && (
+                                                    <ul className="list-disc list-inside space-y-1 text-xs rtl:list-outside">
+                                                        {errorBanner.details.map((detail: string, index: number) => (
+                                                            <li key={`error-detail-${index}`}>{detail}</li>
+                                                        ))}
+                                                    </ul>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
