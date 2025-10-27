@@ -122,6 +122,7 @@ through the same event bus.
 
 - `GET /v1/indicators/explore` proxies the Spring Boot `ta4j-service` catalog so the UI can filter indicators and strategies with the same metadata the Java stack exposes.
 - `POST /v1/signals/execute` validates the indicator against the merged registry, calls the ta4j-service `/signals/execute` endpoint, and emits a `signals.execution.requested` event onto Redis Streams. Workers can subscribe to that stream to launch the actual Java backtests and publish status updates.
+- `POST /v1/datasets/request` accepts dataset acquisition intents (Binance bulk archives, AlphaVantage daily exports), validates the requested window, and publishes a `datasets.requested` event so workers can trigger the Java loaders.
 
 Run `make compose-up` to start Redis, the ta4j-service container, the conversation
 API, and the event worker together; the orchestrator will emit signal execution

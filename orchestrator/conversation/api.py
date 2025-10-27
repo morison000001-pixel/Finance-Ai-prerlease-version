@@ -57,6 +57,8 @@ from .models import (
     StrategyIndicatorSummary,
     SignalExecutionRequestPayload,
     SignalExecutionResponsePayload,
+    DatasetRequestPayload,
+    DatasetRequestResponse,
     DashboardSurfaceResponse,
     GuardrailAcknowledgeRequest,
     GuardrailAcknowledgeResponse,
@@ -69,6 +71,7 @@ from .models import (
 )
 from .history import fetch_conversation_history
 from ..signal_execution import SignalExecutionError, submit_signal_execution
+from ..dataset_requests import DatasetRequestError, submit_dataset_request
 
 app = FastAPI(
     title="Finance-AI Conversation API",
@@ -892,6 +895,41 @@ async def execute_signal_endpoint(payload: SignalExecutionRequestPayload) -> Sig
         requested_at=job.requested_at.isoformat(),
         event_published=job.event_published,
         metadata=job.metadata,
+    )
+
+
+@app.post(
+    "/v1/datasets/request",
+    response_model=DatasetRequestResponse,
+    status_code=202,
+    tags=["datasets"],
+)
+async def request_dataset_endpoint(payload: DatasetRequestPayload) -> DatasetRequestResponse:
+    try:
+        result = await asyncio.to_thread(
+            submit_dataset_request,
+            provider=payload.provider,
+            symbol=payload.symbol,
+            timeframe=payload.timeframe,
+            start=payload.start,
+            end=payload.end,
+            options=payload.options,
+            conversation_id=payload.conversation_id,
+            user_id=payload.user_id,
+        )
+    except DatasetRequestError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+    return DatasetRequestResponse(
+        request_id=result.request_id,
+        acknowledged=result.event_published,
+        event_published=result.event_published,
+        provider=result.provider,
+        symbol=result.symbol,
+        timeframe=result.timeframe,
+        start=result.start,
+        end=result.end,
+        metadata=result.metadata,
     )
 
 

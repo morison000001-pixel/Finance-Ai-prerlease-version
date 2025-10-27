@@ -534,6 +534,38 @@ class SignalExecutionResponsePayload(BaseModel):
     model_config = ConfigDict(title="SignalExecutionResponsePayload", populate_by_name=True)
 
 
+class DatasetProvider(str, Enum):
+    BINANCE = "binance"
+    ALPHAVANTAGE = "alpha_vantage"
+
+
+class DatasetRequestPayload(BaseModel):
+    provider: DatasetProvider
+    symbol: str
+    timeframe: str
+    start: str
+    end: str
+    options: Dict[str, Any] = Field(default_factory=dict)
+    conversation_id: Optional[str] = Field(None, alias="conversationId")
+    user_id: Optional[str] = Field(None, alias="userId")
+
+    model_config = ConfigDict(title="DatasetRequestPayload", populate_by_name=True)
+
+
+class DatasetRequestResponse(BaseModel):
+    request_id: str = Field(..., alias="requestId")
+    acknowledged: bool
+    event_published: bool = Field(..., alias="eventPublished")
+    provider: DatasetProvider
+    symbol: str
+    timeframe: str
+    start: str
+    end: str
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+
+    model_config = ConfigDict(title="DatasetRequestResponse", populate_by_name=True)
+
+
 class DashboardSurfaceResponse(BaseModel):
     dataset_id: str
     dataset: Dict[str, Any]
