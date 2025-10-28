@@ -1,13 +1,37 @@
-import { type FC } from 'react';
+import { Suspense, lazy, type FC, useMemo } from 'react';
 import { PlanStatus, type BotResponseData, type GuardrailAuditEvent } from '../types';
 import { GuardrailCard } from './cards/GuardrailCard';
-import { MetricsCard } from './cards/MetricsCard';
-import { PlanSummaryCard } from './cards/PlanSummaryCard';
-import { PsychologyAICard } from './cards/PsychologyAICard';
-import { MarketAICard } from './cards/MarketAICard';
-import { FusionSignalCard } from './cards/FusionSignalCard';
-import { DownloadCard } from './cards/DownloadCard';
 import { PlanStatusDisplay } from './common/PlanStatusDisplay';
+
+const MetricsCard = lazy(async () => {
+    const module = await import('./cards/MetricsCard');
+    return { default: module.MetricsCard };
+});
+
+const PlanSummaryCard = lazy(async () => {
+    const module = await import('./cards/PlanSummaryCard');
+    return { default: module.PlanSummaryCard };
+});
+
+const PsychologyAICard = lazy(async () => {
+    const module = await import('./cards/PsychologyAICard');
+    return { default: module.PsychologyAICard };
+});
+
+const MarketAICard = lazy(async () => {
+    const module = await import('./cards/MarketAICard');
+    return { default: module.MarketAICard };
+});
+
+const FusionSignalCard = lazy(async () => {
+    const module = await import('./cards/FusionSignalCard');
+    return { default: module.FusionSignalCard };
+});
+
+const DownloadCard = lazy(async () => {
+    const module = await import('./cards/DownloadCard');
+    return { default: module.DownloadCard };
+});
 
 interface MessageCardsProps {
     data: BotResponseData;
@@ -45,6 +69,12 @@ const formatTimestamp = (timestamp: number): string => {
     }
 };
 
+const CardSkeleton: FC<{ label: string }> = ({ label }) => (
+    <div className="h-full animate-pulse rounded-lg border border-gray-200 bg-gray-100 p-4 text-xs text-gray-500 dark:border-gray-700 dark:bg-gray-800/60 dark:text-gray-300">
+        {label}
+    </div>
+);
+
 const MessageCards: FC<MessageCardsProps> = ({
     data,
     messageTimestamp,
@@ -69,6 +99,7 @@ const MessageCards: FC<MessageCardsProps> = ({
     const isCooldownShown = buildCooldownFlag(cooldownActive, statusForCard);
     const hasPlanStatus = Boolean(data.planStatus && data.planStatus !== PlanStatus.Idle);
     const hasDownloads = Array.isArray(data.downloads) && data.downloads.length > 0;
+    const downloadLabel = useMemo(() => (hasDownloads ? 'در حال بارگذاری فایل‌ها…' : ''), [hasDownloads]);
 
     return (
         <>
@@ -77,12 +108,36 @@ const MessageCards: FC<MessageCardsProps> = ({
                 {hasPlanStatus && data.planStatus && <PlanStatusDisplay status={data.planStatus} />}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left rtl:text-right">
-                {data.metrics && <MetricsCard data={data.metrics} />}
-                {data.planSummary && <PlanSummaryCard data={data.planSummary} />}
-                {data.psychologyAI && <PsychologyAICard data={data.psychologyAI} />}
-                {data.marketAI && <MarketAICard data={data.marketAI} />}
-                {data.fusionSignal && <FusionSignalCard data={data.fusionSignal} />}
-                {hasDownloads && <DownloadCard files={data.downloads!} />}
+                {data.metrics && (
+                    <Suspense fallback={<CardSkeleton label="در حال بارگذاری شاخص‌ها…" />}>
+                        <MetricsCard data={data.metrics} />
+                    </Suspense>
+                )}
+                {data.planSummary && (
+                    <Suspense fallback={<CardSkeleton label="در حال بارگذاری خلاصه پلن…" />}>
+                        <PlanSummaryCard data={data.planSummary} />
+                    </Suspense>
+                )}
+                {data.psychologyAI && (
+                    <Suspense fallback={<CardSkeleton label="در حال بارگذاری تحلیل روانشناسی…" />}>
+                        <PsychologyAICard data={data.psychologyAI} />
+                    </Suspense>
+                )}
+                {data.marketAI && (
+                    <Suspense fallback={<CardSkeleton label="در حال بارگذاری تحلیل بازار…" />}>
+                        <MarketAICard data={data.marketAI} />
+                    </Suspense>
+                )}
+                {data.fusionSignal && (
+                    <Suspense fallback={<CardSkeleton label="در حال بارگذاری سیگنال ترکیبی…" />}>
+                        <FusionSignalCard data={data.fusionSignal} />
+                    </Suspense>
+                )}
+                {hasDownloads && (
+                    <Suspense fallback={<CardSkeleton label={downloadLabel || 'در حال بارگذاری فایل‌ها…'} />}>
+                        <DownloadCard files={data.downloads!} />
+                    </Suspense>
+                )}
                 <div className="md:col-span-2">
                     <GuardrailCard
                         status={statusForCard}
