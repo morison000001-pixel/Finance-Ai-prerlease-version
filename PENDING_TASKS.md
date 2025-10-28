@@ -1,6 +1,6 @@
 # Remaining Work Backlog
 
-_Updated: 2025-10-27_
+_Updated: 2025-10-28_
 
 This backlog consolidates unresolved items across the Finance-AI stack. Tasks are grouped by domain and reference the originating files or discussions when possible.
 
@@ -100,8 +100,8 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 - ✅ **Signal execution bridge**: `/v1/signals/execute` validates requests, calls the Spring service, and publishes `signals.execution.requested` events via Redis Streams for downstream workers. _(2025-10-27)_
 - ✅ **Dataset acquisition**: `/v1/datasets/request` publishes `datasets.requested` events (Binance/AlphaVantage inputs) so workers can trigger the Java loaders without manual CLI steps. _(2025-10-27)_
 - ✅ **Backtest automation**: `/v1/backtests/request` publishes `backtests.requested` events for Solana scalper/reversal and long-horizon runs so Java workers can execute and feed artifacts into the dashboards. _(2025-10-27)_
-- **ML trade filters**: expose `XGBoostJsonPredictor`, `MlTradeFilter`, and related telemetry from `ta4jexamples/solana/ml` to guardrail/plan evaluation so AI decisions can lean on Java ML approvals.
-- **Performance reporting**: consume `PerformanceReportGenerator`, `TradingStatementGenerator`, and TA4J analysis criteria to enrich AI-produced strategy summaries with PnL/drawdown metrics and report artifacts.
+- ✅ **ML trade filters**: expose `XGBoostJsonPredictor`, `MlTradeFilter`, and related telemetry from `ta4jexamples/solana/ml` to guardrail/plan evaluation so AI decisions can lean on Java ML approvals. _(2025-10-27)_
+- ✅ **Performance reporting**: consume `PerformanceReportGenerator`, `TradingStatementGenerator`, and TA4J analysis criteria to enrich AI-produced strategy summaries with PnL/drawdown metrics and report artifacts. _(2025-10-28)_
 
 ---
 

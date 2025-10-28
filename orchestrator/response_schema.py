@@ -28,6 +28,7 @@ def _aggregate_artifacts(execution: Dict[str, Any] | None) -> Dict[str, list[Any
     datasets: list[Any] = []
     logs: list[Any] = []
     dashboards: list[Any] = []
+    reports: list[Any] = []
 
     if not execution:
         return {
@@ -36,6 +37,7 @@ def _aggregate_artifacts(execution: Dict[str, Any] | None) -> Dict[str, list[Any
             "datasets": datasets,
             "logs": logs,
             "dashboards": dashboards,
+            "reports": reports,
         }
 
     for job in execution.get("jobs", []):
@@ -44,6 +46,7 @@ def _aggregate_artifacts(execution: Dict[str, Any] | None) -> Dict[str, list[Any
         chart_files.extend(artifacts.get("chart_files", []))
         datasets.extend(artifacts.get("datasets", []))
         dashboards.extend(artifacts.get("dashboards", []))
+        reports.extend(artifacts.get("reports", []))
         if stdout := job.get("stdout"):
             logs.append({"job_id": job.get("job_id"), "stdout": stdout})
         if stderr := job.get("stderr"):
@@ -55,6 +58,7 @@ def _aggregate_artifacts(execution: Dict[str, Any] | None) -> Dict[str, list[Any
         "datasets": datasets,
         "logs": logs,
         "dashboards": dashboards,
+        "reports": reports,
     }
 
 
@@ -186,6 +190,53 @@ def _collect_plan_insights(plan: Plan) -> Dict[str, Any]:
     return insights
 
 
+def _collect_performance_insights(execution: Dict[str, Any] | None) -> Dict[str, Any]:
+    if not execution:
+        return {}
+
+    summaries: list[Dict[str, Any]] = []
+    for job in execution.get("jobs", []):
+        if not isinstance(job, dict):
+            continue
+        artifacts = job.get("artifacts") or {}
+        reports = artifacts.get("reports") or []
+        for report in reports:
+            if not isinstance(report, dict):
+                continue
+            payload = report.get("payload")
+            if not isinstance(payload, dict):
+                continue
+            metrics = payload.get("metrics")
+            if not isinstance(metrics, dict):
+                continue
+            positions = payload.get("positions") if isinstance(payload.get("positions"), dict) else {}
+            dataset = payload.get("dataset") if isinstance(payload.get("dataset"), dict) else {}
+
+            summary: Dict[str, Any] = {
+                "symbol": payload.get("symbol"),
+                "timeframe": payload.get("timeframe") or dataset.get("timeframe"),
+                "run_label": payload.get("runLabel"),
+                "net_profit_pct": metrics.get("netProfitPct"),
+                "cagr": metrics.get("cagr"),
+                "max_drawdown": metrics.get("maxDrawdown"),
+                "sharpe": metrics.get("sharpeRatio"),
+                "win_rate": positions.get("winRate") if isinstance(positions, dict) else None,
+                "sample_size": metrics.get("sampleSize"),
+                "source": report.get("filename"),
+            }
+            if summary["sample_size"] is None and isinstance(positions, dict):
+                summary["sample_size"] = positions.get("total")
+            if summary["max_drawdown"] is not None:
+                summary["maxDrawdown"] = summary["max_drawdown"]
+            if summary["sample_size"] is not None:
+                summary["sampleSize"] = summary["sample_size"]
+            summaries.append(summary)
+
+    if not summaries:
+        return {}
+    return {"strategy_performance": summaries}
+
+
 def build_response_envelope(
     *,
     prompt: str,
@@ -227,6 +278,7 @@ def build_response_envelope(
                 artifacts.setdefault("dashboards", []).append(dashboard)
     else:
         artifacts.setdefault("dashboards", [])
+    artifacts.setdefault("reports", [])
     errors = _collect_errors(execution_payload)
     warnings = _collect_warnings(execution_payload)
 
@@ -244,6 +296,12 @@ def build_response_envelope(
     }
 
     insights = _collect_plan_insights(plan)
+    performance_insights = _collect_performance_insights(execution_payload)
+    if performance_insights:
+        if insights:
+            insights.update(performance_insights)
+        else:
+            insights = performance_insights
 
     data_fetch_items = data_fetch or []
     metadata = {

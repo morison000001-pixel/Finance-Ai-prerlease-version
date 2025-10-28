@@ -16,6 +16,7 @@ from ml.insights import (
     get_indicator_combination_recommender,
     get_meta_evaluator,
 )
+from .ml_filter import build_ml_filter_summary, default_model_path
 from .indicator_registry import IndicatorDefinition, IndicatorRegistry, load_registry
 from .indicator_explorer import IndicatorExplorer
 from .intent_router import IntentResult
@@ -66,6 +67,10 @@ def build_plan(result: IntentResult, *, user_id: str | None = None) -> Plan:
         blueprint=blueprint,
     )
 
+    ml_filter_summary = build_ml_filter_summary()
+    model_path = ml_filter_summary.get("model", {}).get("path") or str(default_model_path())
+    ml_threshold = ml_filter_summary.get("threshold", 0.6)
+
     base_payload = {
         "symbol": symbol,
         "dataset": {
@@ -87,9 +92,9 @@ def build_plan(result: IntentResult, *, user_id: str | None = None) -> Plan:
         },
         "timeframe": default_timeframe,
         "ml_filter": {
-            "enabled": True,
-            "model_path": "ml/models/solana_scalper_xgb.json",
-            "threshold": 0.6,
+            "enabled": ml_filter_summary.get("enabled", True),
+            "model_path": model_path,
+            "threshold": ml_threshold,
         },
     }
 
@@ -115,6 +120,7 @@ def build_plan(result: IntentResult, *, user_id: str | None = None) -> Plan:
         blueprint,
         combinations,
     )
+    strategy_metadata["ml_filter"] = ml_filter_summary
 
     if result.intent == "Backtest":
         for timeframe in timeframes:

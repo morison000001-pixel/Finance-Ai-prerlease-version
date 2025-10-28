@@ -55,7 +55,7 @@ Example response (abridged to highlight structure):
           "symbol": "BTCUSDT",
           "dataset": { "source": "binance", "timeframe": "1h", "lookback": "90d" },
           "strategy": { "name": "rsi" },
-          "ml_filter": { "enabled": true, "threshold": 0.6 }
+          "ml_filter": { "enabled": true, "model_path": "ml/models/solana_scalper_xgb.json", "threshold": 0.6 }
         }
       }
     ]
@@ -93,6 +93,12 @@ log a warning instead of overwriting).
 Each invocation also appends a sanitized JSONL audit record under
 `orchestrator/logs/audit.log.jsonl`; chart HTML is truncated so the log remains
 lightweight.
+
+The orchestrator validates that the Solana XGBoost trade filter remains enabled
+with a safe threshold and that the model artifact is present before executing
+jobs. If the filter is disabled, thresholds dip below the recommended floor, or
+the model file is missing, the request is rejected with a descriptive guardrail
+error so compliance and risk policies stay enforced automatically.
 
 ## Event Bus & Memory Store
 

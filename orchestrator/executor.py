@@ -231,6 +231,7 @@ def _run_backtest(job_id: str, job_type: str, payload: Dict[str, Any], base_dir:
     chart_html: List[str] = []
     chart_files: List[str] = []
     dataset_files: List[str] = []
+    performance_reports: List[Dict[str, Any]] = []
 
     for path in new_files:
         if path.name.endswith("_scalper_chart.csv") or "_scalper_chart_" in path.name:
@@ -240,8 +241,22 @@ def _run_backtest(job_id: str, job_type: str, payload: Dict[str, Any], base_dir:
             path.unlink(missing_ok=True)
         elif "_scalper_trades" in path.stem and path.suffix == ".csv":
             dataset_files.append(path.name)
+        elif path.name.endswith("_performance.json"):
+            try:
+                contents = path.read_text(encoding="utf-8")
+                payload = json.loads(contents) if contents.strip() else {}
+            except (OSError, json.JSONDecodeError) as exc:
+                performance_reports.append({
+                    "filename": path.name,
+                    "error": str(exc),
+                })
+            else:
+                performance_reports.append({
+                    "filename": path.name,
+                    "payload": payload if isinstance(payload, dict) else {},
+                })
 
-    return {
+    result: Dict[str, Any] = {
         "job_id": job_id,
         "type": job_type,
         "runner": "java-ta4j",
@@ -252,8 +267,13 @@ def _run_backtest(job_id: str, job_type: str, payload: Dict[str, Any], base_dir:
             "charts": chart_html,
             "chart_files": chart_files,
             "datasets": dataset_files,
+            "reports": performance_reports,
         },
     }
+    summaries = [report.get("payload") for report in performance_reports if isinstance(report.get("payload"), dict)]
+    if summaries:
+        result["performance"] = summaries
+    return result
 def _prepare_datasets(plan: Plan) -> List[Dict[str, Any]]:
     service = BinanceDataService()
     reports: List[Dict[str, Any]] = []

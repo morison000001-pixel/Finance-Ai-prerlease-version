@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from ml.insights import (
+    FeatureAnalysisRepository,
     get_explainability_engine,
     get_indicator_combination_recommender,
     get_meta_evaluator,
@@ -67,3 +68,11 @@ def test_signal_explanations_include_thresholds():
     explanations = get_explainability_engine().signal_explanations(top_n=3)
     assert "feature_rank" in explanations
     assert explanations["thresholds"]["logistic_default"] == pytest.approx(0.5)
+
+
+def test_training_metrics_exposed():
+    repository = FeatureAnalysisRepository.from_env()
+    metrics = repository.training_metrics()
+    assert metrics["flags"] == ["accuracy_unavailable"]
+    report = metrics["classification_report"]
+    assert report["1"]["recall"] == pytest.approx(0.65)

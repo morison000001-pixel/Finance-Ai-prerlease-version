@@ -1,5 +1,7 @@
 package ta4jexamples.solana;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import org.ta4j.core.Bar;
 import org.ta4j.core.BarSeries;
 import org.ta4j.core.BaseBar;
@@ -8,30 +10,41 @@ import org.ta4j.core.Strategy;
 import org.ta4j.core.Trade;
 import org.ta4j.core.TradingRecord;
 import org.ta4j.core.backtest.BarSeriesManager;
+import org.ta4j.core.criteria.MaximumDrawdownCriterion;
 import org.ta4j.core.criteria.pnl.GrossReturnCriterion;
 import org.ta4j.core.criteria.pnl.NetProfitCriterion;
 import org.ta4j.core.num.DoubleNumFactory;
 import org.ta4j.core.num.Num;
 import org.ta4j.core.num.NumFactory;
+import org.ta4j.core.reports.PerformanceReport;
+import org.ta4j.core.reports.PositionStatsReport;
+import org.ta4j.core.reports.TradingStatement;
+import org.ta4j.core.reports.TradingStatementGenerator;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.Period;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAmount;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -47,6 +60,15 @@ import ta4jexamples.solana.ml.MlTelemetry;
  * Shared utilities for scalper backtest entry points.
  */
 final class SolanaBacktestSupport {
+
+    private static final Gson GSON = new GsonBuilder()
+        .disableHtmlEscaping()
+        .setPrettyPrinting()
+        .create();
+    private static final DateTimeFormatter PERFORMANCE_TIMESTAMP_FORMAT = DateTimeFormatter
+        .ofPattern("yyyyMMdd_HHmmss")
+        .withZone(ZoneOffset.UTC);
+    private static final double INITIAL_CAPITAL = 1000.0;
 
     private SolanaBacktestSupport() {
     }
@@ -299,9 +321,9 @@ final class SolanaBacktestSupport {
                     .build();
         }
 
-        var builder = new BaseBarSeriesBuilder()
-                .withName(symbol + "-CSV")
-        .withNumFactory(DoubleNumFactory.getInstance());
+    var builder = new BaseBarSeriesBuilder()
+        .withName(symbol + "-CSV")
+    .withNumFactory(DoubleNumFactory.getInstance());
     var series = builder.build();
         NumFactory numFactory = series.numFactory();
 
@@ -332,9 +354,11 @@ final class SolanaBacktestSupport {
                     break;
                 }
 
+                Instant barEndInstant = barEnd.toInstant();
+
                 if (!series.isEmpty()) {
                     Instant lastEnd = series.getBar(series.getEndIndex()).getEndTime();
-                    if (!barEnd.toInstant().isAfter(lastEnd)) {
+                    if (!barEndInstant.isAfter(lastEnd)) {
                         logger.log(Level.FINEST,
                                 "Skipping non-increasing bar at {0} (last end {1})",
                                 new Object[]{barEnd, lastEnd});
@@ -342,8 +366,8 @@ final class SolanaBacktestSupport {
                     }
                 }
 
-                var endInstant = barEnd.toInstant();
-                var beginInstant = endInstant.minus(Duration.ofMinutes(1));
+                Instant endInstant = barEndInstant;
+                Instant beginInstant = endInstant.minus(Duration.ofMinutes(1));
 
                 Num open = numFactory.numOf(parts[1]);
                 Num high = numFactory.numOf(parts[2]);
@@ -359,21 +383,21 @@ final class SolanaBacktestSupport {
                 }
                 Num amount = close.multipliedBy(volume);
 
-                series.addBar(new BaseBar(Duration.ofMinutes(1), beginInstant, endInstant, open, high, low, close,
-                        volume, amount, trades));
+        series.addBar(new BaseBar(Duration.ofMinutes(1), beginInstant, endInstant, open, high, low, close,
+            volume, amount, trades));
                 rows++;
             }
         } catch (IOException ex) {
             logger.log(Level.WARNING, "Failed to load bars from CSV dataset", ex);
             return series;
         }
-    logger.info(String.format(Locale.US,
-        "Loaded %d one-minute bars from CSV dataset %s for %s spanning %s -> %s",
-        rows,
-        csvPath.toAbsolutePath(),
-        symbol,
-        start,
-        end));
+        logger.info(String.format(Locale.US,
+                "Loaded %d one-minute bars from CSV dataset %s for %s spanning %s -> %s",
+                rows,
+                csvPath.toAbsolutePath(),
+                symbol,
+                start,
+                end));
         return series;
     }
 
@@ -528,6 +552,305 @@ final class SolanaBacktestSupport {
         }
 
         return record;
+    }
+
+    static void exportPerformanceReport(
+            String symbol,
+            DataSource dataSource,
+            String lookbackDescription,
+            Path datasetPath,
+            BarSeries series,
+            Strategy strategy,
+            TradingRecord record,
+            MlTelemetry telemetry,
+            boolean mlFilterEnabled,
+            double mlThreshold,
+            Path mlModelPath,
+            Path outputDirectory,
+            String runLabel,
+            Logger logger) throws IOException {
+        Objects.requireNonNull(series, "series");
+        Objects.requireNonNull(strategy, "strategy");
+        Objects.requireNonNull(record, "record");
+        Objects.requireNonNull(outputDirectory, "outputDirectory");
+
+        if (series.isEmpty()) {
+            if (logger != null) {
+                logger.warning("Skipping performance export: series is empty.");
+            }
+            return;
+        }
+
+    Bar firstBar = series.getBar(series.getBeginIndex());
+    Bar lastBar = series.getBar(series.getEndIndex());
+    Instant startTime = firstBar.getBeginTime();
+    Instant endTime = lastBar.getEndTime();
+    Duration datasetDuration = Duration.between(startTime, endTime);
+
+        double durationSeconds = datasetDuration.getSeconds();
+        if (durationSeconds <= 0) {
+            durationSeconds = datasetDuration.toMillis() / 1000d;
+        }
+    double fallbackSeconds = Math.max(series.getBarCount(), 1)
+        * Math.max(firstBar.getTimePeriod().getSeconds(), 60);
+        if (durationSeconds <= 0) {
+            durationSeconds = fallbackSeconds;
+        }
+        if (durationSeconds <= 0) {
+            durationSeconds = 60d;
+        }
+
+        double durationMinutes = durationSeconds / 60d;
+        double durationDays = durationMinutes / (60d * 24d);
+        double durationYears = Math.max(durationSeconds / (365d * 24d * 3600d), 1e-6);
+
+        TradingStatement statement = new TradingStatementGenerator().generate(strategy, record, series);
+        PerformanceReport performanceReport = statement.getPerformanceReport();
+        PositionStatsReport positionStatsReport = statement.getPositionStatsReport();
+
+        NumFactory numFactory = series.numFactory();
+        Num one = numFactory.one();
+
+        Num grossReturn = new GrossReturnCriterion().calculate(series, record);
+        double grossReturnRatio = grossReturn.doubleValue();
+        double grossReturnPct = (grossReturnRatio - 1d) * 100d;
+        double cagr = grossReturnRatio > 0d ? Math.pow(grossReturnRatio, 1d / durationYears) - 1d : -1d;
+        if (!Double.isFinite(cagr)) {
+            cagr = 0d;
+        }
+
+        double maxDrawdown = new MaximumDrawdownCriterion().calculate(series, record).doubleValue();
+
+        List<Double> tradeReturns = new ArrayList<>();
+        int winningPositions = 0;
+        int losingPositions = 0;
+        int breakevenPositions = 0;
+        double totalWinReturn = 0d;
+        double totalLossReturn = 0d;
+        double totalWinPnL = 0d;
+        double totalLossPnL = 0d;
+        int maxConsecutiveLosses = 0;
+        int currentConsecutiveLosses = 0;
+        long totalHoldMinutes = 0L;
+        int totalBarsHeld = 0;
+
+        for (var position : record.getPositions()) {
+            if (!position.isClosed()) {
+                continue;
+            }
+            Trade entry = position.getEntry();
+            Trade exit = position.getExit();
+            int entryIndex = entry.getIndex();
+            int exitIndex = exit.getIndex();
+            Bar entryBar = series.getBar(entryIndex);
+            Bar exitBar = series.getBar(exitIndex);
+
+            Num tradeProfit = position.getProfit();
+            Num tradeReturn = position.getGrossReturn(series).minus(one);
+            double tradeReturnValue = tradeReturn.doubleValue();
+            tradeReturns.add(tradeReturnValue);
+
+            if (tradeProfit.isPositive()) {
+                winningPositions++;
+                currentConsecutiveLosses = 0;
+                totalWinPnL += tradeProfit.doubleValue();
+                totalWinReturn += tradeReturnValue;
+            } else if (tradeProfit.isNegative()) {
+                losingPositions++;
+                currentConsecutiveLosses++;
+                if (currentConsecutiveLosses > maxConsecutiveLosses) {
+                    maxConsecutiveLosses = currentConsecutiveLosses;
+                }
+                totalLossPnL += tradeProfit.abs().doubleValue();
+                totalLossReturn += tradeReturn.abs().doubleValue();
+            } else {
+                breakevenPositions++;
+                currentConsecutiveLosses = 0;
+            }
+
+            int barsHeld = Math.max(1, exitIndex - entryIndex);
+            totalBarsHeld += barsHeld;
+
+            Duration holdDuration = Duration.between(entryBar.getEndTime(), exitBar.getEndTime());
+            long holdMinutes = Math.max(1L, holdDuration.toMinutes());
+            totalHoldMinutes += holdMinutes;
+        }
+
+        int closedPositions = winningPositions + losingPositions + breakevenPositions;
+        double winRate = closedPositions > 0 ? (double) winningPositions / closedPositions : 0d;
+        double lossRate = closedPositions > 0 ? (double) losingPositions / closedPositions : 0d;
+        double breakevenRate = closedPositions > 0 ? (double) breakevenPositions / closedPositions : 0d;
+        double avgWinReturn = winningPositions > 0 ? totalWinReturn / winningPositions : 0d;
+        double avgLossReturn = losingPositions > 0 ? totalLossReturn / losingPositions : 0d;
+        double rewardToRisk = losingPositions > 0 && avgLossReturn > 0 ? avgWinReturn / avgLossReturn : Double.NaN;
+        double avgReturn = computeAverage(tradeReturns);
+        double stdDevReturn = computeStdDev(tradeReturns, avgReturn);
+        double tradesPerYear = closedPositions > 0 ? closedPositions / durationYears : 0d;
+        double sharpeRatio = (stdDevReturn > 0d && closedPositions > 1)
+                ? avgReturn / stdDevReturn * Math.sqrt(Math.max(tradesPerYear, 1e-9))
+                : 0d;
+        if (!Double.isFinite(sharpeRatio)) {
+            sharpeRatio = 0d;
+        }
+        double expectancy = winRate * avgWinReturn - lossRate * avgLossReturn;
+        double expectancyPct = expectancy * 100d;
+
+        double netProfit = performanceReport.getTotalProfitLoss().doubleValue();
+        double netProfitPct = performanceReport.getTotalProfitLossPercentage().doubleValue();
+        double totalProfit = performanceReport.getTotalProfit().doubleValue();
+        double totalLoss = performanceReport.getTotalLoss().doubleValue();
+        double averageWinPct = winningPositions > 0 ? avgWinReturn * 100d : 0d;
+        double averageLossPct = losingPositions > 0 ? -avgLossReturn * 100d : 0d;
+        double averageHoldMinutes = closedPositions > 0 ? (double) totalHoldMinutes / closedPositions : 0d;
+        double averageBarsHeld = closedPositions > 0 ? (double) totalBarsHeld / closedPositions : 0d;
+
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("version", 1);
+        root.put("generatedAt", DateTimeFormatter.ISO_INSTANT.format(Instant.now()));
+        root.put("symbol", symbol);
+        root.put("runLabel", runLabel);
+        root.put("strategy", strategy.getName());
+        root.put("seriesName", series.getName());
+        root.put("timeframe", firstBar.getTimePeriod().toString());
+        root.put("dataSource", dataSource != null ? dataSource.name().toLowerCase(Locale.ROOT) : null);
+        root.put("lookback", lookbackDescription);
+
+        Map<String, Object> dataset = new LinkedHashMap<>();
+    dataset.put("start", startTime.toString());
+    dataset.put("end", endTime.toString());
+        dataset.put("bars", series.getBarCount());
+        dataset.put("durationMinutes", durationMinutes);
+        dataset.put("durationDays", durationDays);
+        dataset.put("durationYears", durationYears);
+        dataset.put("timeframe", firstBar.getTimePeriod().toString());
+        if (datasetPath != null) {
+            dataset.put("datasetPath", datasetPath.toAbsolutePath().toString());
+        }
+        root.put("dataset", dataset);
+
+        Map<String, Object> positions = new LinkedHashMap<>();
+        positions.put("total", closedPositions);
+        positions.put("wins", winningPositions);
+        positions.put("losses", losingPositions);
+        positions.put("breakeven", breakevenPositions);
+        positions.put("winRate", winRate);
+        positions.put("lossRate", lossRate);
+        positions.put("breakevenRate", breakevenRate);
+        positions.put("maxConsecutiveLosses", maxConsecutiveLosses);
+        positions.put("avgBarsHeld", averageBarsHeld);
+        positions.put("totalBarsHeld", totalBarsHeld);
+        positions.put("averageHoldMinutes", averageHoldMinutes);
+        positions.put("totalHoldMinutes", totalHoldMinutes);
+        root.put("positions", positions);
+
+        Map<String, Object> metrics = new LinkedHashMap<>();
+        metrics.put("initialCapital", INITIAL_CAPITAL);
+        metrics.put("grossReturn", grossReturnRatio);
+        metrics.put("grossReturnPct", grossReturnPct);
+        metrics.put("netProfit", netProfit);
+        metrics.put("netProfitPct", netProfitPct);
+        metrics.put("totalProfit", totalProfit);
+        metrics.put("totalLoss", totalLoss);
+        metrics.put("cagr", cagr);
+        metrics.put("maxDrawdown", maxDrawdown);
+        metrics.put("sharpeRatio", sharpeRatio);
+        metrics.put("expectancyPct", expectancyPct);
+        metrics.put("averageReturnPct", avgReturn * 100d);
+        metrics.put("stdDevReturn", stdDevReturn);
+        metrics.put("averageWinPct", averageWinPct);
+        metrics.put("averageLossPct", averageLossPct);
+        metrics.put("rewardToRisk", Double.isFinite(rewardToRisk) ? rewardToRisk : null);
+        metrics.put("sampleSize", closedPositions);
+        metrics.put("tradesPerYear", tradesPerYear);
+        metrics.put("maxConsecutiveLosses", maxConsecutiveLosses);
+        root.put("metrics", metrics);
+
+        Map<String, Object> positionStats = new LinkedHashMap<>();
+        positionStats.put("profitCount", roundToInt(positionStatsReport.getProfitCount().doubleValue()));
+        positionStats.put("lossCount", roundToInt(positionStatsReport.getLossCount().doubleValue()));
+        positionStats.put("breakEvenCount", roundToInt(positionStatsReport.getBreakEvenCount().doubleValue()));
+        root.put("positionStats", positionStats);
+
+        Map<String, Object> ml = new LinkedHashMap<>();
+        ml.put("enabled", mlFilterEnabled);
+        if (mlThreshold > 0 && mlThreshold < 1) {
+            ml.put("threshold", mlThreshold);
+        }
+        if (mlModelPath != null) {
+            ml.put("modelPath", mlModelPath.toAbsolutePath().toString());
+        }
+        if (telemetry != null) {
+            var snapshot = telemetry.snapshot();
+            ml.put("totalEvaluations", snapshot.totalEvaluations());
+            ml.put("approvals", snapshot.approvals());
+            ml.put("rejections", snapshot.rejections());
+            ml.put("nanPassThrough", snapshot.nanPassThrough());
+            ml.put("bypassed", snapshot.bypassed());
+            ml.put("scoredEvaluations", snapshot.scoredEvaluations());
+            ml.put("averageProbability", optionalDoubleToNullable(snapshot.averageProbability()));
+            ml.put("minProbability", optionalDoubleToNullable(snapshot.minProbability()));
+            ml.put("maxProbability", optionalDoubleToNullable(snapshot.maxProbability()));
+            ml.put("approvalRate", optionalDoubleToNullable(snapshot.approvalRate()));
+            ml.put("rejectionRate", optionalDoubleToNullable(snapshot.rejectionRate()));
+        }
+        if (!ml.isEmpty()) {
+            root.put("ml", ml);
+        }
+
+        Path reportFile = ArtifactRotation.resolveUniqueFile(
+                outputDirectory,
+                buildPerformanceBaseName(symbol, runLabel, endTime),
+                "json",
+                logger);
+        Files.writeString(reportFile, GSON.toJson(root), StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
+        if (logger != null) {
+            logger.info(() -> "Exported performance report to " + reportFile.toAbsolutePath());
+        }
+    }
+
+    private static String buildPerformanceBaseName(String symbol, String runLabel, Instant timestamp) {
+        StringBuilder builder = new StringBuilder(symbol.toLowerCase(Locale.ROOT));
+        String sanitizedLabel = sanitizeLabel(runLabel);
+        if (!sanitizedLabel.isEmpty()) {
+            builder.append('_').append(sanitizedLabel);
+        }
+        builder.append("_performance_").append(PERFORMANCE_TIMESTAMP_FORMAT.format(timestamp));
+        return builder.toString();
+    }
+
+    private static Double optionalDoubleToNullable(OptionalDouble value) {
+        return value != null && value.isPresent() ? value.getAsDouble() : null;
+    }
+
+    private static double computeAverage(List<Double> values) {
+        if (values == null || values.isEmpty()) {
+            return 0d;
+        }
+        double sum = 0d;
+        for (double value : values) {
+            sum += value;
+        }
+        return sum / values.size();
+    }
+
+    private static double computeStdDev(List<Double> values, double mean) {
+        if (values == null || values.size() < 2) {
+            return 0d;
+        }
+        double varianceSum = 0d;
+        for (double value : values) {
+            double diff = value - mean;
+            varianceSum += diff * diff;
+        }
+        double variance = varianceSum / (values.size() - 1);
+        if (variance < 0d) {
+            variance = 0d;
+        }
+        return Math.sqrt(variance);
+    }
+
+    private static int roundToInt(double value) {
+        return (int) Math.round(value);
     }
 
     private static String formatOptional(OptionalDouble optional) {

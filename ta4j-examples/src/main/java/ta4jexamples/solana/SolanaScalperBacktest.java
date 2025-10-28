@@ -99,6 +99,25 @@ public class SolanaScalperBacktest {
 
                         Path exportDir = Paths.get("solana-datasets");
                         try {
+                                SolanaBacktestSupport.exportPerformanceReport(
+                                        symbol,
+                                        dataSource,
+                                        lookback.description(),
+                                        datasetPath.orElse(null),
+                                        series1m,
+                                        strategy,
+                                        record,
+                                        context.telemetry(),
+                                        mlFilter.isReady(),
+                                        mlThreshold,
+                                        modelPath,
+                                        exportDir,
+                                        runLabel,
+                                        LOGGER);
+                        } catch (IOException e) {
+                                LOGGER.log(Level.SEVERE, "Failed to export performance report", e);
+                        }
+                        try {
                                 SolanaFeatureLogger.exportTradeDataset(symbol, context, record, exportDir, runLabel, LOGGER);
                         } catch (IOException e) {
                                 LOGGER.log(Level.SEVERE, "Failed to export feature dataset", e);

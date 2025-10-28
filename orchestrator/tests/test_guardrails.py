@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Dict, Optional
 
@@ -9,6 +11,8 @@ from orchestrator.guardrails import GuardrailViolation, signal_disclaimer_text
 from orchestrator.intent_router import IntentResult
 from orchestrator.conversation.models import GuardrailPlanStatus
 from orchestrator.service import orchestrate_prompt
+from orchestrator.ml_filter import build_ml_filter_summary, reset_ml_filter_cache
+from ml.insights import reset_insight_singletons
 
 
 class _ScoreStub:
@@ -119,6 +123,59 @@ class _BehaviourStoreStub:
         return self._pending_follow_up
 
 
+@pytest.fixture(autouse=True)
+def _configure_ml_filter_environment(monkeypatch, tmp_path):
+    root = Path(__file__).resolve().parents[2]
+    data_dir = root / "ml" / "tests" / "data"
+    monkeypatch.setenv("AI_FEATURE_ANALYSIS_PATH", str(data_dir / "sample_feature_analysis.json"))
+    monkeypatch.setenv("AI_TRAINING_REPORT_PATH", str(data_dir / "sample_training_report.json"))
+    sample_model = {
+        "learner": {
+            "attributes": {"base_score": "0.5"},
+            "gradient_booster": {
+                "model": {
+                    "trees": [
+                        {
+                            "tree_structure": {
+                                "nodeid": 0,
+                                "split": "f0",
+                                "split_condition": 0.42,
+                                "yes": 1,
+                                "no": 2,
+                                "missing": 1,
+                                "children": [
+                                    {"nodeid": 1, "leaf": 0.25},
+                                    {"nodeid": 2, "leaf": -0.18},
+                                ],
+                            }
+                        }
+                    ]
+                }
+            },
+        }
+    }
+    model_path = tmp_path / "sample_model.json"
+    model_path.write_text(json.dumps(sample_model), encoding="utf-8")
+    monkeypatch.setenv("AI_ML_MODEL_PATH", str(model_path))
+    monkeypatch.setenv("AI_ML_FILTER_THRESHOLD", "0.6")
+    monkeypatch.setenv("AI_ML_FILTER_THRESHOLD_TOLERANCE", "0.05")
+    reset_ml_filter_cache()
+    reset_insight_singletons()
+    yield
+    reset_ml_filter_cache()
+    reset_insight_singletons()
+
+
+def _valid_ml_filter_payload() -> Dict[str, Any]:
+    summary = build_ml_filter_summary()
+    model = summary.get("model", {}) if isinstance(summary, dict) else {}
+    return {
+        "enabled": True,
+        "model_path": model.get("path") or model.get("resolved_path"),
+        "threshold": summary.get("threshold", 0.6),
+    }
+
+
 def _stub_orchestrator(
     monkeypatch,
     intent: IntentResult,
@@ -175,7 +232,7 @@ def test_symbol_allowlist_blocks_disallowed_symbol(monkeypatch):
     )
     plan = SimpleNamespace(
         plan_id="plan-1",
-        jobs=[{"payload": {"symbol": "ETHUSDT", "dataset": {"lookback": "10d"}}}],
+        jobs=[{"payload": {"symbol": "ETHUSDT", "dataset": {"lookback": "10d"}, "ml_filter": _valid_ml_filter_payload()}}],
         post_processors=[],
     )
     _stub_orchestrator(monkeypatch, intent, plan)
@@ -198,7 +255,7 @@ def test_lookback_limit_enforced(monkeypatch):
     )
     plan = SimpleNamespace(
         plan_id="plan-2",
-        jobs=[{"payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "60d"}}}],
+        jobs=[{"payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "60d"}, "ml_filter": _valid_ml_filter_payload()}}],
         post_processors=[],
     )
     _stub_orchestrator(monkeypatch, intent, plan)
@@ -221,7 +278,7 @@ def test_signal_disclaimer_requires_ack_before_execution(monkeypatch):
     )
     plan = SimpleNamespace(
         plan_id="plan-3",
-        jobs=[{"type": "Signal", "payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}}}],
+        jobs=[{"type": "Signal", "payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}, "ml_filter": _valid_ml_filter_payload()}}],
         post_processors=[],
     )
 
@@ -248,7 +305,7 @@ def test_signal_disclaimer_metadata_included(monkeypatch):
     )
     plan = SimpleNamespace(
         plan_id="plan-4",
-        jobs=[{"type": "Signal", "payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}}}],
+        jobs=[{"type": "Signal", "payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}, "ml_filter": _valid_ml_filter_payload()}}],
         post_processors=[],
     )
     _stub_orchestrator(monkeypatch, intent, plan)
@@ -280,7 +337,7 @@ def test_orchestrate_prompt_persists_guardrail_state(monkeypatch):
     )
     plan = SimpleNamespace(
         plan_id="plan-guardrail",
-        jobs=[{"type": "Signal", "payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}}}],
+        jobs=[{"type": "Signal", "payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}, "ml_filter": _valid_ml_filter_payload()}}],
         post_processors=[],
     )
     store_stub = _BehaviourStoreStub()
@@ -314,7 +371,7 @@ def test_orchestrate_prompt_marks_cooldown_when_blocked(monkeypatch):
     )
     plan = SimpleNamespace(
         plan_id="plan-cooldown",
-        jobs=[{"type": "Signal", "payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}}}],
+        jobs=[{"type": "Signal", "payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}, "ml_filter": _valid_ml_filter_payload()}}],
         post_processors=[],
     )
     store_stub = _BehaviourStoreStub()
@@ -343,3 +400,108 @@ def test_orchestrate_prompt_marks_cooldown_when_blocked(monkeypatch):
     _, payload = store_stub.guardrail_calls[-1]
     assert payload["plan_status"] == GuardrailPlanStatus.COOLDOWN.value
     assert payload["cooldown_active"] is True
+
+
+def test_ml_filter_disabled_blocks_execution(monkeypatch):
+    monkeypatch.setenv("AI_ALLOWED_SYMBOLS", "SOLUSDT")
+    intent = IntentResult(
+        intent="Backtest",
+        confidence=0.9,
+        entities={"symbol": "SOLUSDT", "lookback": "10d"},
+        clarifications=[],
+        prompt="ml-disabled",
+    )
+    ml_payload = _valid_ml_filter_payload()
+    ml_payload["enabled"] = False
+    plan = SimpleNamespace(
+        plan_id="plan-ml-disabled",
+        jobs=[{"payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}, "ml_filter": ml_payload}}],
+        post_processors=[],
+    )
+    _stub_orchestrator(monkeypatch, intent, plan)
+
+    with pytest.raises(GuardrailViolation) as excinfo:
+        orchestrate_prompt("ml-disabled", user_id="user-ml")
+
+    assert excinfo.value.code == "MlFilterDisabled"
+
+
+def test_ml_filter_threshold_too_low(monkeypatch):
+    monkeypatch.setenv("AI_ALLOWED_SYMBOLS", "SOLUSDT")
+    summary = build_ml_filter_summary()
+    recommended = summary.get("recommended_threshold") or summary.get("threshold")
+    tolerance = summary.get("threshold_tolerance", 0.05)
+    low_threshold = max(0.01, (recommended or 0.6) - tolerance - 0.05)
+
+    intent = IntentResult(
+        intent="Backtest",
+        confidence=0.9,
+        entities={"symbol": "SOLUSDT", "lookback": "10d"},
+        clarifications=[],
+        prompt="ml-low-threshold",
+    )
+    ml_payload = _valid_ml_filter_payload()
+    ml_payload["threshold"] = low_threshold
+    plan = SimpleNamespace(
+        plan_id="plan-ml-threshold",
+        jobs=[{"payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}, "ml_filter": ml_payload}}],
+        post_processors=[],
+    )
+    _stub_orchestrator(monkeypatch, intent, plan)
+
+    with pytest.raises(GuardrailViolation) as excinfo:
+        orchestrate_prompt("ml-low-threshold", user_id="user-ml-threshold")
+
+    assert excinfo.value.code == "MlFilterThresholdTooLow"
+
+
+def test_ml_filter_missing_configuration(monkeypatch):
+    monkeypatch.setenv("AI_ALLOWED_SYMBOLS", "SOLUSDT")
+    intent = IntentResult(
+        intent="Backtest",
+        confidence=0.9,
+        entities={"symbol": "SOLUSDT", "lookback": "10d"},
+        clarifications=[],
+        prompt="ml-missing",
+    )
+    plan = SimpleNamespace(
+        plan_id="plan-ml-missing",
+        jobs=[{"payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}}}],
+        post_processors=[],
+    )
+    _stub_orchestrator(monkeypatch, intent, plan)
+
+    with pytest.raises(GuardrailViolation) as excinfo:
+        orchestrate_prompt("ml-missing", user_id="user-ml-missing")
+
+    assert excinfo.value.code == "MlFilterMissing"
+
+
+def test_ml_filter_model_unavailable(monkeypatch):
+    monkeypatch.setenv("AI_ALLOWED_SYMBOLS", "SOLUSDT")
+    missing_path = Path("/tmp/nonexistent_model.json")
+    monkeypatch.setenv("AI_ML_MODEL_PATH", str(missing_path))
+    reset_ml_filter_cache()
+    intent = IntentResult(
+        intent="Backtest",
+        confidence=0.9,
+        entities={"symbol": "SOLUSDT", "lookback": "10d"},
+        clarifications=[],
+        prompt="ml-model-missing",
+    )
+    ml_payload = {
+        "enabled": True,
+        "model_path": str(missing_path),
+        "threshold": 0.6,
+    }
+    plan = SimpleNamespace(
+        plan_id="plan-ml-model-missing",
+        jobs=[{"payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}, "ml_filter": ml_payload}}],
+        post_processors=[],
+    )
+    _stub_orchestrator(monkeypatch, intent, plan)
+
+    with pytest.raises(GuardrailViolation) as excinfo:
+        orchestrate_prompt("ml-model-missing", user_id="user-ml-model")
+
+    assert excinfo.value.code == "MlFilterUnavailable"

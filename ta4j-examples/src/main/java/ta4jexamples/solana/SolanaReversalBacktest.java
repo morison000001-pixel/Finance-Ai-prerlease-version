@@ -4,6 +4,7 @@ import org.ta4j.core.BarSeries;
 import org.ta4j.core.BaseStrategy;
 import org.ta4j.core.Indicator;
 import org.ta4j.core.Strategy;
+import org.ta4j.core.TradingRecord;
 import org.ta4j.core.indicators.ATRIndicator;
 import org.ta4j.core.indicators.RSIIndicator;
 import org.ta4j.core.indicators.averages.EMAIndicator;
@@ -13,7 +14,6 @@ import org.ta4j.core.indicators.candles.BullishEngulfingIndicator;
 import org.ta4j.core.indicators.candles.HammerIndicator;
 import org.ta4j.core.indicators.helpers.ClosePriceIndicator;
 import org.ta4j.core.indicators.helpers.ConstantIndicator;
-import org.ta4j.core.indicators.helpers.OpenPriceIndicator;
 import org.ta4j.core.indicators.helpers.VolumeIndicator;
 import org.ta4j.core.indicators.numeric.NumericIndicator;
 import org.ta4j.core.num.Num;
@@ -25,10 +25,13 @@ import org.ta4j.core.rules.StopGainRule;
 import org.ta4j.core.rules.StopLossRule;
 import org.ta4j.core.rules.TrailingStopLossRule;
 
-import java.time.ZonedDateTime;
+import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.ZonedDateTime;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import ta4jexamples.solana.SolanaBacktestSupport.DataSource;
@@ -75,14 +78,34 @@ public class SolanaReversalBacktest {
                 + series1m.getSeriesPeriodDescription());
 
         Strategy strategy = buildStrategy(series1m);
-        SolanaBacktestSupport.executeAndReport(series1m, strategy, LOGGER);
+        TradingRecord record = SolanaBacktestSupport.executeAndReport(series1m, strategy, LOGGER);
+
+        Path exportDir = Paths.get("solana-datasets");
+        try {
+            SolanaBacktestSupport.exportPerformanceReport(
+                    symbol,
+                    dataSource,
+                    lookback.description(),
+                    datasetPath.orElse(null),
+                    series1m,
+                    strategy,
+                    record,
+                    null,
+                    false,
+                    0d,
+                    null,
+                    exportDir,
+                    "",
+                    LOGGER);
+        } catch (IOException ex) {
+            LOGGER.log(Level.SEVERE, "Failed to export performance report", ex);
+        }
     }
 
     private static Strategy buildStrategy(BarSeries series) {
         var numFactory = series.numFactory();
 
         ClosePriceIndicator close = new ClosePriceIndicator(series);
-        OpenPriceIndicator open = new OpenPriceIndicator(series);
         EMAIndicator emaFast = new EMAIndicator(close, 8);
         EMAIndicator emaSlow = new EMAIndicator(close, 21);
         SMAIndicator swingSma = new SMAIndicator(close, 50);

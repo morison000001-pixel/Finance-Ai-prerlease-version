@@ -107,6 +107,41 @@ class FeatureAnalysisRepository:
             return [m for m in metrics if isinstance(m, dict)]
         return []
 
+    def training_metrics(self) -> Dict[str, object]:
+        report = self._ensure_training()
+        metrics = report.get("metrics")
+        if not isinstance(metrics, dict):
+            return {}
+
+        payload: Dict[str, object] = {}
+        flags: List[str] = []
+
+        accuracy = metrics.get("accuracy")
+        if _is_finite_number(accuracy):
+            payload["accuracy"] = float(accuracy)
+        else:
+            flags.append("accuracy_unavailable")
+
+        classification = metrics.get("classification_report")
+        if isinstance(classification, dict):
+            cleaned: Dict[str, Dict[str, float]] = {}
+            for label, stats in classification.items():
+                if not isinstance(stats, dict):
+                    continue
+                cleaned_stats: Dict[str, float] = {}
+                for key, value in stats.items():
+                    if _is_finite_number(value):
+                        cleaned_stats[str(key)] = float(value)
+                if cleaned_stats:
+                    cleaned[str(label)] = cleaned_stats
+            if cleaned:
+                payload["classification_report"] = cleaned
+
+        if flags:
+            payload["flags"] = flags
+
+        return payload
+
     def summary(self) -> Dict[str, object]:
         analysis = self._ensure_analysis()
         summary = analysis.get("summary")

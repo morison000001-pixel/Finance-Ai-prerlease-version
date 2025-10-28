@@ -1,14 +1,17 @@
 ﻿"""Quota and guardrail helpers for orchestrator Phase 5."""
 from __future__ import annotations
 
+import math
 import os
 import re
+from pathlib import Path
 from contextlib import contextmanager
 from threading import Lock
 from typing import Any, Dict, Iterator, List, Optional
 
 from .intent_router import IntentResult
 from .plan_builder import Plan
+from .ml_filter import build_ml_filter_summary
 
 
 class GuardrailViolation(RuntimeError):
@@ -141,6 +144,112 @@ def enforce_plan_policies(*, user_id: str, intent: IntentResult, plan: Plan) -> 
                     ),
                     status_code=422,
                     details={"requested": lookback, "limit_days": max_lookback_days},
+                )
+
+    _enforce_ml_filter_requirements(plan)
+
+
+def _enforce_ml_filter_requirements(plan: Plan) -> None:
+        jobs = getattr(plan, "jobs", []) or []
+        if not jobs:
+            return
+
+        summary = build_ml_filter_summary()
+        if not summary.get("ready", False):
+            model_info = summary.get("model", {}) if isinstance(summary, dict) else {}
+            raise GuardrailViolation(
+                code="MlFilterUnavailable",
+                message="Machine-learning trade filter unavailable; execution paused until the model is restored.",
+                status_code=503,
+                details={
+                    "model_path": model_info.get("resolved_path") or model_info.get("path"),
+                    "exists": model_info.get("exists"),
+                },
+            )
+
+        tolerance = summary.get("threshold_tolerance", 0.0)
+        recommended = summary.get("recommended_threshold")
+        fallback_threshold = summary.get("threshold")
+        min_allowed: Optional[float] = None
+        for candidate in (recommended, fallback_threshold):
+            if isinstance(candidate, (int, float)) and not math.isnan(candidate):
+                min_allowed = max(0.01, candidate - tolerance)
+                break
+
+        model_info = summary.get("model", {}) if isinstance(summary, dict) else {}
+        expected_path_raw = model_info.get("resolved_path") or model_info.get("path")
+        expected_path = None
+        if isinstance(expected_path_raw, str) and expected_path_raw:
+            expected_path = Path(expected_path_raw).expanduser()
+
+        for job in jobs:
+            if not isinstance(job, dict):
+                continue
+            payload = job.get("payload")
+            if not isinstance(payload, dict):
+                continue
+            ml_filter = payload.get("ml_filter")
+            job_details = {
+                "job_id": job.get("job_id"),
+                "job_type": job.get("type"),
+            }
+
+            if not isinstance(ml_filter, dict):
+                raise GuardrailViolation(
+                    code="MlFilterMissing",
+                    message="ML trade filter configuration is required for all generated jobs.",
+                    status_code=409,
+                    details=job_details,
+                )
+
+            if not ml_filter.get("enabled", True):
+                raise GuardrailViolation(
+                    code="MlFilterDisabled",
+                    message="ML trade filter must remain enabled to satisfy execution guardrails.",
+                    status_code=409,
+                    details=job_details,
+                )
+
+            raw_threshold = ml_filter.get("threshold")
+            try:
+                threshold_value = float(raw_threshold)
+            except (TypeError, ValueError):
+                raise GuardrailViolation(
+                    code="MlFilterThresholdInvalid",
+                    message="ML trade filter threshold must be a numeric value between 0 and 1.",
+                    status_code=409,
+                    details={**job_details, "threshold": raw_threshold},
+                )
+
+            if not 0.0 < threshold_value < 1.0:
+                raise GuardrailViolation(
+                    code="MlFilterThresholdInvalid",
+                    message="ML trade filter threshold must be between 0 and 1 (exclusive).",
+                    status_code=409,
+                    details={**job_details, "threshold": threshold_value},
+                )
+
+            if min_allowed is not None and threshold_value < min_allowed:
+                raise GuardrailViolation(
+                    code="MlFilterThresholdTooLow",
+                    message="ML trade filter threshold is below the recommended safety floor.",
+                    status_code=409,
+                    details={**job_details, "threshold": threshold_value, "minimum": round(min_allowed, 4)},
+                )
+
+            model_path_raw = ml_filter.get("model_path")
+            model_path: Optional[Path] = None
+            if isinstance(model_path_raw, str) and model_path_raw.strip():
+                model_path = Path(model_path_raw).expanduser()
+            elif expected_path is not None:
+                model_path = expected_path
+
+            if model_path is not None and not model_path.exists():
+                raise GuardrailViolation(
+                    code="MlFilterModelMissing",
+                    message="ML trade filter model file could not be located.",
+                    status_code=503,
+                    details={**job_details, "model_path": str(model_path)},
                 )
 
 
