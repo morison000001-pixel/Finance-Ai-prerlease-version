@@ -1,4 +1,4 @@
-import { PlanStatus } from '../types';
+import { PlanStatus, type GuardrailAuditEvent } from '../types';
 
 export const GUARDRAIL_STORAGE_KEY = 'gemini-copilot.guardrail-state';
 
@@ -12,6 +12,8 @@ export interface StoredGuardrailState {
     planStatus?: PlanStatus;
     cooldownActive?: boolean;
     updatedAt: number;
+    history?: GuardrailAuditEvent[];
+    historyFetchedAt?: number;
 }
 
 export type GuardrailStateMap = Record<string, StoredGuardrailState>;
@@ -26,6 +28,8 @@ const buildDefaultState = (): StoredGuardrailState => ({
     planStatus: undefined,
     cooldownActive: undefined,
     updatedAt: Date.now(),
+    history: [],
+    historyFetchedAt: 0,
 });
 
 export const readGuardrailStateMap = (): GuardrailStateMap => {
@@ -72,5 +76,7 @@ export const mergeGuardrailState = (
         planStatus: updates.planStatus ?? base.planStatus,
         cooldownActive: updates.cooldownActive ?? base.cooldownActive,
         updatedAt: Date.now(),
+        history: updates.history ? [...updates.history] : base.history ? [...base.history] : [],
+        historyFetchedAt: updates.historyFetchedAt ?? base.historyFetchedAt,
     };
 };

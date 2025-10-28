@@ -1,4 +1,4 @@
-import { PlanStatus } from '../../types';
+import { PlanStatus, type GuardrailAuditHistoryResponse } from '../../types';
 import type {
     GuardrailAcknowledgeRequest,
     GuardrailAcknowledgeResponse,
@@ -13,6 +13,7 @@ export interface GuardrailApi {
     acknowledge(payload: GuardrailAcknowledgeRequest): Promise<GuardrailAcknowledgeResponse>;
     requestOverride(payload: GuardrailOverrideRequest): Promise<GuardrailOverrideResponse>;
     fetchStatus(conversationId: string): Promise<GuardrailStatusResponse>;
+    fetchHistory(conversationId: string, limit?: number): Promise<GuardrailAuditHistoryResponse>;
 }
 
 const buildTimestamp = () => new Date().toISOString();
@@ -41,6 +42,7 @@ export const createGuardrailApi = (client: ApiClient): GuardrailApi => ({
                     overrideId: `stub-${Date.now()}`,
                     status: 'pending',
                     submittedAt: buildTimestamp(),
+                    eventId: `stub-${Date.now()}`,
                 }),
             },
         );
@@ -55,5 +57,16 @@ export const createGuardrailApi = (client: ApiClient): GuardrailApi => ({
                 lastUpdated: buildTimestamp(),
             }),
         });
+    },
+    fetchHistory(conversationId, limit = 50) {
+        return client.get<GuardrailAuditHistoryResponse>(
+            `${API_ENDPOINTS.guardrailHistory}?conversationId=${conversationId}&limit=${limit}`,
+            {
+                fallback: () => ({
+                    conversationId,
+                    events: [],
+                }),
+            },
+        );
     },
 });

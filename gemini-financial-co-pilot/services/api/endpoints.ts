@@ -3,6 +3,7 @@ export const API_ENDPOINTS = {
     guardrailAcknowledge: '/guardrail/acknowledge',
     guardrailOverride: '/guardrail/override',
     guardrailStatus: '/guardrail/status',
+    guardrailHistory: '/guardrail/history',
     guardrailAudit: '/audit/guardrail-event',
     indicatorExplorer: '/orchestrator/indicators/explore',
 } as const;

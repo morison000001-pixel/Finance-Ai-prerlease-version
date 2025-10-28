@@ -12,6 +12,7 @@ const guardrailApiMock = vi.hoisted(() => ({
     fetchStatus: vi.fn(),
     acknowledge: vi.fn(),
     requestOverride: vi.fn(),
+    fetchHistory: vi.fn(),
 }));
 
 const auditApiMock = vi.hoisted(() => ({
@@ -106,6 +107,8 @@ const ChatTestProvider: React.FC<ChatTestProviderProps> = ({ children, chatProvi
                         planStatus: undefined,
                         cooldownActive: undefined,
                         updatedAt: Date.now(),
+                        history: [],
+                        historyFetchedAt: 0,
                     };
                     const nextEntry: StoredGuardrailState = {
                         guardrailAcknowledged: updates.guardrailAcknowledged ?? baseline.guardrailAcknowledged,
@@ -117,6 +120,8 @@ const ChatTestProvider: React.FC<ChatTestProviderProps> = ({ children, chatProvi
                         planStatus: updates.planStatus ?? baseline.planStatus,
                         cooldownActive: updates.cooldownActive ?? baseline.cooldownActive,
                         updatedAt: Date.now(),
+                        history: updates.history ?? baseline.history,
+                        historyFetchedAt: updates.historyFetchedAt ?? baseline.historyFetchedAt,
                     };
                     const nextState = {
                         ...previous,
@@ -172,6 +177,11 @@ const setupGuardrailMocks = () => {
         overrideId: 'override-1',
         status: 'pending',
         submittedAt: timestamp,
+        eventId: 'evt-override-1',
+    });
+    guardrailApiMock.fetchHistory.mockResolvedValue({
+        conversationId: 'conv-1',
+        events: [],
     });
 };
 
@@ -381,6 +391,59 @@ describe('ChatInterface compliance flow', () => {
 
         expect(consoleErrorSpy).toHaveBeenCalled();
         consoleErrorSpy.mockRestore();
+    });
+
+    it('renders guardrail audit history entries fetched for the active conversation', async () => {
+        const historyTimestamp = new Date().toISOString();
+        guardrailApiMock.fetchHistory.mockResolvedValue({
+            conversationId: 'conv-1',
+            events: [
+                {
+                    eventId: 'evt-guardrail-1',
+                    conversationId: 'conv-1',
+                    eventType: 'guardrail_acknowledged',
+                    eventTimestamp: historyTimestamp,
+                    payload: { acknowledged: true },
+                    receivedAt: historyTimestamp,
+                },
+            ],
+        });
+
+        const generateReply = vi
+            .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
+            .mockResolvedValue({
+                text: 'پاسخ با داده‌ها',
+                provider: 'backend',
+                data: {
+                    planStatus: PlanStatus.Idle,
+                },
+            });
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for history test',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        render(
+            <ChatTestProvider chatProvider={mockChatProvider}>
+                <ChatInterface />
+            </ChatTestProvider>,
+        );
+
+        await waitFor(() => expect(guardrailApiMock.fetchHistory).toHaveBeenCalledWith('conv-1', 50));
+
+        const textarea = await screen.findByPlaceholderText('هرچیزی بپرسید...');
+        await user.type(textarea, 'نمایش تاریخچه');
+        await user.keyboard('{Enter}');
+
+        await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
+
+        await screen.findByText('تایید Guardrail ثبت شد.');
+        expect(screen.getByText('acknowledged: true')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'تازه‌سازی' })).toBeEnabled();
     });
 
     it('renders conversation header telemetry badges when the latest bot reply includes metadata', async () => {

@@ -1,5 +1,5 @@
 import { type FC } from 'react';
-import { PlanStatus, type BotResponseData } from '../types';
+import { PlanStatus, type BotResponseData, type GuardrailAuditEvent } from '../types';
 import { GuardrailCard } from './cards/GuardrailCard';
 import { MetricsCard } from './cards/MetricsCard';
 import { PlanSummaryCard } from './cards/PlanSummaryCard';
@@ -17,8 +17,13 @@ interface MessageCardsProps {
     guardrailAcknowledged: boolean;
     overrideRequested: boolean;
     isDryRun: boolean;
+    guardrailHistory: GuardrailAuditEvent[];
+    historyFetchedAt: number | null;
+    isHistoryLoading: boolean;
+    historyError: string | null;
     onAcknowledgeChange: (value: boolean) => void;
     onRequestOverride: () => void;
+    onRefreshHistory: () => void;
 }
 
 const buildStatusForCard = (
@@ -48,8 +53,13 @@ const MessageCards: FC<MessageCardsProps> = ({
     guardrailAcknowledged,
     overrideRequested,
     isDryRun,
+    guardrailHistory,
+    historyFetchedAt,
+    isHistoryLoading,
+    historyError,
     onAcknowledgeChange,
     onRequestOverride,
+    onRefreshHistory,
 }) => {
     if (!data) {
         return null;
@@ -80,8 +90,13 @@ const MessageCards: FC<MessageCardsProps> = ({
                         cooldownActive={isCooldownShown}
                         overrideRequested={overrideRequested}
                         disableOverride={!guardrailAcknowledged || isDryRun}
+                        history={guardrailHistory}
+                        historyFetchedAt={historyFetchedAt}
+                        isHistoryLoading={isHistoryLoading}
+                        historyError={historyError}
                         onAcknowledgeChange={onAcknowledgeChange}
                         onRequestOverride={onRequestOverride}
+                        onRefreshHistory={onRefreshHistory}
                     />
                 </div>
             </div>

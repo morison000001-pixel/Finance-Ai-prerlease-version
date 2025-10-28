@@ -1,5 +1,13 @@
 import React, { Suspense, lazy, useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { Message, Sender, PlanStatus, BotResponseData, Conversation, type GuardrailAuditEventType } from '../types';
+import {
+    Message,
+    Sender,
+    PlanStatus,
+    BotResponseData,
+    Conversation,
+    type GuardrailAuditEventType,
+    type GuardrailAuditEvent,
+} from '../types';
 import { PlusIcon, SendIcon, MicIcon, PaperclipIcon, CompassIcon, UserIcon, AlertTriangleIcon } from './icons';
 import { Switch } from './common/Switch';
 import { ErrorBoundary } from './common/ErrorBoundary';
@@ -40,6 +48,9 @@ const messageCardsErrorFallback = (
         <p className="mt-1 text-[0.7rem] text-red-500 dark:text-red-300">Unable to render insight cards.</p>
     </div>
 );
+
+const GUARDRAIL_HISTORY_TTL_MS = 2 * 60 * 1000;
+const GUARDRAIL_HISTORY_MAX_EVENTS = 50;
 
 type ErrorBannerType = 'network' | 'policy' | 'general';
 
@@ -210,6 +221,8 @@ export const ChatInterface: React.FC = () => {
     const [cooldownActive, setCooldownActive] = useState(false);
     const [errorBanner, setErrorBanner] = useState<ErrorBannerState | null>(null);
     const [cooldownNotice, setCooldownNotice] = useState<string | null>(null);
+    const [isHistoryLoading, setHistoryLoading] = useState(false);
+    const [historyError, setHistoryError] = useState<string | null>(null);
     const [isDisclaimerModalOpen, setDisclaimerModalOpen] = useState(false);
     const [selectedPersona, setSelectedPersona] = useState<string>(storedPreferences.selectedPersona);
     const [selectedTone, setSelectedTone] = useState<string>(storedPreferences.selectedTone);
@@ -222,10 +235,94 @@ export const ChatInterface: React.FC = () => {
     const lastLocalGuardrailAckUpdateRef = useRef<number>(0);
     const previousConversationIdRef = useRef<string | null>(null);
     const updateGuardrailStateRef = useRef(updateGuardrailState);
+    const guardrailStateRef = useRef(guardrailState);
+    const historyRequestRef = useRef<{ id: number; conversationId: string | null }>({ id: 0, conversationId: null });
 
     useEffect(() => {
         updateGuardrailStateRef.current = updateGuardrailState;
     }, [updateGuardrailState]);
+
+    useEffect(() => {
+        guardrailStateRef.current = guardrailState;
+    }, [guardrailState]);
+
+    const fetchGuardrailHistory = useCallback(
+        async (conversationId: string, options: { force?: boolean } = {}) => {
+            const { force = false } = options;
+            const state = guardrailStateRef.current[conversationId];
+            const lastFetchedAt = state?.historyFetchedAt ?? 0;
+            const hasHistory = Array.isArray(state?.history);
+            const now = Date.now();
+            if (!force && hasHistory && lastFetchedAt && now - lastFetchedAt < GUARDRAIL_HISTORY_TTL_MS) {
+                setHistoryError(null);
+                return;
+            }
+
+            const requestId = Date.now();
+            historyRequestRef.current = { id: requestId, conversationId };
+
+            setHistoryLoading(true);
+            setHistoryError(null);
+
+            try {
+                const response = await guardrailApi.fetchHistory(conversationId, GUARDRAIL_HISTORY_MAX_EVENTS);
+                if (
+                    historyRequestRef.current.id !== requestId ||
+                    historyRequestRef.current.conversationId !== conversationId
+                ) {
+                    return;
+                }
+                updateGuardrailStateRef.current?.(conversationId, {
+                    history: response.events ?? [],
+                    historyFetchedAt: Date.now(),
+                });
+                setHistoryError(null);
+            } catch (error) {
+                if (
+                    historyRequestRef.current.id !== requestId ||
+                    historyRequestRef.current.conversationId !== conversationId
+                ) {
+                    return;
+                }
+                console.warn('Failed to fetch guardrail history', error);
+                setHistoryError(error instanceof Error ? error.message : 'Failed to load history');
+            } finally {
+                if (
+                    historyRequestRef.current.id === requestId &&
+                    historyRequestRef.current.conversationId === conversationId
+                ) {
+                    setHistoryLoading(false);
+                }
+            }
+        },
+        [],
+    );
+
+    useEffect(() => {
+        if (!activeConversationId) {
+            historyRequestRef.current = { id: 0, conversationId: null };
+            setHistoryLoading(false);
+            setHistoryError(null);
+            return;
+        }
+        if (typeof window === 'undefined') {
+            return;
+        }
+
+        fetchGuardrailHistory(activeConversationId).catch((error) => {
+            console.warn('Failed to load guardrail history on conversation change', error);
+        });
+
+        const intervalId = window.setInterval(() => {
+            fetchGuardrailHistory(activeConversationId).catch((error) => {
+                console.warn('Failed to refresh guardrail history on interval', error);
+            });
+        }, GUARDRAIL_HISTORY_TTL_MS);
+
+        return () => {
+            window.clearInterval(intervalId);
+        };
+    }, [activeConversationId, fetchGuardrailHistory]);
 
     useEffect(() => {
         writeChatPreferences({
@@ -275,6 +372,13 @@ export const ChatInterface: React.FC = () => {
         }
         return activeConversation.title?.trim() || 'مکالمه جاری';
     }, [activeConversation]);
+    const activeGuardrailState: StoredGuardrailState | undefined = activeConversationId
+        ? (guardrailState[activeConversationId] as StoredGuardrailState | undefined)
+        : undefined;
+    const guardrailHistory: GuardrailAuditEvent[] = Array.isArray(activeGuardrailState?.history)
+        ? activeGuardrailState!.history!
+        : [];
+    const guardrailHistoryFetchedAt = activeGuardrailState?.historyFetchedAt ?? null;
     const recordGuardrailAudit = useCallback(
         (conversationId: string, eventType: GuardrailAuditEventType, payload?: Record<string, unknown>) => {
             auditApi
@@ -284,12 +388,26 @@ export const ChatInterface: React.FC = () => {
                     timestamp: Date.now(),
                     payload,
                 })
+                .then(() => {
+                    void fetchGuardrailHistory(conversationId, { force: true }).catch((error) => {
+                        console.warn('Failed to refresh guardrail history after audit event', error);
+                    });
+                })
                 .catch((error) => {
                     console.warn('Failed to record guardrail audit event', error);
                 });
         },
-        [],
+        [fetchGuardrailHistory],
     );
+
+    const handleRefreshGuardrailHistory = useCallback(() => {
+        if (!activeConversationId) {
+            return;
+        }
+        fetchGuardrailHistory(activeConversationId, { force: true }).catch((error) => {
+            console.warn('Failed to refresh guardrail history on demand', error);
+        });
+    }, [activeConversationId, fetchGuardrailHistory]);
     
     const scrollToBottom = () => { chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }); };
     useEffect(() => { scrollToBottom(); }, [activeConversation?.messages]);
@@ -303,41 +421,38 @@ export const ChatInterface: React.FC = () => {
 
     useEffect(() => {
         const conversationChanged = previousConversationIdRef.current !== activeConversationId;
-        const storedState = activeConversationId
-            ? (guardrailState[activeConversationId] as StoredGuardrailState | undefined)
-            : undefined;
 
         if (conversationChanged) {
             setSignalDisclaimer({ text: undefined, required: false, acknowledged: false });
             setErrorBanner(null);
             setCooldownNotice(null);
             setDisclaimerModalOpen(false);
-            lastLocalGuardrailAckUpdateRef.current = storedState?.updatedAt ?? 0;
+            lastLocalGuardrailAckUpdateRef.current = activeGuardrailState?.updatedAt ?? 0;
         }
 
-        if (activeConversationId && storedState) {
+        if (activeConversationId && activeGuardrailState) {
             setSignalDisclaimer({
-                text: storedState.signalDisclaimer.text,
-                required: storedState.signalDisclaimer.required,
-                acknowledged: storedState.signalDisclaimer.acknowledged,
+                text: activeGuardrailState.signalDisclaimer.text,
+                required: activeGuardrailState.signalDisclaimer.required,
+                acknowledged: activeGuardrailState.signalDisclaimer.acknowledged,
             });
 
-            const isStaleAck = storedState.updatedAt < lastLocalGuardrailAckUpdateRef.current;
-            if (!isStaleAck && guardrailAcknowledged !== storedState.guardrailAcknowledged) {
+            const isStaleAck = activeGuardrailState.updatedAt < lastLocalGuardrailAckUpdateRef.current;
+            if (!isStaleAck && guardrailAcknowledged !== activeGuardrailState.guardrailAcknowledged) {
                 console.log('ack_set_effect_stored', {
                     conversationId: activeConversationId,
-                    value: storedState.guardrailAcknowledged,
-                    updatedAt: storedState.updatedAt,
+                    value: activeGuardrailState.guardrailAcknowledged,
+                    updatedAt: activeGuardrailState.updatedAt,
                     lastLocal: lastLocalGuardrailAckUpdateRef.current,
                 });
-                setGuardrailAcknowledged(storedState.guardrailAcknowledged);
+                setGuardrailAcknowledged(activeGuardrailState.guardrailAcknowledged);
             }
             if (!isStaleAck) {
-                lastLocalGuardrailAckUpdateRef.current = storedState.updatedAt;
+                lastLocalGuardrailAckUpdateRef.current = activeGuardrailState.updatedAt;
             }
 
-            setCooldownActive(Boolean(storedState.cooldownActive));
-            setCurrentPlanStatus(storedState.planStatus ?? PlanStatus.Idle);
+            setCooldownActive(Boolean(activeGuardrailState.cooldownActive));
+            setCurrentPlanStatus(activeGuardrailState.planStatus ?? PlanStatus.Idle);
         } else if (conversationChanged) {
             lastLocalGuardrailAckUpdateRef.current = Date.now();
             console.log('ack_set_effect_conversation_reset', {
@@ -1057,8 +1172,13 @@ export const ChatInterface: React.FC = () => {
                                                                 guardrailAcknowledged={guardrailAcknowledged}
                                                                 overrideRequested={overrideRequested}
                                                                 isDryRun={isDryRun}
+                                                                guardrailHistory={guardrailHistory}
+                                                                historyFetchedAt={guardrailHistoryFetchedAt}
+                                                                isHistoryLoading={isHistoryLoading}
+                                                                historyError={historyError}
                                                                 onAcknowledgeChange={handleGuardrailAcknowledge}
                                                                 onRequestOverride={handleGuardrailOverride}
+                                                                onRefreshHistory={handleRefreshGuardrailHistory}
                                                             />
                                                         </Suspense>
                                                     </ErrorBoundary>

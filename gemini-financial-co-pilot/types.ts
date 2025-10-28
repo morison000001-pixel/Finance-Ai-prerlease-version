@@ -118,6 +118,7 @@ export interface GuardrailOverrideResponse {
   overrideId: string;
   status: 'accepted' | 'rejected' | 'pending';
   submittedAt: string;
+  eventId?: string;
 }
 
 export interface GuardrailStatusResponse {
@@ -152,6 +153,20 @@ export interface GuardrailAuditEventRequest {
 export interface GuardrailAuditEventResponse {
   eventId: string;
   accepted: boolean;
+}
+
+export interface GuardrailAuditEvent {
+  eventId: string;
+  conversationId: string;
+  eventType: GuardrailAuditEventType;
+  eventTimestamp: string;
+  payload: Record<string, unknown>;
+  receivedAt: string;
+}
+
+export interface GuardrailAuditHistoryResponse {
+  conversationId: string;
+  events: GuardrailAuditEvent[];
 }
 
 
