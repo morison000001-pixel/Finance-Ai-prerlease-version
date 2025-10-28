@@ -74,10 +74,12 @@ from .models import (
     GuardrailAcknowledgeResponse,
     GuardrailAuditEventRequest,
     GuardrailAuditEventResponse,
+    GuardrailAuditHistoryResponse,
     GuardrailOverrideRequest,
     GuardrailOverrideResponse,
     GuardrailPlanStatus,
     GuardrailStatusResponse,
+    GuardrailAuditEvent,
 )
 from .history import fetch_conversation_history
 from ..signal_execution import SignalExecutionError, submit_signal_execution
@@ -335,7 +337,7 @@ async def guardrail_override_endpoint(payload: GuardrailOverrideRequest) -> Guar
             updated_at=submitted_at.isoformat(),
         )
 
-    await asyncio.to_thread(
+    event_id = await asyncio.to_thread(
         audit.record_guardrail_event,
         conversation_id=payload.conversation_id,
         event_type="override_requested",
@@ -352,6 +354,7 @@ async def guardrail_override_endpoint(payload: GuardrailOverrideRequest) -> Guar
         override_id=override_id,
         status="pending",
         submitted_at=submitted_at.isoformat(),
+        event_id=event_id,
     )
 
 
@@ -376,6 +379,26 @@ async def guardrail_status_endpoint(conversation_id: str = Query(..., alias="con
         acknowledged=bool(state.get("acknowledged")),
         cooldown_active=bool(state.get("cooldown_active")),
         last_updated=last_updated,
+    )
+
+
+@app.get("/guardrail/history", response_model=GuardrailAuditHistoryResponse, tags=["guardrail"])
+async def guardrail_history_endpoint(
+    conversation_id: str = Query(..., alias="conversationId"),
+    limit: int = Query(50, ge=1, le=500, description="Maximum number of audit events to return"),
+) -> GuardrailAuditHistoryResponse:
+    """Return guardrail audit events for the specified conversation."""
+
+    store = BehaviourStore.from_env()
+    if store is None:
+        return GuardrailAuditHistoryResponse(conversation_id=conversation_id, events=[])
+
+    events = await asyncio.to_thread(store.fetch_guardrail_events, conversation_id=conversation_id)
+    limited = events[:limit]
+
+    return GuardrailAuditHistoryResponse(
+        conversation_id=conversation_id,
+        events=[GuardrailAuditEvent(**event) for event in limited],
     )
 
 

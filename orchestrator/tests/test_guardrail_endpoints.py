@@ -145,6 +145,7 @@ def test_guardrail_override_updates_status_and_audit(monkeypatch, tmp_path):
     assert payload["status"] == "pending"
     assert payload["overrideId"].startswith("ovr-")
     assert isinstance(payload["submittedAt"], str)
+    assert payload["eventId"] == "evt-override"
 
     store = BehaviourStore.from_env()
     assert store is not None
@@ -210,3 +211,46 @@ def test_guardrail_audit_endpoint_records_event(monkeypatch, tmp_path):
     assert recorded["conversation_id"] == "conv-audit"
     assert recorded["event_type"] == "override_failed"
     assert recorded["payload"] == {"reason": "timeout"}
+
+
+def test_guardrail_history_returns_events(monkeypatch, tmp_path):
+    db_path = _unique_db_path(tmp_path)
+    monkeypatch.setenv("AI_BEHAVIOUR_STORE_PATH", db_path)
+
+    store = BehaviourStore.from_env()
+    assert store is not None
+
+    store.record_guardrail_event(
+        conversation_id="conv-history",
+        event_id="evt-1",
+        event_type="guardrail_acknowledged",
+        event_timestamp="2025-01-01T00:00:00+00:00",
+        payload={"acknowledged": True},
+    )
+    store.record_guardrail_event(
+        conversation_id="conv-history",
+        event_id="evt-2",
+        event_type="override_requested",
+        event_timestamp="2025-01-02T12:00:00+00:00",
+        payload={"status": "pending"},
+    )
+
+    response = client.get("/guardrail/history", params={"conversationId": "conv-history", "limit": 10})
+    assert response.status_code == 200
+
+    payload = response.json()
+    assert payload["conversationId"] == "conv-history"
+    events = payload["events"]
+    assert len(events) == 2
+    assert events[0]["eventId"] == "evt-2"
+    assert events[0]["payload"]["status"] == "pending"
+    assert events[1]["eventId"] == "evt-1"
+
+
+def test_guardrail_history_without_store(monkeypatch):
+    monkeypatch.delenv("AI_BEHAVIOUR_STORE_PATH", raising=False)
+
+    response = client.get("/guardrail/history", params={"conversationId": "conv-missing"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload == {"conversationId": "conv-missing", "events": []}

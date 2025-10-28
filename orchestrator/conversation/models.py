@@ -215,6 +215,7 @@ class GuardrailOverrideResponse(BaseModel):
     override_id: str = Field(..., alias="overrideId")
     status: str
     submitted_at: str = Field(..., alias="submittedAt")
+    event_id: Optional[str] = Field(None, alias="eventId", description="Event identifier recorded in the guardrail audit trail")
 
     model_config = ConfigDict(title="GuardrailOverrideResponse", populate_by_name=True)
 
@@ -243,6 +244,24 @@ class GuardrailAuditEventResponse(BaseModel):
     accepted: bool
 
     model_config = ConfigDict(title="GuardrailAuditEventResponse", populate_by_name=True)
+
+
+class GuardrailAuditEvent(BaseModel):
+    event_id: str = Field(..., alias="eventId")
+    conversation_id: str = Field(..., alias="conversationId")
+    event_type: str = Field(..., alias="eventType")
+    event_timestamp: str = Field(..., alias="eventTimestamp")
+    payload: Dict[str, Any] = Field(default_factory=dict)
+    received_at: str = Field(..., alias="receivedAt")
+
+    model_config = ConfigDict(title="GuardrailAuditEvent", populate_by_name=True)
+
+
+class GuardrailAuditHistoryResponse(BaseModel):
+    conversation_id: str = Field(..., alias="conversationId")
+    events: List[GuardrailAuditEvent] = Field(default_factory=list)
+
+    model_config = ConfigDict(title="GuardrailAuditHistoryResponse", populate_by_name=True)
 
 
 class BehaviourMetrics(BaseModel):
