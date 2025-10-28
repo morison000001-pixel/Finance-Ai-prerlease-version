@@ -8,7 +8,7 @@ from __future__ import annotations
 import functools
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 try:  # pragma: no cover - dependency guard is exercised via runtime smoke tests
     import yaml
@@ -91,6 +91,9 @@ class IndicatorDefinition:
     parameters: Dict[str, IndicatorParameter] = field(default_factory=dict)
     supported_timeframes: List[str] = field(default_factory=list)
     tags: List[str] = field(default_factory=list)
+    signal_types: List[str] = field(default_factory=list)
+    availability: str = "stable"
+    dataset: Optional[str] = None
     constructors: List[ConstructorSignature] = field(default_factory=list)
 
     @classmethod
@@ -99,6 +102,11 @@ class IndicatorDefinition:
             key: IndicatorParameter.from_mapping(key, value)
             for key, value in (raw.get("parameters") or {}).items()
         }
+        supported_timeframes_source: Sequence[str] = (
+            raw.get("supported_timeframes")
+            or raw.get("default_timeframes")
+            or []
+        )
         return cls(
             id=str(raw["id"]).lower(),
             name=str(raw.get("name", raw["id"])),
@@ -108,8 +116,11 @@ class IndicatorDefinition:
             package=str(raw.get("package", "")),
             inputs=list(raw.get("inputs", [])),
             parameters=params,
-            supported_timeframes=[tf.lower() for tf in raw.get("supported_timeframes", [])],
+            supported_timeframes=[tf.lower() for tf in supported_timeframes_source],
             tags=[tag.lower() for tag in raw.get("tags", [])],
+            signal_types=[signal.lower() for signal in raw.get("signal_types", [])],
+            availability=str(raw.get("availability", "stable")).lower(),
+            dataset=str(raw.get("dataset")) if raw.get("dataset") else None,
             constructors=[
                 ConstructorSignature.from_mapping(constructor)
                 for constructor in raw.get("constructors", [])
@@ -135,10 +146,14 @@ class IndicatorRegistry:
         category: Optional[str] = None,
         tags: Optional[Iterable[str]] = None,
         timeframe: Optional[str] = None,
+        availability: Optional[str] = None,
+        search: Optional[str] = None,
     ) -> List[IndicatorDefinition]:
         tags_set = {tag.lower() for tag in tags} if tags else None
         category = category.lower() if category else None
         timeframe = timeframe.lower() if timeframe else None
+        availability = availability.lower() if availability else None
+        needle = search.lower() if search else None
 
         results: List[IndicatorDefinition] = []
         for indicator in self.indicators.values():
@@ -148,8 +163,25 @@ class IndicatorRegistry:
                 continue
             if timeframe and timeframe not in indicator.supported_timeframes:
                 continue
+            if availability and indicator.availability.lower() != availability:
+                continue
+            if needle:
+                haystack = " ".join(
+                    filter(
+                        None,
+                        [
+                            indicator.name.lower(),
+                            indicator.description.lower(),
+                            indicator.category.lower(),
+                            " ".join(indicator.tags),
+                            " ".join(indicator.signal_types),
+                        ],
+                    )
+                )
+                if needle not in haystack:
+                    continue
             results.append(indicator)
-        return results
+        return sorted(results, key=lambda item: item.name.lower())
 
 
 @functools.lru_cache(maxsize=1)
@@ -235,13 +267,22 @@ def _merge_entry(target: Dict[str, Any], overlay: Dict[str, Any]) -> None:
                     existing.setdefault(param_name, param_meta)
             continue
 
-        if key in {"supported_timeframes", "tags"}:
+        if key in {"supported_timeframes", "tags", "signal_types"}:
             existing_list = target.get(key) or []
             if isinstance(existing_list, list) and isinstance(value, list):
                 combined = list(dict.fromkeys([*existing_list, *value]))
                 target[key] = combined
             else:
                 target[key] = value
+            continue
+
+        if key == "default_timeframes":
+            existing_list = target.get("supported_timeframes") or []
+            if isinstance(existing_list, list) and isinstance(value, list):
+                combined = list(dict.fromkeys([*existing_list, *value]))
+                target["supported_timeframes"] = combined
+            else:
+                target["supported_timeframes"] = value
             continue
 
         if key == "inputs":
@@ -251,6 +292,11 @@ def _merge_entry(target: Dict[str, Any], overlay: Dict[str, Any]) -> None:
 
         if key in {"constructors", "package", "ta4j_class"}:
             target[key] = value
+            continue
+
+        if key in {"availability", "dataset"}:
+            if not target.get(key):
+                target[key] = value
             continue
 
         if not target.get(key):

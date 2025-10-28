@@ -1,0 +1,56 @@
+# Strategy registry holds curated multi-indicator strategies with performance context.
+
+strategies:
+  - id: strategy.swing_guard.v1
+    name: Swing Guard
+    description: Swing strategy combining moving average crossovers with adaptive risk scoring.
+    indicators:
+      - ta.sma_cross.v1
+      - fusion.signal_matrix.v1
+    target_market: Crypto - BTC/ETH
+    risk_level: medium
+    performance:
+      cagr: 0.28
+      max_drawdown: -0.13
+      sharpe: 1.9
+      sample_size: 340
+      timeframe: Jan 2022 - Mar 2024
+    tags:
+      - swing
+      - risk-balanced
+
+  - id: strategy.breakout_shield.v2
+    name: Breakout Shield
+    description: Breakout play that validates structure shifts using ML and MACD pressure signals.
+    indicators:
+      - ml.sequence_break.v1
+      - ta.macd_press.v2
+    target_market: FX - EURUSD / GBPUSD
+    risk_level: high
+    performance:
+      cagr: 0.41
+      max_drawdown: -0.19
+      sharpe: 1.6
+      sample_size: 220
+      timeframe: 2021 - 2024
+    tags:
+      - breakout
+      - machine-learning
+
+  - id: strategy.sentiment_buffer.v1
+    name: Sentiment Buffer
+    description: Mean reversion overlay that hedges extreme sentiment swings with signal fusion weighting.
+    indicators:
+      - psy.relief_index.v1
+      - fusion.signal_matrix.v1
+    target_market: Indices - S&P 500
+    risk_level: low
+    performance:
+      cagr: 0.18
+      max_drawdown: -0.07
+      sharpe: 2.1
+      sample_size: 510
+      timeframe: 2019 - 2024
+    tags:
+      - mean-reversion
+      - sentiment

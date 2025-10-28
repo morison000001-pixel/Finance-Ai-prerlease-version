@@ -23,10 +23,15 @@ from ..coach import resolve_persona
 from ..guardrails import GuardrailViolation
 from ..market_pulse import compute_market_pulse
 from ..indicator_registry import load_registry
+from ..catalog_service import (
+    CatalogFilters,
+    build_indicator_explorer_snapshot,
+    list_catalog_indicators,
+    list_catalog_strategies,
+)
 from ..strategy_compiler import IndicatorSpec, StrategyBlueprint, compile_strategy
 from ..service import orchestrate_prompt
 from ..surfaces import DashboardSurface, SurfaceUnavailable, build_dashboard_surface
-from ..ta4j_client import CatalogQuery, Ta4jServiceError, fetch_indicator_catalog
 from .models import (
     ConversationHistoryResponse,
     ConversationMemoryResponse,
@@ -52,9 +57,11 @@ from .models import (
     TradeMetricsListResponse,
     IndicatorLeaderboardEntry,
     IndicatorLeaderboardResponse,
+    IndicatorCatalogIndicator,
     IndicatorExplorerResponse,
     StrategyBlueprintSummary,
     StrategyIndicatorSummary,
+    StrategyDefinitionSummary,
     SignalExecutionRequestPayload,
     SignalExecutionResponsePayload,
     DatasetRequestPayload,
@@ -847,10 +854,11 @@ async def indicator_explorer_endpoint(
     search: Optional[str] = Query(None, description="Full-text search query"),
     include_all_strategies: bool = Query(
         False,
+        alias="includeAllStrategies",
         description="Include all strategies even when indicator filters exclude their components",
     ),
 ) -> IndicatorExplorerResponse:
-    query = CatalogQuery(
+    filters = CatalogFilters(
         category=category,
         availability=availability,
         timeframe=timeframe,
@@ -858,15 +866,50 @@ async def indicator_explorer_endpoint(
         include_all_strategies=include_all_strategies,
     )
 
-    try:
-        payload = await asyncio.to_thread(
-            fetch_indicator_catalog,
-            query=query,
-        )
-    except Ta4jServiceError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return await asyncio.to_thread(build_indicator_explorer_snapshot, filters)
 
-    return IndicatorExplorerResponse.model_validate(payload)
+
+@app.get(
+    "/v1/catalog/indicators",
+    response_model=List[IndicatorCatalogIndicator],
+    tags=["analytics"],
+)
+async def catalog_indicators_endpoint(
+    category: Optional[str] = Query(None, description="Filter indicators by category"),
+    availability: Optional[str] = Query(
+        None,
+        description="Filter by availability tier (stable, beta, experimental)",
+    ),
+    timeframe: Optional[str] = Query(None, description="Filter by default timeframe token (e.g., 1H, 4H)"),
+    search: Optional[str] = Query(None, description="Full-text search query"),
+) -> List[IndicatorCatalogIndicator]:
+    filters = CatalogFilters(
+        category=category,
+        availability=availability,
+        timeframe=timeframe,
+        search=search,
+    )
+    return await asyncio.to_thread(list_catalog_indicators, filters)
+
+
+@app.get(
+    "/v1/catalog/strategies",
+    response_model=List[StrategyDefinitionSummary],
+    tags=["analytics"],
+)
+async def catalog_strategies_endpoint(
+    search: Optional[str] = Query(None, description="Full-text search query"),
+    indicator: Optional[str] = Query(None, description="Only include strategies referencing this indicator id"),
+    risk_level: Optional[str] = Query(None, description="Filter by risk level (low, medium, high)"),
+) -> List[StrategyDefinitionSummary]:
+    filters = CatalogFilters(search=search, include_all_strategies=True)
+    indicator_ids = [indicator] if indicator else None
+    return await asyncio.to_thread(
+        list_catalog_strategies,
+        filters,
+        indicator_ids=indicator_ids,
+        risk_level=risk_level,
+    )
 
 
 @app.post(
