@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FC, useMemo } from 'react';
+import { type ChangeEvent, type FC, useMemo, useId } from 'react';
 import { Card } from './Card';
 import { AlertTriangleIcon } from '../icons';
 import { PlanStatus, type GuardrailAuditEvent } from '../../types';
@@ -81,6 +81,10 @@ export const GuardrailCard: FC<GuardrailCardProps> = ({
     onRequestOverride,
     onRefreshHistory,
 }) => {
+    const cardHeadingId = useId();
+    const acknowledgeInputId = useId();
+    const acknowledgeStatusId = useId();
+    const historyHeadingId = useId();
     const copy = useMemo(() => STATUS_COPY[status] ?? STATUS_COPY[PlanStatus.Idle], [status]);
     const sortedHistory = useMemo(() => {
         if (!Array.isArray(history) || history.length === 0) {
@@ -103,6 +107,7 @@ export const GuardrailCard: FC<GuardrailCardProps> = ({
             title="ناحیه یادآوری Guardrail/Compliance"
             icon={<AlertTriangleIcon className="w-5 h-5 text-amber-500" />}
             className="bg-amber-50 dark:bg-amber-900/50 border-amber-200 dark:border-amber-800"
+            headingId={cardHeadingId}
         >
             <div className="flex items-start justify-between gap-3">
                 <div>
@@ -113,16 +118,22 @@ export const GuardrailCard: FC<GuardrailCardProps> = ({
             </div>
 
             <div className="mt-4 space-y-3 text-sm">
-                <label className="flex items-center justify-between gap-3">
+                <label className="flex items-center justify-between gap-3" htmlFor={acknowledgeInputId}>
                     <span className="text-amber-900 dark:text-amber-100">تأییدیه ریسک</span>
                     <input
+                        id={acknowledgeInputId}
                         type="checkbox"
                         checked={acknowledged}
                         onChange={handleToggle}
                         className="rounded text-indigo-600 focus:ring-indigo-500"
+                        aria-describedby={acknowledgeStatusId}
                     />
                 </label>
-                <div className="text-xs text-amber-900/80 dark:text-amber-100/70">
+                <div
+                    id={acknowledgeStatusId}
+                    className="text-xs text-amber-900/80 dark:text-amber-100/70"
+                    aria-live="polite"
+                >
                     {acknowledged
                         ? 'تأیید ثبت شد؛ می‌توانید در صورت نیاز Override ارسال کنید.'
                         : 'بدون تأییدیه، اجرای پلن بعدی یا Override مسدود است.'}
@@ -135,6 +146,8 @@ export const GuardrailCard: FC<GuardrailCardProps> = ({
                             ? 'bg-red-200 text-red-700 cursor-not-allowed dark:bg-red-900/40'
                             : 'bg-red-500 hover:bg-red-600 text-white'
                     }`}
+                    aria-disabled={disableOverride || overrideRequested}
+                    aria-live="polite"
                 >
                     {overrideRequested ? 'Override ثبت شد' : 'Override Cooldown'}
                 </button>
@@ -145,9 +158,15 @@ export const GuardrailCard: FC<GuardrailCardProps> = ({
                 )}
             </div>
 
-            <div className="mt-5 border-t border-amber-200/70 pt-4 text-xs dark:border-amber-800/70">
+            <div
+                className="mt-5 border-t border-amber-200/70 pt-4 text-xs dark:border-amber-800/70"
+                aria-live="polite"
+                aria-busy={isHistoryLoading}
+            >
                 <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">تاریخچه رویدادها</p>
+                    <p id={historyHeadingId} className="text-sm font-semibold text-amber-900 dark:text-amber-100">
+                        تاریخچه رویدادها
+                    </p>
                     <div className="flex items-center gap-2 text-[0.65rem]">
                         {lastFetchedLabel && (
                             <span className="text-amber-800/70 dark:text-amber-200/80">به‌روزرسانی: {lastFetchedLabel}</span>
@@ -173,7 +192,7 @@ export const GuardrailCard: FC<GuardrailCardProps> = ({
                     <p className="mt-3 text-amber-800/70 dark:text-amber-200/80">هنوز رویدادی ثبت نشده است.</p>
                 )}
                 {!historyError && sortedHistory.length > 0 && (
-                    <ul className="mt-3 space-y-3">
+                    <ul className="mt-3 space-y-3" aria-labelledby={historyHeadingId}>
                         {sortedHistory.slice(0, 10).map((event) => {
                             const eventCopy = describeGuardrailEvent(event.eventType);
                             const payloadSummary = summarizeGuardrailPayload(event.payload);

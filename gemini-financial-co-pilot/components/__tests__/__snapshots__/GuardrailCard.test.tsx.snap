@@ -1,8 +1,10 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`GuardrailCard > matches snapshot 1`] = `
-<div
+<section
+  aria-labelledby="_r_0_"
   class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm bg-amber-50 dark:bg-amber-900/50 border-amber-200 dark:border-amber-800"
+  role="region"
 >
   <div
     class="flex items-center mb-3 text-gray-800 dark:text-gray-100"
@@ -27,6 +29,7 @@ exports[`GuardrailCard > matches snapshot 1`] = `
     </span>
     <h3
       class="font-semibold text-base"
+      id="_r_0_"
     >
       ناحیه یادآوری Guardrail/Compliance
     </h3>
@@ -61,6 +64,7 @@ exports[`GuardrailCard > matches snapshot 1`] = `
     >
       <label
         class="flex items-center justify-between gap-3"
+        for="_r_1_"
       >
         <span
           class="text-amber-900 dark:text-amber-100"
@@ -68,16 +72,22 @@ exports[`GuardrailCard > matches snapshot 1`] = `
           تأییدیه ریسک
         </span>
         <input
+          aria-describedby="_r_2_"
           class="rounded text-indigo-600 focus:ring-indigo-500"
+          id="_r_1_"
           type="checkbox"
         />
       </label>
       <div
+        aria-live="polite"
         class="text-xs text-amber-900/80 dark:text-amber-100/70"
+        id="_r_2_"
       >
         بدون تأییدیه، اجرای پلن بعدی یا Override مسدود است.
       </div>
       <button
+        aria-disabled="true"
+        aria-live="polite"
         class="w-full text-xs px-3 py-2 rounded-md font-semibold transition-colors bg-red-200 text-red-700 cursor-not-allowed dark:bg-red-900/40"
         disabled=""
       >
@@ -89,6 +99,37 @@ exports[`GuardrailCard > matches snapshot 1`] = `
         کول‌داون فعال است؛ برای ادامه باید تایید یا Override انجام شود.
       </p>
     </div>
+    <div
+      aria-busy="false"
+      aria-live="polite"
+      class="mt-5 border-t border-amber-200/70 pt-4 text-xs dark:border-amber-800/70"
+    >
+      <div
+        class="flex items-center justify-between gap-3"
+      >
+        <p
+          class="text-sm font-semibold text-amber-900 dark:text-amber-100"
+          id="_r_3_"
+        >
+          تاریخچه رویدادها
+        </p>
+        <div
+          class="flex items-center gap-2 text-[0.65rem]"
+        >
+          <button
+            class="rounded-md border px-2 py-1 transition-colors border-amber-300 text-amber-700 hover:bg-amber-100/70 dark:border-amber-700 dark:text-amber-200 dark:hover:bg-amber-900/40"
+            type="button"
+          >
+            تازه‌سازی
+          </button>
+        </div>
+      </div>
+      <p
+        class="mt-3 text-amber-800/70 dark:text-amber-200/80"
+      >
+        هنوز رویدادی ثبت نشده است.
+      </p>
+    </div>
   </div>
-</div>
+</section>
 `;

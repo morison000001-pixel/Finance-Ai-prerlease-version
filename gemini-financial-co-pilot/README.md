@@ -13,6 +13,18 @@ This package contains the React/Vite prototype front-end for the Gemini-powered 
 - Compliance banner that blocks live execution until backend disclaimers are accepted, plus inline warning/error callouts per bot message.
 - Rich bot responses with plan metrics, market/psychology cards, fusion signals, and downloadable artifacts.
 - Technical dashboard mock with toggleable overlays and guardrail event timeline.
+- Lazy-loaded analytics/download cards keep the guardrail compliance panel responsive while trimming the main bundle.
+- Screen-reader friendly guardrail history with ARIA live regions, labelled timelines, and override state announcements.
+
+## Compliance Banner Behaviour
+
+The chat interface elevates guardrail disclaimers through a dedicated banner that blocks risky executions until the user acknowledges the current policy text. The banner presents distinct visual states and copy for Persian (RTL) and English readers and announces every transition to assistive technology via ARIA live regions.
+
+- **Warning:** surfaced whenever the backend requires a fresh acknowledgement. Action buttons stay disabled and the guardrail card mirrors that status.
+- **Error:** network or policy rejections render a red banner with remediation guidance; once the backend clears, the banner automatically downgrades to the warning/ready state.
+- **Cooldown:** when strategy cooldowns trigger, the banner links to the guardrail history timeline so operators can audit the blocking events.
+
+> ℹ️  Use `npm run test -- GuardrailCard` to verify the ARIA wiring and label propagation for the acknowledgement flows.
 
 ## Getting Started
 

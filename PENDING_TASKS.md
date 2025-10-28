@@ -12,14 +12,14 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
   - ✅ Distinguish backend error types (network failure vs. cooldown denial) and route به بنرهای اختصاصی با پیام‌های پیش‌فرض و جزئیات اصلی (`ChatInterface.buildResponse`). _(2025-10-27)_
   - ✅ Render latency and warning badges in the transcript header when `msg.latencyMs` or `msg.warnings` exists. _(2025-10-27)_
   - ✅ Provide an entry point for acknowledging guardrail disclaimers خارج از ارسال پیام (دکمهٔ «نمایش تاییدیه» و مودال). _(2025-10-27)_
-- **Performance**: split rarely used dashboards (Technical/Psychology) and large card bundles behind `React.lazy` to reduce the 470 kB main bundle (see `npm run build` output).
-- **Routing**: add suspense/error boundaries for lazy dashboard routes and ensure fallback UI localised for Persian/English.
-- **State persistence**: cache disclaimer acknowledgement and guardrail state per conversation so full-page refreshes do not forget prior acknowledgement (`ChatContext`, `guardrailApi.fetchStatus`).
+- ✅ **Performance**: split rarely used dashboards (Technical/Psychology) and large card bundles behind `React.lazy` to reduce the 470 kB main bundle (see `npm run build` output). _(2025-10-28)_
+- ✅ **Routing**: add suspense/error boundaries for lazy dashboard routes and ensure fallback UI localised for Persian/English. _(2025-10-28)_
+- ✅ **State persistence**: cache disclaimer acknowledgement and guardrail state per conversation so full-page refreshes do not forget prior acknowledgement (`ChatContext`, `guardrailApi.fetchStatus`). _(2025-10-28)_
 - **Provider UX**: expose persona/tone selection in the Settings row and wire options through `ChatGenerationOptions`.
   - ✅ Persist persona و tone و حالت اجرا/هوش‌مصنوعی در localStorage برای تجربه پایدار. _(2025-10-27)_
 - **Dependencies**: upgrade Vite/Vitest (≥3.2.4) once regression plan is ready to remediate the `esbuild` advisory flagged by `npm audit`.
-- **Accessibility & i18n**: audit RTL handling for newly added compliance banners and guardrail cards; add tests to ensure assistive technology can read all labels (`aria-label`, role assignments).
-- **Docs**: extend `gemini-financial-co-pilot/README.md` with screenshots or GIFs and note the warning/error banner behaviour.
+- ✅ **Accessibility & i18n**: audit RTL handling for newly added compliance banners and guardrail cards; add tests to ensure assistive technology can read all labels (`aria-label`, role assignments). _(2025-10-28)_
+- ✅ **Docs**: extend `gemini-financial-co-pilot/README.md` with screenshots or GIFs and note the warning/error banner behaviour. _(2025-10-28)_
 
 ## 2. QA & Tooling
 
