@@ -1,8 +1,14 @@
 import { type ChangeEvent, type FC, useMemo } from 'react';
 import { Card } from './Card';
 import { AlertTriangleIcon } from '../icons';
-import { PlanStatus, type GuardrailAuditEvent, type GuardrailAuditEventType } from '../../types';
+import { PlanStatus, type GuardrailAuditEvent } from '../../types';
 import { PlanStatusDisplay } from '../common/PlanStatusDisplay';
+import {
+    describeGuardrailEvent,
+    summarizeGuardrailPayload,
+    formatGuardrailEventTimestamp,
+    getGuardrailEventEpoch,
+} from '../guardrailUtils';
 
 interface GuardrailCardProps {
     status: PlanStatus;
@@ -46,62 +52,6 @@ const STATUS_COPY: Record<PlanStatus, { headline: string; detail: string }> = {
     },
 };
 
-const EVENT_COPY: Record<GuardrailAuditEventType, { title: string; detail: string }> = {
-    signal_disclaimer_acknowledged: {
-        title: 'تایید مفاد سیگنال ثبت شد.',
-        detail: 'کاربر مفاد سیگنال را تایید کرده است.',
-    },
-    signal_disclaimer_revoked: {
-        title: 'تایید مفاد سیگنال لغو شد.',
-        detail: 'تاییدیه اعلام شده لغو شده است.',
-    },
-    guardrail_acknowledged: {
-        title: 'تایید Guardrail ثبت شد.',
-        detail: 'تاییدیه الزامات Guardrail انجام شد.',
-    },
-    guardrail_acknowledgement_revoked: {
-        title: 'تایید Guardrail لغو شد.',
-        detail: 'Guardrail بدون تایید باقی مانده است.',
-    },
-    override_requested: {
-        title: 'درخواست Override ارسال شد.',
-        detail: 'درخواست بررسی دستی برای خروج از کول‌داون ثبت شده است.',
-    },
-    override_failed: {
-        title: 'درخواست Override ناموفق بود.',
-        detail: 'سیستم قادر به ثبت Override نبود یا رد شد.',
-    },
-};
-
-const buildEventCopy = (eventType: GuardrailAuditEventType) =>
-    EVENT_COPY[eventType] ?? {
-        title: 'رویداد Guardrail ثبت شد.',
-        detail: 'برای جزئیات بیشتر به Payload مراجعه کنید.',
-    };
-
-const parseTimestamp = (value?: string): number => {
-    if (!value) {
-        return 0;
-    }
-    const parsed = Date.parse(value);
-    return Number.isNaN(parsed) ? 0 : parsed;
-};
-
-const formatHistoryTimestamp = (raw?: string): string => {
-    if (!raw) {
-        return 'نامشخص';
-    }
-    try {
-        return new Date(raw).toLocaleString('fa-IR', {
-            dateStyle: 'short',
-            timeStyle: 'short',
-        });
-    } catch (error) {
-        console.warn('Failed to format guardrail event timestamp', error);
-        return raw;
-    }
-};
-
 const formatLastFetchedAt = (timestamp: number | null): string | null => {
     if (!timestamp) {
         return null;
@@ -115,19 +65,6 @@ const formatLastFetchedAt = (timestamp: number | null): string | null => {
         console.warn('Failed to format guardrail history fetched timestamp', error);
         return null;
     }
-};
-
-const summarizePayload = (payload: Record<string, unknown> | undefined): string | null => {
-    if (!payload || typeof payload !== 'object') {
-        return null;
-    }
-    const entries = Object.entries(payload)
-        .filter(([_, value]) => value !== undefined && value !== null)
-        .map(([key, value]) => `${key}: ${String(value)}`);
-    if (entries.length === 0) {
-        return null;
-    }
-    return entries.join(' • ');
 };
 
 export const GuardrailCard: FC<GuardrailCardProps> = ({
@@ -150,8 +87,8 @@ export const GuardrailCard: FC<GuardrailCardProps> = ({
             return [] as GuardrailAuditEvent[];
         }
         return [...history].sort((first, second) => {
-            const firstTime = parseTimestamp(first.eventTimestamp ?? first.receivedAt);
-            const secondTime = parseTimestamp(second.eventTimestamp ?? second.receivedAt);
+            const firstTime = getGuardrailEventEpoch(first);
+            const secondTime = getGuardrailEventEpoch(second);
             return secondTime - firstTime;
         });
     }, [history]);
@@ -238,8 +175,8 @@ export const GuardrailCard: FC<GuardrailCardProps> = ({
                 {!historyError && sortedHistory.length > 0 && (
                     <ul className="mt-3 space-y-3">
                         {sortedHistory.slice(0, 10).map((event) => {
-                            const eventCopy = buildEventCopy(event.eventType);
-                            const payloadSummary = summarizePayload(event.payload);
+                            const eventCopy = describeGuardrailEvent(event.eventType);
+                            const payloadSummary = summarizeGuardrailPayload(event.payload);
                             return (
                                 <li
                                     key={event.eventId ?? `${event.eventType}-${event.eventTimestamp ?? event.receivedAt}`}
@@ -251,6 +188,11 @@ export const GuardrailCard: FC<GuardrailCardProps> = ({
                                             <p className="mt-0.5 text-[0.7rem] text-amber-800/80 dark:text-amber-100/70">
                                                 {eventCopy.detail}
                                             </p>
+                                            {event.eventId && (
+                                                <p className="mt-1 text-[0.65rem] text-amber-700 dark:text-amber-200">
+                                                    شناسه: {event.eventId}
+                                                </p>
+                                            )}
                                             {payloadSummary && (
                                                 <p className="mt-1 text-[0.65rem] text-amber-800/70 dark:text-amber-200/70">
                                                     {payloadSummary}
@@ -258,7 +200,7 @@ export const GuardrailCard: FC<GuardrailCardProps> = ({
                                             )}
                                         </div>
                                         <span className="flex-shrink-0 text-[0.65rem] text-amber-700 dark:text-amber-200">
-                                            {formatHistoryTimestamp(event.eventTimestamp ?? event.receivedAt)}
+                                            {formatGuardrailEventTimestamp(event.eventTimestamp ?? event.receivedAt)}
                                         </span>
                                     </div>
                                 </li>
