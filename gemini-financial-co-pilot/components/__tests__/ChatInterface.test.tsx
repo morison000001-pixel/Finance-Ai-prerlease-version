@@ -585,6 +585,7 @@ describe('ChatInterface compliance flow', () => {
         await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
 
         await screen.findByText('تایید Guardrail ثبت شد.');
+        expect(screen.getByText('شناسه: evt-guardrail-1')).toBeInTheDocument();
         expect(screen.getByText('acknowledged: true')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'تازه‌سازی' })).toBeEnabled();
     });

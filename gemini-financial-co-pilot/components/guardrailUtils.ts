@@ -62,7 +62,9 @@ export const formatGuardrailEventTimestamp = (raw?: string): string => {
     }
 };
 
-export const getGuardrailEventEpoch = (event: Pick<GuardrailAuditEvent, 'eventTimestamp' | 'receivedAt'>): number => {
+type GuardrailTimestampSource = Partial<Pick<GuardrailAuditEvent, 'eventTimestamp' | 'receivedAt'>>;
+
+export const getGuardrailEventEpoch = (event: GuardrailTimestampSource): number => {
     const raw = event.eventTimestamp ?? event.receivedAt;
     if (!raw) {
         return 0;
