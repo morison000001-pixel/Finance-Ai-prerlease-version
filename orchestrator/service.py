@@ -140,7 +140,23 @@ def orchestrate_prompt(
     requires_disclaimer = signal_disclaimer_required(intent_result, plan)
     disclaimer_text = signal_disclaimer_text() if requires_disclaimer else None
 
-    if execute and requires_disclaimer and not signal_disclaimer_acknowledged:
+    behaviour_store = BehaviourStore.from_env()
+    guardrail_state: Optional[Dict[str, Any]] = None
+    effective_disclaimer_acknowledged = bool(signal_disclaimer_acknowledged)
+
+    if (
+        behaviour_store is not None
+        and conversation_id
+        and not effective_disclaimer_acknowledged
+    ):
+        try:
+            guardrail_state = behaviour_store.fetch_guardrail_state(conversation_id)
+        except Exception:
+            guardrail_state = None
+        if guardrail_state and guardrail_state.get("acknowledged"):
+            effective_disclaimer_acknowledged = True
+
+    if execute and requires_disclaimer and not effective_disclaimer_acknowledged:
         raise GuardrailViolation(
             code="SignalDisclaimerRequired",
             message="Risk disclaimer acknowledgement required before executing signal jobs",
@@ -158,8 +174,6 @@ def orchestrate_prompt(
     )
 
     execution: Optional[Dict[str, Any]] = None
-
-    behaviour_store = BehaviourStore.from_env()
     behaviour_profile = behaviour_store.fetch_profile(user_id) if behaviour_store else None
     active_cooldown = behaviour_store.get_active_cooldown(user_id) if behaviour_store else None
     coach_settings = behaviour_store.get_coach_settings(user_id) if behaviour_store else None
@@ -222,7 +236,7 @@ def orchestrate_prompt(
         compliance = envelope.setdefault("metadata", {}).setdefault("compliance", {})
         compliance["signal_disclaimer"] = disclaimer_text or signal_disclaimer_text()
         compliance["ack_required"] = True
-        compliance["acknowledged"] = bool(signal_disclaimer_acknowledged)
+    compliance["acknowledged"] = effective_disclaimer_acknowledged
 
     sentiment = classify_sentiment(prompt)
     envelope.setdefault("metadata", {}).setdefault("sentiment", {
@@ -619,8 +633,8 @@ def orchestrate_prompt(
 
     _persist_guardrail_state(
         store=behaviour_store,
-        conversation_id=conversation_id,
-        acknowledged=signal_disclaimer_acknowledged if requires_disclaimer else None,
+    conversation_id=conversation_id,
+    acknowledged=effective_disclaimer_acknowledged if requires_disclaimer else None,
         plan_status=plan_status,
         cooldown_active=cooldown_active_flag,
     )

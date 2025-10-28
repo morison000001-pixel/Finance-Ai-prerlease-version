@@ -29,10 +29,16 @@ class _BehaviourStoreStub:
         self.guardrail_calls: list[tuple[str, Dict[str, Any]]] = []
         self._cooldown: Optional[Dict[str, Any]] = None
         self._pending_follow_up: Optional[Dict[str, Any]] = None
+        self._guardrail_state: Dict[str, Dict[str, Any]] = {}
 
     def upsert_guardrail_state(self, conversation_id: str, **kwargs: Any) -> Dict[str, Any]:
-        self.guardrail_calls.append((conversation_id, kwargs))
-        return kwargs
+        state = {**self._guardrail_state.get(conversation_id, {}), **kwargs}
+        self._guardrail_state[conversation_id] = state
+        self.guardrail_calls.append((conversation_id, state))
+        return state
+
+    def fetch_guardrail_state(self, conversation_id: str) -> Optional[Dict[str, Any]]:
+        return self._guardrail_state.get(conversation_id)
 
     def fetch_profile(self, user_id: str) -> Optional[Dict[str, Any]]:  # pragma: no cover - deterministic stub
         return None
@@ -292,6 +298,45 @@ def test_signal_disclaimer_requires_ack_before_execution(monkeypatch):
 
     assert excinfo.value.code == "SignalDisclaimerRequired"
     assert excinfo.value.details["disclaimer"] == signal_disclaimer_text()
+
+
+def test_signal_disclaimer_respects_persisted_ack(monkeypatch):
+    monkeypatch.setenv("AI_ALLOWED_SYMBOLS", "SOLUSDT")
+    intent = IntentResult(
+        intent="Signal",
+        confidence=0.9,
+        entities={"symbol": "SOLUSDT", "lookback": "10d"},
+        clarifications=[],
+        prompt="signal",
+    )
+    plan = SimpleNamespace(
+        plan_id="plan-ack",
+        jobs=[{"type": "Signal", "payload": {"symbol": "SOLUSDT", "dataset": {"lookback": "10d"}, "ml_filter": _valid_ml_filter_payload()}}],
+        post_processors=[],
+    )
+    store_stub = _BehaviourStoreStub()
+    store_stub._guardrail_state["conv-ack"] = {
+        "acknowledged": True,
+        "cooldown_active": False,
+        "plan_status": GuardrailPlanStatus.IDLE.value,
+        "updated_at": "2099-01-01T00:00:00+00:00",
+    }
+
+    _stub_orchestrator(monkeypatch, intent, plan, behaviour_store_stub=store_stub)
+
+    envelope = orchestrate_prompt(
+        "signal",
+        user_id="user-ack",
+        conversation_id="conv-ack",
+        execute=True,
+    )
+
+    compliance = envelope["metadata"].get("compliance", {})
+    assert compliance["acknowledged"] is True
+
+    persisted_state = store_stub.fetch_guardrail_state("conv-ack")
+    assert persisted_state is not None
+    assert persisted_state.get("acknowledged") is True
 
 
 def test_signal_disclaimer_metadata_included(monkeypatch):
