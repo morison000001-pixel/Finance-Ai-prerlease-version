@@ -358,6 +358,56 @@ describe('ChatInterface compliance flow', () => {
         consoleErrorSpy.mockRestore();
     });
 
+    it('locks override controls once override request succeeds', async () => {
+        const generateReply = vi
+            .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
+            .mockResolvedValue({
+                text: 'کول‌داون فعال شد',
+                provider: 'backend',
+                data: {
+                    planStatus: PlanStatus.Cooldown,
+                },
+            });
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for tests',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        render(
+            <ChatTestProvider chatProvider={mockChatProvider}>
+                <ChatInterface />
+            </ChatTestProvider>,
+        );
+
+        const dryRunSwitch = await screen.findByLabelText('Dry-Run');
+        await user.click(dryRunSwitch);
+
+        const textarea = screen.getByPlaceholderText('هرچیزی بپرسید...');
+        await user.type(textarea, 'درخواست Override موفق');
+        await user.keyboard('{Enter}');
+
+        await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
+
+        const acknowledgeCheckbox = await screen.findByRole('checkbox', { name: 'تأییدیه ریسک' });
+        await user.click(acknowledgeCheckbox);
+
+        const overrideButton = await screen.findByRole('button', { name: 'Override Cooldown' });
+        await user.click(overrideButton);
+
+        await waitFor(() => expect(overrideButton).toBeDisabled());
+        expect(overrideButton).toHaveTextContent('Override ثبت شد');
+        expect(auditApiMock.recordGuardrailEvent).toHaveBeenCalledWith(
+            expect.objectContaining({
+                conversationId: 'conv-1',
+                eventType: 'override_requested',
+            }),
+        );
+    });
+
     it('falls back to error response when provider throws', async () => {
         const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
@@ -391,6 +441,99 @@ describe('ChatInterface compliance flow', () => {
 
         expect(consoleErrorSpy).toHaveBeenCalled();
         consoleErrorSpy.mockRestore();
+    });
+
+    it('surfaces policy guidance when provider returns guardrail policy errors', async () => {
+        const generateReply = vi
+            .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
+            .mockResolvedValue({
+                text: 'پاسخ با خطای سیاست',
+                provider: 'backend',
+                data: {
+                    planStatus: PlanStatus.Idle,
+                },
+                errors: ['Policy violation: leverage cap exceeded'],
+            });
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for tests',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        render(
+            <ChatTestProvider chatProvider={mockChatProvider}>
+                <ChatInterface />
+            </ChatTestProvider>,
+        );
+
+        const textarea = screen.getByPlaceholderText('هرچیزی بپرسید...');
+        await user.type(textarea, 'پیام با خطای سیاست');
+        await user.keyboard('{Enter}');
+
+        await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
+
+        await screen.findByText('هشدار سیاست');
+        expect(
+            await screen.findByText(
+                /در این درخواست محدودیت‌های سیاستی یا گاردریل فعال شده است\. پیام‌های زیر را بررسی کرده و اقدامات لازم را انجام دهید\./,
+            ),
+        ).toBeInTheDocument();
+    const policyErrors = await screen.findAllByText(/Policy violation: leverage cap exceeded/);
+    expect(policyErrors.length).toBeGreaterThan(0);
+    });
+
+    it('hydrates guardrail state from fetch status on mount', async () => {
+        const timestamp = new Date().toISOString();
+        guardrailApiMock.fetchStatus.mockResolvedValueOnce({
+            conversationId: 'conv-1',
+            status: PlanStatus.Cooldown,
+            acknowledged: true,
+            cooldownActive: true,
+            lastUpdated: timestamp,
+        });
+
+        const generateReply = vi
+            .fn<(history: Message[], options?: unknown) => Promise<ChatCompletion>>()
+            .mockResolvedValue({
+                text: 'کول‌داون فعال شده است.',
+                provider: 'backend',
+                data: {
+                    planStatus: PlanStatus.Cooldown,
+                },
+            });
+
+        const mockChatProvider: ChatCompletionProvider = {
+            id: 'backend',
+            name: 'Backend',
+            description: 'Mock backend for tests',
+            generateReply,
+        };
+
+        const user = userEvent.setup();
+        render(
+            <ChatTestProvider chatProvider={mockChatProvider}>
+                <ChatInterface />
+            </ChatTestProvider>,
+        );
+
+        expect(await screen.findByTestId('conversation-cooldown-badge')).toBeInTheDocument();
+
+        const dryRunSwitch = await screen.findByLabelText('Dry-Run');
+        await user.click(dryRunSwitch);
+
+        const textarea = screen.getByPlaceholderText('هرچیزی بپرسید...');
+        await user.type(textarea, 'پیام آزمایشی');
+        await user.keyboard('{Enter}');
+
+        await waitFor(() => expect(generateReply).toHaveBeenCalledTimes(1));
+
+        const acknowledgeCheckbox = await screen.findByRole('checkbox', { name: 'تأییدیه ریسک' });
+        expect(acknowledgeCheckbox).toBeChecked();
+        const cooldownMessages = await screen.findAllByText('کول‌داون فعال شده است.');
+        expect(cooldownMessages.length).toBeGreaterThan(0);
     });
 
     it('renders guardrail audit history entries fetched for the active conversation', async () => {
