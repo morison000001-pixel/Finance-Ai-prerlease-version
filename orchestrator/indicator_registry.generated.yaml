@@ -252,11 +252,11 @@ indicators:
   constructors:
   - parameters:
     - name: indicators
-      type: '[Lorg.ta4j.core.Indicator;'
+      type: java.util.List
       varargs: false
   - parameters:
     - name: indicators
-      type: java.util.List
+      type: '[Lorg.ta4j.core.Indicator;'
       varargs: false
   tags:
   - ta4j
@@ -271,14 +271,6 @@ indicators:
   package: org.ta4j.core.indicators
   constructors:
   - parameters:
-    - name: series
-      type: org.ta4j.core.BarSeries
-      varargs: false
-  - parameters:
-    - name: indicator
-      type: org.ta4j.core.Indicator
-      varargs: false
-  - parameters:
     - name: indicator
       type: org.ta4j.core.Indicator
       varargs: false
@@ -287,6 +279,14 @@ indicators:
       varargs: false
     - name: barCountSma2
       type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
       varargs: false
   tags:
   - ta4j
@@ -528,6 +528,13 @@ indicators:
     - name: barSeries
       type: org.ta4j.core.BarSeries
       varargs: false
+    - name: position
+      type: org.ta4j.core.Position
+      varargs: false
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
     - name: tradingRecord
       type: org.ta4j.core.TradingRecord
       varargs: false
@@ -540,13 +547,6 @@ indicators:
       varargs: false
     - name: tradingRecord
       type: org.ta4j.core.TradingRecord
-      varargs: false
-  - parameters:
-    - name: barSeries
-      type: org.ta4j.core.BarSeries
-      varargs: false
-    - name: position
-      type: org.ta4j.core.Position
       varargs: false
   tags:
   - ta4j
@@ -834,8 +834,8 @@ indicators:
     - name: barCount
       type: int
       varargs: false
-    - name: strictType
-      type: org.ta4j.core.indicators.helpers.ConvergenceDivergenceIndicator$ConvergenceDivergenceStrictType
+    - name: type
+      type: org.ta4j.core.indicators.helpers.ConvergenceDivergenceIndicator$ConvergenceDivergenceType
       varargs: false
   - parameters:
     - name: ref
@@ -847,8 +847,8 @@ indicators:
     - name: barCount
       type: int
       varargs: false
-    - name: type
-      type: org.ta4j.core.indicators.helpers.ConvergenceDivergenceIndicator$ConvergenceDivergenceType
+    - name: strictType
+      type: org.ta4j.core.indicators.helpers.ConvergenceDivergenceIndicator$ConvergenceDivergenceStrictType
       varargs: false
   - parameters:
     - name: ref
@@ -979,25 +979,25 @@ indicators:
     - name: barSeries
       type: org.ta4j.core.BarSeries
       varargs: false
+    - name: position
+      type: org.ta4j.core.Position
+      varargs: false
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: tradingRecord
+      type: org.ta4j.core.TradingRecord
+      varargs: false
+  - parameters:
+    - name: barSeries
+      type: org.ta4j.core.BarSeries
+      varargs: false
     - name: tradingRecord
       type: org.ta4j.core.TradingRecord
       varargs: false
     - name: finalIndex
       type: int
-      varargs: false
-  - parameters:
-    - name: barSeries
-      type: org.ta4j.core.BarSeries
-      varargs: false
-    - name: tradingRecord
-      type: org.ta4j.core.TradingRecord
-      varargs: false
-  - parameters:
-    - name: barSeries
-      type: org.ta4j.core.BarSeries
-      varargs: false
-    - name: position
-      type: org.ta4j.core.Position
       varargs: false
   tags:
   - ta4j
@@ -1076,9 +1076,6 @@ indicators:
     - name: indicator
       type: org.ta4j.core.Indicator
       varargs: false
-    - name: percentageThreshold
-      type: org.ta4j.core.num.Num
-      varargs: false
   - parameters:
     - name: indicator
       type: org.ta4j.core.Indicator
@@ -1089,6 +1086,9 @@ indicators:
   - parameters:
     - name: indicator
       type: org.ta4j.core.Indicator
+      varargs: false
+    - name: percentageThreshold
+      type: org.ta4j.core.num.Num
       varargs: false
   tags:
   - ta4j
@@ -1399,25 +1399,6 @@ indicators:
   package: org.ta4j.core.indicators
   constructors:
   - parameters:
-    - name: price
-      type: org.ta4j.core.Indicator
-      varargs: false
-    - name: barCount
-      type: int
-      varargs: false
-    - name: alpha
-      type: double
-      varargs: false
-    - name: beta
-      type: double
-      varargs: false
-    - name: gamma
-      type: double
-      varargs: false
-    - name: delta
-      type: double
-      varargs: false
-  - parameters:
     - name: ref
       type: org.ta4j.core.Indicator
       varargs: false
@@ -1489,6 +1470,25 @@ indicators:
     - name: beta
       type: double
       varargs: false
+  - parameters:
+    - name: price
+      type: org.ta4j.core.Indicator
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+    - name: alpha
+      type: double
+      varargs: false
+    - name: beta
+      type: double
+      varargs: false
+    - name: gamma
+      type: double
+      varargs: false
+    - name: delta
+      type: double
+      varargs: false
   tags:
   - ta4j
   inputs: []
@@ -1558,6 +1558,20 @@ indicators:
   inputs: []
   parameters: {}
   supported_timeframes: []
+- id: fusion.signal_matrix.v1
+  name: ماتریس فیوژن سیگنال
+  category: fusion
+  description: ترکیب سیگنال‌های تکنیکال و احساسات با امتیازدهی وزنی پویا.
+  ta4j_class: ai.finance.ta4j.service.fusion.SignalMatrixV1Indicator
+  inputs: []
+  parameters: {}
+  supported_timeframes:
+  - 4h
+  - 1d
+  tags:
+  - fusion
+  - risk
+  - ta4j_service
 - id: gain
   name: Gain
   category: uncategorized
@@ -1792,6 +1806,10 @@ indicators:
     - name: series
       type: org.ta4j.core.BarSeries
       varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
     - name: conversionLine
       type: org.ta4j.core.indicators.ichimoku.IchimokuTenkanSenIndicator
       varargs: false
@@ -1811,10 +1829,6 @@ indicators:
     - name: barCountBaseLine
       type: int
       varargs: false
-  - parameters:
-    - name: series
-      type: org.ta4j.core.BarSeries
-      varargs: false
   tags:
   - ta4j
   inputs: []
@@ -1831,6 +1845,10 @@ indicators:
     - name: series
       type: org.ta4j.core.BarSeries
       varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
     - name: barCount
       type: int
       varargs: false
@@ -1843,10 +1861,6 @@ indicators:
       varargs: false
     - name: barCount
       type: int
-      varargs: false
-  - parameters:
-    - name: series
-      type: org.ta4j.core.BarSeries
       varargs: false
   tags:
   - ta4j
@@ -2347,15 +2361,15 @@ indicators:
     - name: indicator
       type: org.ta4j.core.Indicator
       varargs: false
-  - parameters:
-    - name: indicator
-      type: org.ta4j.core.Indicator
-      varargs: false
     - name: shortBarCount
       type: int
       varargs: false
     - name: longBarCount
       type: int
+      varargs: false
+  - parameters:
+    - name: indicator
+      type: org.ta4j.core.Indicator
       varargs: false
 - id: mass_index
   name: Mass Index
@@ -2469,6 +2483,21 @@ indicators:
   inputs: []
   parameters: {}
   supported_timeframes: []
+- id: ml.sequence_break.v1
+  name: شکست دنباله‌ای ML
+  category: machine-learning
+  description: مدل دنباله‌ای LSTM برای تشخیص شکست سطوح و شکست ترند.
+  ta4j_class: ai.finance.ta4j.service.ml.SequenceBreakV1Indicator
+  inputs: []
+  parameters: {}
+  supported_timeframes:
+  - 15m
+  - 1h
+  tags:
+  - machine-learning
+  - lstm
+  - regime-detection
+  - ta4j_service
 - id: mma
   name: MMA
   category: uncategorized
@@ -2619,6 +2648,20 @@ indicators:
     - name: series
       type: org.ta4j.core.BarSeries
       varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: aF
+      type: org.ta4j.core.num.Num
+      varargs: false
+    - name: maxA
+      type: org.ta4j.core.num.Num
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
     - name: aF
       type: org.ta4j.core.num.Num
       varargs: false
@@ -2627,20 +2670,6 @@ indicators:
       varargs: false
     - name: increment
       type: org.ta4j.core.num.Num
-      varargs: false
-  - parameters:
-    - name: series
-      type: org.ta4j.core.BarSeries
-      varargs: false
-    - name: aF
-      type: org.ta4j.core.num.Num
-      varargs: false
-    - name: maxA
-      type: org.ta4j.core.num.Num
-      varargs: false
-  - parameters:
-    - name: series
-      type: org.ta4j.core.BarSeries
       varargs: false
   tags:
   - ta4j
@@ -2816,6 +2845,20 @@ indicators:
   inputs: []
   parameters: {}
   supported_timeframes: []
+- id: psy.relief_index.v1
+  name: شاخص رهایی احساسات
+  category: psychology
+  description: ترکیب داده‌های احساسات و توییتر برای سنجش شدت فشار روانی.
+  ta4j_class: ai.finance.ta4j.service.psychology.ReliefIndexV1Indicator
+  inputs: []
+  parameters: {}
+  supported_timeframes:
+  - 1d
+  tags:
+  - sentiment
+  - alt-data
+  - psychology
+  - ta4j_service
 - id: pvi
   name: PVI
   category: volume
@@ -2925,17 +2968,6 @@ indicators:
   package: org.ta4j.core.indicators
   constructors:
   - parameters:
-    - name: series
-      type: org.ta4j.core.BarSeries
-      varargs: false
-  - parameters:
-    - name: series
-      type: org.ta4j.core.BarSeries
-      varargs: false
-    - name: surroundingLowerBars
-      type: int
-      varargs: false
-  - parameters:
     - name: indicator
       type: org.ta4j.core.Indicator
       varargs: false
@@ -2947,6 +2979,17 @@ indicators:
       varargs: false
     - name: allowedEqualBars
       type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: surroundingLowerBars
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
       varargs: false
   tags:
   - ta4j
@@ -2961,17 +3004,6 @@ indicators:
   package: org.ta4j.core.indicators
   constructors:
   - parameters:
-    - name: series
-      type: org.ta4j.core.BarSeries
-      varargs: false
-  - parameters:
-    - name: series
-      type: org.ta4j.core.BarSeries
-      varargs: false
-    - name: surroundingHigherBars
-      type: int
-      varargs: false
-  - parameters:
     - name: indicator
       type: org.ta4j.core.Indicator
       varargs: false
@@ -2983,6 +3015,17 @@ indicators:
       varargs: false
     - name: allowedEqualBars
       type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: surroundingHigherBars
+      type: int
+      varargs: false
+  - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
       varargs: false
   tags:
   - ta4j
@@ -3514,6 +3557,13 @@ indicators:
   package: org.ta4j.core.indicators
   constructors:
   - parameters:
+    - name: series
+      type: org.ta4j.core.BarSeries
+      varargs: false
+    - name: barCount
+      type: int
+      varargs: false
+  - parameters:
     - name: rsiIndicator
       type: org.ta4j.core.indicators.RSIIndicator
       varargs: false
@@ -3523,13 +3573,6 @@ indicators:
   - parameters:
     - name: indicator
       type: org.ta4j.core.Indicator
-      varargs: false
-    - name: barCount
-      type: int
-      varargs: false
-  - parameters:
-    - name: series
-      type: org.ta4j.core.BarSeries
       varargs: false
     - name: barCount
       type: int
@@ -3633,6 +3676,50 @@ indicators:
   inputs: []
   parameters: {}
   supported_timeframes: []
+- id: ta.macd_press.v2
+  name: فشار MACD
+  category: momentum
+  description: تحلیل واگرایی هیستوگرام MACD جهت تشخیص فشردگی انرژی بازار.
+  ta4j_class: ai.finance.ta4j.service.indicators.MacdPressV2Indicator
+  inputs: []
+  parameters: {}
+  supported_timeframes:
+  - 4h
+  - 1d
+  tags:
+  - momentum
+  - volatility
+  - ta4j_service
+- id: ta.rsi_regime.v1
+  name: ریژیم RSI تطبیقی
+  category: oscillator
+  description: RSI پویا با تنظیم خودکار آستانه‌ها بر اساس محیط نوسان.
+  ta4j_class: ai.finance.ta4j.service.indicators.RsiRegimeV1Indicator
+  inputs: []
+  parameters: {}
+  supported_timeframes:
+  - 1h
+  - 1d
+  tags:
+  - oscillator
+  - adaptive
+  - ta4j_service
+- id: ta.sma_cross.v1
+  name: تقاطع میانگین متحرک
+  category: trend
+  description: تشخیص تغییر روند با استفاده از تقاطع SMA نمایی سه‌گانه.
+  ta4j_class: ai.finance.ta4j.service.indicators.SmaCrossV1Indicator
+  inputs: []
+  parameters: {}
+  supported_timeframes:
+  - 1h
+  - 4h
+  - 1d
+  tags:
+  - trend
+  - momentum
+  - swing
+  - ta4j_service
 - id: three_black_crows
   name: Three Black Crows
   category: uncategorized
