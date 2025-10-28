@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from .behaviour import BehaviourStore
+from .metrics import record_market_pulse_freshness
 from market_data.news_sentiment import compute_news_sentiment
 
 
@@ -260,6 +261,7 @@ def attach_market_pulse(envelope: Dict[str, Any]) -> None:
         return
 
     snapshot = compute_market_pulse()
+    record_market_pulse_freshness(snapshot.freshness_seconds)
     artifacts = envelope.setdefault("artifacts", {})
     metrics = artifacts.setdefault("metrics", [])
     metrics.append({

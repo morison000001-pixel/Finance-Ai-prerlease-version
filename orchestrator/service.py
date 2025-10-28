@@ -19,6 +19,7 @@ from .coach import (
 from .coach_followups import ensure_next_follow_up
 from .coach_companion import build_companion_payload
 from .executor import ExecutionError, execute_plan
+from .metrics import instrument_prompt
 from .guardrails import (
     GuardrailViolation,
     acquire_execution_slot,
@@ -99,6 +100,7 @@ def _persist_guardrail_state(
         pass
 
 
+@instrument_prompt
 def orchestrate_prompt(
     prompt: str,
     user_id: str = "demo-user",

@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Response
 
 from analytics.feature_store import FeatureStoreUnavailable, list_indicator_leaderboard, list_trade_metrics
 from ml.insights import (
@@ -23,6 +23,7 @@ from ..coach import resolve_persona
 from ..guardrails import GuardrailViolation
 from ..market_pulse import compute_market_pulse
 from ..indicator_registry import load_registry
+from ..metrics import export_metrics
 from ..catalog_service import (
     CatalogFilters,
     build_indicator_explorer_snapshot,
@@ -234,6 +235,14 @@ def healthcheck() -> Dict[str, str]:
     """Lightweight health endpoint for probes."""
 
     return {"status": "ok"}
+
+
+@app.get("/metrics", tags=["system"])
+def metrics_endpoint() -> Response:
+    """Prometheus exposition endpoint for orchestrator metrics."""
+
+    payload = export_metrics()
+    return Response(content=payload, media_type="text/plain; version=0.0.4; charset=utf-8")
 
 
 @app.post("/v1/chat", response_model=ConversationResponse, tags=["chat"])
