@@ -264,6 +264,13 @@ class GuardrailAuditHistoryResponse(BaseModel):
     model_config = ConfigDict(title="GuardrailAuditHistoryResponse", populate_by_name=True)
 
 
+class GuardrailAuditCollectionResponse(BaseModel):
+    conversation_id: Optional[str] = Field(None, alias="conversationId")
+    events: List[GuardrailAuditEvent] = Field(default_factory=list)
+
+    model_config = ConfigDict(title="GuardrailAuditCollectionResponse", populate_by_name=True)
+
+
 class BehaviourMetrics(BaseModel):
     prompts_total: int = 0
     executions_total: int = 0

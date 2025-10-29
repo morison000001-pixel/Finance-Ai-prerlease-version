@@ -44,7 +44,7 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 - **Containerisation**: author Docker/Compose definitions for orchestrator, façade, and auxiliary services; integrate with CI release pipeline. _(Orchestrator stack + worker now available via `docker-compose.orchestrator.yml`; façade packaging still pending.)_
 - ✅ **Event Bus**: Redis Streams adapter shipped (`orchestrator/event_bus.py`, `event_stream.py`) with worker CLI and compose wiring (2025-10-27).
 - ✅ **Memory Store**: PostgreSQL + pgvector backing store implemented (`orchestrator/memory_store.py`) and BehaviourStore bridge now syncs conversation history (2025-10-27).
-- **Compliance APIs**: add REST endpoints to fetch disclaimer history and guardrail override audit trails for admin tooling.
+- ✅ **Compliance APIs**: add REST endpoints to fetch disclaimer history and guardrail override audit trails for admin tooling. _(2025-10-28)_
 - **API Error taxonomy**: standardise error codes for cooldown, guardrail, disclaimer, and quota violations so UI can branch cleanly.
 
 ## 4. Market Intelligence & Behaviour Analytics

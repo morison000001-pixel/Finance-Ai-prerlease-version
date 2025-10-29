@@ -1430,17 +1430,36 @@ class BehaviourStore:
             "updated_at": updated_at,
         }
 
-    def fetch_guardrail_events(self, *, conversation_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    def fetch_guardrail_events(
+        self,
+        *,
+        conversation_id: Optional[str] = None,
+        event_types: Optional[List[str]] = None,
+        limit: Optional[int] = None,
+    ) -> List[Dict[str, Any]]:
         query = "SELECT event_id, conversation_id, event_type, event_timestamp, payload, received_at FROM guardrail_audit_events"
-        params: tuple[Any, ...]
-        if conversation_id:
-            query += " WHERE conversation_id = ? ORDER BY event_timestamp DESC"
-            params = (conversation_id,)
-        else:
-            query += " ORDER BY event_timestamp DESC"
-            params = tuple()
+        conditions: List[str] = []
+        params: List[Any] = []
 
-        cursor = self._connection.execute(query, params)
+        if conversation_id:
+            conditions.append("conversation_id = ?")
+            params.append(conversation_id)
+
+        if event_types:
+            placeholders = ", ".join(["?"] * len(event_types))
+            conditions.append(f"event_type IN ({placeholders})")
+            params.extend(event_types)
+
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+
+        query += " ORDER BY event_timestamp DESC"
+
+        if limit is not None:
+            query += " LIMIT ?"
+            params.append(limit)
+
+        cursor = self._connection.execute(query, tuple(params))
         events: List[Dict[str, Any]] = []
         for event_id, convo_id, event_type, event_ts, payload_raw, received_at in cursor.fetchall():
             try:

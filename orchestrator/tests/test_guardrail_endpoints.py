@@ -254,3 +254,88 @@ def test_guardrail_history_without_store(monkeypatch):
     assert response.status_code == 200
     payload = response.json()
     assert payload == {"conversationId": "conv-missing", "events": []}
+
+
+def test_guardrail_acknowledgements_audit_endpoint_filters(monkeypatch, tmp_path):
+    db_path = _unique_db_path(tmp_path)
+    monkeypatch.setenv("AI_BEHAVIOUR_STORE_PATH", db_path)
+
+    store = BehaviourStore.from_env()
+    assert store is not None
+
+    store.record_guardrail_event(
+        conversation_id="conv-a",
+        event_id="evt-ack-1",
+        event_type="guardrail_acknowledged",
+        event_timestamp="2025-01-01T00:00:00+00:00",
+        payload={"acknowledged": True},
+    )
+    store.record_guardrail_event(
+        conversation_id="conv-a",
+        event_id="evt-ack-2",
+        event_type="guardrail_acknowledgement_revoked",
+        event_timestamp="2025-01-02T00:00:00+00:00",
+        payload={"acknowledged": False},
+    )
+    store.record_guardrail_event(
+        conversation_id="conv-a",
+        event_id="evt-override",
+        event_type="override_requested",
+        event_timestamp="2025-01-03T00:00:00+00:00",
+        payload={"status": "pending"},
+    )
+
+    response = client.get("/guardrail/audit/acknowledgements")
+    assert response.status_code == 200
+    payload = response.json()
+
+    events = payload["events"]
+    assert len(events) == 2
+    assert {event["eventType"] for event in events} == {
+        "guardrail_acknowledged",
+        "guardrail_acknowledgement_revoked",
+    }
+
+
+def test_guardrail_overrides_audit_endpoint_supports_filters(monkeypatch, tmp_path):
+    db_path = _unique_db_path(tmp_path)
+    monkeypatch.setenv("AI_BEHAVIOUR_STORE_PATH", db_path)
+
+    store = BehaviourStore.from_env()
+    assert store is not None
+
+    store.record_guardrail_event(
+        conversation_id="conv-o",
+        event_id="evt-ov-1",
+        event_type="override_requested",
+        event_timestamp="2025-02-01T00:00:00+00:00",
+        payload={"status": "pending"},
+    )
+    store.record_guardrail_event(
+        conversation_id="conv-o",
+        event_id="evt-ov-2",
+        event_type="override_failed",
+        event_timestamp="2025-02-01T01:00:00+00:00",
+        payload={"status": "failed"},
+    )
+    store.record_guardrail_event(
+        conversation_id="conv-x",
+        event_id="evt-other",
+        event_type="guardrail_acknowledged",
+        event_timestamp="2025-02-02T00:00:00+00:00",
+        payload={"acknowledged": True},
+    )
+
+    response = client.get(
+        "/guardrail/audit/overrides",
+        params={"conversationId": "conv-o", "limit": 1},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["conversationId"] == "conv-o"
+    events = payload["events"]
+    assert len(events) == 1
+    # Most recent override event should surface first due to DESC ordering.
+    assert events[0]["eventId"] == "evt-ov-2"
+    assert events[0]["eventType"] == "override_failed"

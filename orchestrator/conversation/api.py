@@ -80,6 +80,7 @@ from .models import (
     GuardrailPlanStatus,
     GuardrailStatusResponse,
     GuardrailAuditEvent,
+    GuardrailAuditCollectionResponse,
 )
 from .history import fetch_conversation_history
 from ..signal_execution import SignalExecutionError, submit_signal_execution
@@ -95,6 +96,20 @@ app = FastAPI(
 
 DEFAULT_GUARDRAIL_PLAN_STATUS = GuardrailPlanStatus.IDLE
 IN_PROGRESS_GUARDRAIL_PLAN_STATUS = GuardrailPlanStatus.IN_PROGRESS
+
+
+ACKNOWLEDGEMENT_EVENT_TYPES = [
+    "guardrail_acknowledged",
+    "guardrail_acknowledgement_revoked",
+]
+
+
+OVERRIDE_EVENT_TYPES = [
+    "override_requested",
+    "override_approved",
+    "override_rejected",
+    "override_failed",
+]
 
 
 def _timestamp_ms_to_datetime(timestamp_ms: int) -> datetime:
@@ -393,12 +408,67 @@ async def guardrail_history_endpoint(
     if store is None:
         return GuardrailAuditHistoryResponse(conversation_id=conversation_id, events=[])
 
-    events = await asyncio.to_thread(store.fetch_guardrail_events, conversation_id=conversation_id)
-    limited = events[:limit]
+    events = await asyncio.to_thread(
+        store.fetch_guardrail_events,
+        conversation_id=conversation_id,
+        limit=limit,
+    )
 
     return GuardrailAuditHistoryResponse(
         conversation_id=conversation_id,
-        events=[GuardrailAuditEvent(**event) for event in limited],
+        events=[GuardrailAuditEvent(**event) for event in events],
+    )
+
+
+@app.get(
+    "/guardrail/audit/acknowledgements",
+    response_model=GuardrailAuditCollectionResponse,
+    tags=["guardrail"],
+)
+async def guardrail_acknowledgements_audit_endpoint(
+    conversation_id: Optional[str] = Query(None, alias="conversationId"),
+    limit: int = Query(50, ge=1, le=500, description="Maximum number of acknowledgement events to return"),
+) -> GuardrailAuditCollectionResponse:
+    store = BehaviourStore.from_env()
+    if store is None:
+        return GuardrailAuditCollectionResponse(conversation_id=conversation_id, events=[])
+
+    events = await asyncio.to_thread(
+        store.fetch_guardrail_events,
+        conversation_id=conversation_id,
+        event_types=ACKNOWLEDGEMENT_EVENT_TYPES,
+        limit=limit,
+    )
+
+    return GuardrailAuditCollectionResponse(
+        conversation_id=conversation_id,
+        events=[GuardrailAuditEvent(**event) for event in events],
+    )
+
+
+@app.get(
+    "/guardrail/audit/overrides",
+    response_model=GuardrailAuditCollectionResponse,
+    tags=["guardrail"],
+)
+async def guardrail_overrides_audit_endpoint(
+    conversation_id: Optional[str] = Query(None, alias="conversationId"),
+    limit: int = Query(50, ge=1, le=500, description="Maximum number of override events to return"),
+) -> GuardrailAuditCollectionResponse:
+    store = BehaviourStore.from_env()
+    if store is None:
+        return GuardrailAuditCollectionResponse(conversation_id=conversation_id, events=[])
+
+    events = await asyncio.to_thread(
+        store.fetch_guardrail_events,
+        conversation_id=conversation_id,
+        event_types=OVERRIDE_EVENT_TYPES,
+        limit=limit,
+    )
+
+    return GuardrailAuditCollectionResponse(
+        conversation_id=conversation_id,
+        events=[GuardrailAuditEvent(**event) for event in events],
     )
 
 
