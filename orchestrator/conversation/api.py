@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import asyncio
 import os
+import time
 from pathlib import Path
 from datetime import UTC, datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 
 from analytics.feature_store import FeatureStoreUnavailable, list_indicator_leaderboard, list_trade_metrics
 from ml.insights import (
@@ -23,7 +24,12 @@ from ..coach import resolve_persona
 from ..guardrails import GuardrailViolation
 from ..market_pulse import compute_market_pulse
 from ..indicator_registry import load_registry
-from ..metrics import export_metrics
+from ..metrics import (
+    export_metrics,
+    record_guardrail_audit_freshness,
+    record_http_request,
+    record_indicator_leaderboard_freshness,
+)
 from ..catalog_service import (
     CatalogFilters,
     build_indicator_explorer_snapshot,
@@ -94,6 +100,21 @@ app = FastAPI(
 )
 
 
+@app.middleware("http")
+async def http_metrics_middleware(request: Request, call_next):
+    start = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        duration = time.perf_counter() - start
+        record_http_request(request.method, _route_label(request), 500, duration)
+        raise
+
+    duration = time.perf_counter() - start
+    record_http_request(request.method, _route_label(request), response.status_code, duration)
+    return response
+
+
 DEFAULT_GUARDRAIL_PLAN_STATUS = GuardrailPlanStatus.IDLE
 IN_PROGRESS_GUARDRAIL_PLAN_STATUS = GuardrailPlanStatus.IN_PROGRESS
 
@@ -110,6 +131,43 @@ OVERRIDE_EVENT_TYPES = [
     "override_rejected",
     "override_failed",
 ]
+
+
+def _parse_iso_datetime(value: Optional[str]) -> Optional[datetime]:
+    if not value:
+        return None
+    normalized = value.strip()
+    if normalized.endswith("Z"):
+        normalized = normalized[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(normalized)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC)
+
+
+def _compute_latest_age_seconds(instants: Iterable[Optional[datetime]]) -> Optional[float]:
+    latest: Optional[datetime] = None
+    for instant in instants:
+        if instant is None:
+            continue
+        if latest is None or instant > latest:
+            latest = instant
+    if latest is None:
+        return None
+    return max(0.0, (datetime.now(tz=UTC) - latest).total_seconds())
+
+
+def _route_label(request: Request) -> str:
+    route = request.scope.get("route")
+    if route is not None:
+        for attr in ("path_format", "path"):
+            value = getattr(route, attr, None)
+            if isinstance(value, str) and value:
+                return value
+    return request.url.path
 
 
 def _timestamp_ms_to_datetime(timestamp_ms: int) -> datetime:
@@ -414,9 +472,15 @@ async def guardrail_history_endpoint(
         limit=limit,
     )
 
+    event_models = [GuardrailAuditEvent(**event) for event in events]
+    record_guardrail_audit_freshness(
+        "history",
+        _compute_latest_age_seconds(_parse_iso_datetime(event.event_timestamp) for event in event_models),
+    )
+
     return GuardrailAuditHistoryResponse(
         conversation_id=conversation_id,
-        events=[GuardrailAuditEvent(**event) for event in events],
+        events=event_models,
     )
 
 
@@ -440,9 +504,15 @@ async def guardrail_acknowledgements_audit_endpoint(
         limit=limit,
     )
 
+    event_models = [GuardrailAuditEvent(**event) for event in events]
+    record_guardrail_audit_freshness(
+        "acknowledgements",
+        _compute_latest_age_seconds(_parse_iso_datetime(event.event_timestamp) for event in event_models),
+    )
+
     return GuardrailAuditCollectionResponse(
         conversation_id=conversation_id,
-        events=[GuardrailAuditEvent(**event) for event in events],
+        events=event_models,
     )
 
 
@@ -466,9 +536,15 @@ async def guardrail_overrides_audit_endpoint(
         limit=limit,
     )
 
+    event_models = [GuardrailAuditEvent(**event) for event in events]
+    record_guardrail_audit_freshness(
+        "overrides",
+        _compute_latest_age_seconds(_parse_iso_datetime(event.event_timestamp) for event in event_models),
+    )
+
     return GuardrailAuditCollectionResponse(
         conversation_id=conversation_id,
-        events=[GuardrailAuditEvent(**event) for event in events],
+        events=event_models,
     )
 
 
@@ -937,6 +1013,13 @@ async def indicator_leaderboard_endpoint(
         )
         for record in records
     ]
+
+    record_indicator_leaderboard_freshness(
+        _compute_latest_age_seconds(
+            (record.ingested_at.astimezone(UTC) if record.ingested_at.tzinfo else record.ingested_at.replace(tzinfo=UTC))
+            for record in records
+        )
+    )
 
     return IndicatorLeaderboardResponse(count=len(items), per_group=per_group, items=items)
 

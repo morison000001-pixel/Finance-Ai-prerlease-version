@@ -38,6 +38,7 @@ User Chat  ──► Conversation API (FastAPI) ──► Orchestrator Gateway �
     - **Intent intelligence**: an LLM-backed router (configurable via `AI_INTENT_LLM_*` env vars) classifies prompts with guardrails, while the legacy heuristic router remains the safety net when the model is offline.
   - **Compliance hooks**: returns `compliance` metadata (`disclaimer`, `acknowledgementRequired`, `acknowledged`) in every chat envelope so UI clients can force acknowledgement before execution.
     Frontend clients record every disclaimer acknowledgement and guardrail override through `/audit/guardrail-event` so the orchestrator audit log stays complete, while ops tooling can retrieve filtered trails via `GET /guardrail/audit/acknowledgements` and `GET /guardrail/audit/overrides`.
+  - **Operational metrics**: Prometheus counters/histograms capture HTTP request volume + latency per route, while gauges track guardrail audit freshness and indicator leaderboard staleness for Grafana alerting.
 2. **Orchestrator Gateway**: existing planner now with chat-specific intents (`Conversation`, `InsightRequest`, `StrategyExplain`, `MoodCheck`). Routes jobs to the specialised services through an internal event bus or async task queue (Redis Streams / RabbitMQ – the current implementation ships with Redis Streams via `orchestrator/event_bus.py`).
 3. **Specialised Services** (stateless workers orchestrated via tasks):
    - **Behaviour Analytics Service**

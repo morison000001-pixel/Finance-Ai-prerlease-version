@@ -4,7 +4,7 @@ from __future__ import annotations
 import inspect
 import time
 from functools import wraps
-from typing import Callable, Dict
+from typing import Callable, Dict, Optional
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 
@@ -45,6 +45,34 @@ _MARKET_PULSE_FRESHNESS = Gauge(
     registry=_REGISTRY,
 )
 
+_HTTP_REQUESTS = Counter(
+    "orchestrator_http_requests_total",
+    "HTTP requests processed by the FastAPI application.",
+    registry=_REGISTRY,
+    labelnames=("method", "route", "status"),
+)
+
+_HTTP_DURATION = Histogram(
+    "orchestrator_http_request_duration_seconds",
+    "Latency for FastAPI HTTP requests in seconds.",
+    registry=_REGISTRY,
+    labelnames=("method", "route"),
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
+)
+
+_GUARDRAIL_AUDIT_FRESHNESS = Gauge(
+    "orchestrator_guardrail_audit_freshness_seconds",
+    "Age of the most recent guardrail audit event in seconds.",
+    registry=_REGISTRY,
+    labelnames=("scope",),
+)
+
+_INDICATOR_LEADERBOARD_FRESHNESS = Gauge(
+    "orchestrator_indicator_leaderboard_freshness_seconds",
+    "How stale the latest indicator leaderboard entry is in seconds.",
+    registry=_REGISTRY,
+)
+
 
 def _bool_label(flag: bool) -> str:
     return "true" if flag else "false"
@@ -80,6 +108,28 @@ def export_metrics() -> bytes:
 
 def get_registry() -> CollectorRegistry:
     return _REGISTRY
+
+
+def record_http_request(method: str, route: str, status_code: int, duration_seconds: float) -> None:
+    method_label = (method or "UNKNOWN").upper()
+    route_label = route or "unknown"
+    status_label = str(status_code)
+    _HTTP_REQUESTS.labels(method=method_label, route=route_label, status=status_label).inc()
+    _HTTP_DURATION.labels(method=method_label, route=route_label).observe(max(duration_seconds, 0.0))
+
+
+def _coerce_age(seconds: Optional[float]) -> float:
+    if seconds is None:
+        return -1.0
+    return float(max(seconds, 0.0))
+
+
+def record_guardrail_audit_freshness(scope: str, seconds: Optional[float]) -> None:
+    _GUARDRAIL_AUDIT_FRESHNESS.labels(scope=scope or "unknown").set(_coerce_age(seconds))
+
+
+def record_indicator_leaderboard_freshness(seconds: Optional[float]) -> None:
+    _INDICATOR_LEADERBOARD_FRESHNESS.set(_coerce_age(seconds))
 
 
 def instrument_prompt(func: Callable[..., Dict[str, object]]) -> Callable[..., Dict[str, object]]:

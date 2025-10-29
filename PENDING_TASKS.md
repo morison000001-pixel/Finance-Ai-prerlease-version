@@ -40,7 +40,7 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
   - Wire frontend compliance banner to backend policy engine so acknowledgements unblock execution server-side, with audit log storage.
   - Deliver dashboard indicator leaderboard visualisations and HTTP façade endpoints that feed them.
 - **Guardrail Policies**: complete quota enforcement (lookback caps, concurrent job limits, symbol allowlists) and surface policy rejections with detailed reason codes.
-- **Monitoring**: add metrics (latency, error rate, data freshness) and dashboards per Phase 5 goals.
+- ✅ **Monitoring**: add metrics (latency, error rate, data freshness) and dashboards per Phase 5 goals. _(2025-10-29)_
 - **Containerisation**: author Docker/Compose definitions for orchestrator, façade, and auxiliary services; integrate with CI release pipeline. _(Orchestrator stack + worker now available via `docker-compose.orchestrator.yml`; façade packaging still pending.)_
 - ✅ **Event Bus**: Redis Streams adapter shipped (`orchestrator/event_bus.py`, `event_stream.py`) with worker CLI and compose wiring (2025-10-27).
 - ✅ **Memory Store**: PostgreSQL + pgvector backing store implemented (`orchestrator/memory_store.py`) and BehaviourStore bridge now syncs conversation history (2025-10-27).
