@@ -1,10 +1,10 @@
 # Remaining Work Backlog
 
-_Updated: 2025-10-28_
+_Updated: 2025-11-13_
 
 This backlog consolidates unresolved items across the Finance-AI stack. Tasks are grouped by domain and reference the originating files or discussions when possible.
 
-## 1. Frontend – Gemini Financial Co-Pilot
+## 1. Frontend – Finance AI Copilot
 
 - ✅ **Backend override telemetry**: persist signal-disclaimer acknowledgements and guardrail overrides to the orchestrator audit log once the API exposes the hook (`components/ChatInterface.tsx`, `docs/ai_core_architecture.md`). _(2025-10-27)_
 - ✅ **Cooldown UX coverage**: add Vitest scenarios for cooldown transitions, override approval failures, and error fallback flows (`components/__tests__/ChatInterface.test.tsx`). _(2025-10-28)_
@@ -19,7 +19,8 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
   - ✅ Persist persona و tone و حالت اجرا/هوش‌مصنوعی در localStorage برای تجربه پایدار. _(2025-10-27)_
 - **Dependencies**: upgrade Vite/Vitest (≥3.2.4) once regression plan is ready to remediate the `esbuild` advisory flagged by `npm audit`.
 - ✅ **Accessibility & i18n**: audit RTL handling for newly added compliance banners and guardrail cards; add tests to ensure assistive technology can read all labels (`aria-label`, role assignments). _(2025-10-28)_
-- ✅ **Docs**: extend `gemini-financial-co-pilot/README.md` with screenshots or GIFs and note the warning/error banner behaviour. _(2025-10-28)_
+- ✅ **Docs**: extend `trading-copilot-ui/README.md` with screenshots or GIFs and note the warning/error banner behaviour. _(2025-10-28)_
+- ✅ **Compliance**: publish `docs/THIRD_PARTY_NOTICES.md` and reference it from the release checklist. _(2025-11-13)_
 
 ## 2. QA & Tooling
 
@@ -29,6 +30,7 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 - **Coverage**: ✅ `npm run test:coverage` wired into CI with summary + artifact upload (2025-10-20).
 - **ESLint**: ✅ Adopted ESLint + `@typescript-eslint` with `npm run lint:eslint` alongside `tsc --noEmit` (2025-10-20).
 - **Bundle watchdog**: ✅ Added `npm run analyze` with rollup visualizer + CI artifact upload for bundle drift monitoring (2025-10-20).
+- ✅ **Public release tooling**: document sanitized scope (`docs/public-release-plan.md`) and ship snapshot generator (`scripts/prepare_public_release.py`). _(2025-11-13)_
 - **End-to-end smoke**: ✅ Playwright smoke test ensures mock provider round-trip and runs in CI with HTML report artifacts (2025-10-20).
 
 ## 3. Orchestrator & Conversation API
@@ -90,7 +92,7 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 
 1. Upgrade Vite/Vitest stack or implement a mitigation plan for the `esbuild` advisory.
 2. Instrument backend audit logging for disclaimer acknowledgements.
-3. Add bundle analysis and `npm audit` steps to the frontend CI pipeline.
+3. ✅ Add bundle analysis and `npm audit` steps to the frontend CI pipeline. _(Landed 2025-10-20)_
 4. Expand Vitest coverage for guardrail/cooldown flows and publish coverage metrics.
 5. ✅ Plan the event bus + memory store implementation to unlock Phase 6+ roadmap items. _(Redis Streams + Postgres/pgvector baseline landed 2025-10-27.)_
 
@@ -102,6 +104,14 @@ This backlog consolidates unresolved items across the Finance-AI stack. Tasks ar
 - ✅ **Backtest automation**: `/v1/backtests/request` publishes `backtests.requested` events for Solana scalper/reversal and long-horizon runs so Java workers can execute and feed artifacts into the dashboards. _(2025-10-27)_
 - ✅ **ML trade filters**: expose `XGBoostJsonPredictor`, `MlTradeFilter`, and related telemetry from `ta4jexamples/solana/ml` to guardrail/plan evaluation so AI decisions can lean on Java ML approvals. _(2025-10-27)_
 - ✅ **Performance reporting**: consume `PerformanceReportGenerator`, `TradingStatementGenerator`, and TA4J analysis criteria to enrich AI-produced strategy summaries with PnL/drawdown metrics and report artifacts. _(2025-10-28)_
+
+## 11. Public Release Checklist
+
+- ✅ Draft public release plan covering scope, exclusions, and approval flow (`docs/public-release-plan.md`). _(2025-11-13)_
+- ✅ Automate sanitized snapshot creation (`scripts/prepare_public_release.py`). _(2025-11-13)_
+- **Pending**: Final maintainer sign-off on what stays private (orchestrator, ML, proprietary datasets) ahead of v1 public tag.
+- **Pending**: Populate release notes template with dependency audit results and known limitations.
+- **Pending**: Run the release script to `dist/public`, review the tree, and attach the artifact to the v1 launch PR.
 
 ---
 

@@ -1,120 +1,51 @@
-# Solana Scalper ML Pipeline
+# Machine Learning Overview
 
-This directory hosts the machine learning workflow that augments the TA4J scalper
-strategy with gradient-boosted trade filters. The original XGBoost model now has a
-sequence-aware LightGBM counterpart for cross-asset prompts.
+The `ml/` directory contains the proprietary machine learning stack that supports
+signal vetting, risk scoring, and behavioural insights. The public repository only
+exposes lightweight harnesses and test data; core feature engineering, model
+hyperparameters, and deployment recipes are kept in the private research vault.
 
-## Prerequisites
+## What Lives Here
 
-1. Export a trade dataset from the Java backtest by running
-   `ta4jexamples.solana.SolanaScalperBacktest`. The run will emit a CSV under
-   `solana-datasets/` (relative to the project root).
-2. Install the Python dependencies:
+- **Pipelines**: Entry points that orchestrate feature extraction, model training,
+  and evaluation. Each script uses dependency inversion so sensitive logic can be
+  injected at runtime.
+- **Models**: Placeholder artifacts and interfaces for boosted trees, sequence
+  models, and reinforcement learning agents. Production models are distributed via
+  the secure artifact registry.
+- **Utilities**: Shared helpers for dataset audit, chart generation, and experiment
+  tracking. Behaviour mirrors production tooling without disclosing trade secrets.
 
-```bash
-python -m pip install -r requirements.txt
-```
+## Collaboration Guardrails
 
-## Training
+- Avoid committing exported datasets or real trading logs. Use the synthetic samples
+  under `sample_dataset.csv` for demonstrations.
+- Keep proprietary feature lists, threshold tables, and evaluation notebooks in the
+  encrypted research workspace. Reference them here as needed without sharing raw
+  content.
+- When opening issues or pull requests, speak in terms of abstractions (for example,
+  “sequence encoder” instead of the specific architecture name).
 
-Run the trainer and point it at one or more exported CSV files:
+## Getting Ready to Contribute
 
-```bash
-python train_xgboost.py \
-  --input ../solana-datasets/solana_scalper_trades_*.csv \
-  --output-model models/solana_scalper_xgb.json \
-  --output-report models/solana_scalper_training_report.json
-```
+1. Request ML vault access (`ml@finance-ai.team`) to obtain the private configuration
+   bundle and dataset pointers.
+2. Create a Python 3.12 environment and install the public requirements:
 
-Key outputs:
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
 
-- `models/solana_scalper_xgb.json`: serialized XGBoost booster ready for
-  embedding in the Java strategy.
-- A JSON report capturing evaluation metrics, class distribution, and top
-  feature importances.
-- Precision/recall diagnostics now rely on scikit-learn's
-  `average_precision_score`, ensuring the reported PR-area is always
-  well-defined (no negative segments) even on imbalanced validation splits.
+3. Sync with an ML maintainer before running large-scale experiments so we can align
+   on evaluation protocols and guardrail expectations.
 
-### Optional flags
+## Reference Materials
 
-- `--test-size`: Adjust the validation split ratio (default `0.25`).
-- `--scale-pos-weight`: Override the positive class weight. If omitted, the script
-  infers the ratio from observed class counts.
-- `--seed`: Random seed (default 1337).
-- `--dry-run`: Validate inputs without training (useful for quick sanity checks).
+- High-level architecture: `docs/ARCHITECTURE.md`
+- Event payload contracts: `docs/indicator-api-contract.md`
+- Experiment tracking SOP: shared via the ML vault under `playbooks/experiments.md`
 
-## Next steps
-
-After training, add the serialized model to the TA4J project (for example under
-`ta4j-examples/src/main/resources/models/`). Save the booster as JSON (the
-training script defaults to `*.json`) so the Java runtime can parse it. If no
-`--ml-model` flag is provided, the scalper now falls back to a classpath model
-(`models/solana_scalper_xgb.json`), keeping the ML filter enabled by default.
-The backtest still accepts two flags for overrides:
-
-- `--ml-model=PATH` to point at the saved booster file (JSON or binary).
-- `--ml-threshold=0.55` to tweak the required approval probability (0–1).
-
-When the model is provided, the scalper will append an ML approval rule on top
-of the existing indicator conditions before entering a long position.
-
-The backtest run also emits `solana_scalper_chart_*.csv` alongside the trade
-dataset, containing one-minute OHLC bars with entry/exit signal counts and the
-running equity curve—perfect for downstream chart rendering.
-
-### Sequence-aware LightGBM model
-
-Complement the XGBoost trade filter with a lagged-feature LightGBM classifier:
-
-```bash
-python train_sequence_model.py \
-  --input ../solana-datasets/solana_scalper_trades_*.csv \
-  --output-model models/solana_scalper_lgbm.txt \
-  --output-report models/solana_scalper_lgbm_report.json
-```
-
-- `--lags` controls how many historical steps to include (default `1,2,3`).
-- `--lag-columns` lets you customise the indicator fields that receive lagged
-  copies. By default the script lags fast/slow EMAs, RSI, multi-timeframe trend
-  flags, and volume/ATR signals.
-- Set `--dry-run` to inspect the dataset after lag augmentation without fitting
-  a model.
-
-The resulting model file (`.txt`) can be loaded via LightGBM’s Python runtime or
-converted to other formats (JSON/ONNX) for integration with downstream services.
-
-### Interactive charts
-
-Convert the exported CSVs into a zoomable HTML chart:
-
-```bash
-python visualize_chart.py \
-  --chart-csv ../solana-datasets/solana_scalper_chart_20251008_000000.csv \
-  --trades-csv ../solana-datasets/solana_scalper_trades_20251008_000000.csv \
-  --limit 20000
-```
-
-By default the HTML markup is streamed to stdout—pipe it directly to your web
-server response layer or to `less` for a quick peek. Pass `--output` only when
-you explicitly need a file on disk. Adjust `--limit` (or omit it) depending on
-how much history you want to load at once; very large files remain interactive
-thanks to Plotly’s range slider and zoom controls.
-
-## Running the Java backtest
-
-Use the exec plugin so all runtime dependencies (including SLF4J/logback) are on
-the classpath:
-
-```bash
-mvn -pl ta4j-examples exec:java \
-  -Dexec.args="--synthetic --range=3d --ml-threshold=0.6"
-```
-
-Omit the `--ml-model` flag to rely on the bundled booster, or supply a custom
-path/threshold to experiment with different models.
-
-After the trade log, the backtest prints an **ML gate telemetry** section that
-captures total evaluations, approvals, rejections, NaN pass-throughs, and
-probability statistics. The same data is written to the Java logger, and you can
-serialize it downstream via `MlTelemetrySnapshot.asMap()`.
+For deeper documentation (feature catalogs, model cards, drift monitoring), contact the
+ML steering group. Those files are distributed on a need-to-know basis under NDA.

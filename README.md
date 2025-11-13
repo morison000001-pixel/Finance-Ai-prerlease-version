@@ -33,9 +33,11 @@ This README replaces the upstream TA4J documentation and focuses on the integrat
 | Backtesting engine | Java 21 + Maven (`ta4j-core`, `ta4j-examples`) | Strategy library extended with Solana & BTC scalper templates, ML hooks, richer exporters. |
 | ML trade filter | Python + XGBoost (`ml/`) | Trains gradient-boosted models on trade CSVs, exposes telemetry/visualization tooling. |
 | Data plumbing | Local caches (`market-data/`, `solana-datasets/`) | Binance klines, chart CSVs, backtest logs. Ignored by git to keep the repo lean. |
-| UI surface (WIP) | `ui/` | Placeholder for dashboards fed by orchestrator JSON envelopes. |
+| Copilot UI | `trading-copilot-ui/` | React/Vite trading copilot (English + Farsi prototypes, provider-agnostic). |
 
 Communication is file + CLI based today (JSON envelopes, CSV artifacts). An API surface can sit on top once the orchestrator graduates from prototype status.
+
+> Planning a public release? See [docs/public-release-plan.md](docs/public-release-plan.md) for the authoritative checklist, review [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md), run `python scripts/prepare_public_release.py --output dist/public`, and verify every shipped dependency license via `npx license-checker --summary`.
 
 ---
 
