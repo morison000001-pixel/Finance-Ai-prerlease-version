@@ -161,12 +161,12 @@ public class IndicatorCatalogService {
     public record CatalogQuery(String category, String availability, String timeframe, String search,
             boolean includeAllStrategies) {
         public static CatalogQuery from(Map<String, String> params) {
-            Map<String, String> decoded = params.entrySet().stream()
-                    .collect(Collectors.toMap(Map.Entry::getKey,
-                            entry -> decode(entry.getValue()), (left, right) -> right));
+            Map<String, String> decoded = params.entrySet()
+                    .stream()
+                    .collect(Collectors.toMap(Map.Entry::getKey, entry -> decode(entry.getValue()),
+                            (left, right) -> right));
 
-            boolean includeAllStrategies = Boolean
-                    .parseBoolean(decoded.getOrDefault("includeAllStrategies", "false"));
+            boolean includeAllStrategies = Boolean.parseBoolean(decoded.getOrDefault("includeAllStrategies", "false"));
             return new CatalogQuery(decoded.get("category"), decoded.get("availability"), decoded.get("timeframe"),
                     decoded.get("search"), includeAllStrategies);
         }
