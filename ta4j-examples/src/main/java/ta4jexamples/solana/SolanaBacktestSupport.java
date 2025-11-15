@@ -1,3 +1,27 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 Finance-AI Contributors
+ * (Based on Ta4j, Copyright (c) 2017-2025 Ta4j Organization & respective
+ * authors)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
 package ta4jexamples.solana;
 
 import com.google.gson.Gson;
@@ -61,13 +85,9 @@ import ta4jexamples.solana.ml.MlTelemetry;
  */
 final class SolanaBacktestSupport {
 
-    private static final Gson GSON = new GsonBuilder()
-        .disableHtmlEscaping()
-        .setPrettyPrinting()
-        .create();
-    private static final DateTimeFormatter PERFORMANCE_TIMESTAMP_FORMAT = DateTimeFormatter
-        .ofPattern("yyyyMMdd_HHmmss")
-        .withZone(ZoneOffset.UTC);
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
+    private static final DateTimeFormatter PERFORMANCE_TIMESTAMP_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
+            .withZone(ZoneOffset.UTC);
     private static final double INITIAL_CAPITAL = 1000.0;
 
     private SolanaBacktestSupport() {
@@ -111,9 +131,8 @@ final class SolanaBacktestSupport {
         return fallback;
     }
 
-    static BarSeries loadSeries(DataSource source, BinanceKlinesClient client, String symbol,
-                                ZonedDateTime start, ZonedDateTime end, int expectedBars, Logger logger,
-                                Optional<Path> csvDataset) {
+    static BarSeries loadSeries(DataSource source, BinanceKlinesClient client, String symbol, ZonedDateTime start,
+            ZonedDateTime end, int expectedBars, Logger logger, Optional<Path> csvDataset) {
         if (source == DataSource.SYNTHETIC) {
             return SyntheticBarSeriesGenerator.generate(symbol, start, Duration.ofMinutes(1), expectedBars);
         }
@@ -144,7 +163,7 @@ final class SolanaBacktestSupport {
     }
 
     static Optional<Path> resolveDatasetPath(String[] args, Logger logger, String symbol,
-                                             BinanceKlinesClient.Interval interval) {
+            BinanceKlinesClient.Interval interval) {
         if (args == null) {
             return findMergedDataset(symbol, interval, logger);
         }
@@ -182,15 +201,14 @@ final class SolanaBacktestSupport {
         return findMergedDataset(symbol, interval, logger);
     }
 
-    private static Optional<Path> findMergedDataset(String symbol,
-                                                    BinanceKlinesClient.Interval interval,
-                                                    Logger logger) {
+    private static Optional<Path> findMergedDataset(String symbol, BinanceKlinesClient.Interval interval,
+            Logger logger) {
         if (symbol == null) {
             return Optional.empty();
         }
-    Path workingDir = Path.of(System.getProperty("user.dir", "."));
-    Path intervalDir = workingDir.resolve(Path.of("solana-datasets", "binance_archives",
-        symbol.toUpperCase(Locale.ROOT), interval.getCode()));
+        Path workingDir = Path.of(System.getProperty("user.dir", "."));
+        Path intervalDir = workingDir.resolve(
+                Path.of("solana-datasets", "binance_archives", symbol.toUpperCase(Locale.ROOT), interval.getCode()));
         if (!Files.exists(intervalDir)) {
             return Optional.empty();
         }
@@ -312,19 +330,17 @@ final class SolanaBacktestSupport {
     }
 
     private static BarSeries loadSeriesFromCsv(String symbol, Path csvPath, ZonedDateTime start, ZonedDateTime end,
-                                               Logger logger) {
+            Logger logger) {
         if (!Files.exists(csvPath)) {
             logger.warning(() -> "CSV dataset path " + csvPath + " does not exist.");
-            return new BaseBarSeriesBuilder()
-                    .withName(symbol + "-CSV-empty")
+            return new BaseBarSeriesBuilder().withName(symbol + "-CSV-empty")
                     .withNumFactory(DoubleNumFactory.getInstance())
                     .build();
         }
 
-    var builder = new BaseBarSeriesBuilder()
-        .withName(symbol + "-CSV")
-    .withNumFactory(DoubleNumFactory.getInstance());
-    var series = builder.build();
+        var builder = new BaseBarSeriesBuilder().withName(symbol + "-CSV")
+                .withNumFactory(DoubleNumFactory.getInstance());
+        var series = builder.build();
         NumFactory numFactory = series.numFactory();
 
         long rows = 0;
@@ -359,9 +375,8 @@ final class SolanaBacktestSupport {
                 if (!series.isEmpty()) {
                     Instant lastEnd = series.getBar(series.getEndIndex()).getEndTime();
                     if (!barEndInstant.isAfter(lastEnd)) {
-                        logger.log(Level.FINEST,
-                                "Skipping non-increasing bar at {0} (last end {1})",
-                                new Object[]{barEnd, lastEnd});
+                        logger.log(Level.FINEST, "Skipping non-increasing bar at {0} (last end {1})",
+                                new Object[] { barEnd, lastEnd });
                         continue;
                     }
                 }
@@ -383,21 +398,16 @@ final class SolanaBacktestSupport {
                 }
                 Num amount = close.multipliedBy(volume);
 
-        series.addBar(new BaseBar(Duration.ofMinutes(1), beginInstant, endInstant, open, high, low, close,
-            volume, amount, trades));
+                series.addBar(new BaseBar(Duration.ofMinutes(1), beginInstant, endInstant, open, high, low, close,
+                        volume, amount, trades));
                 rows++;
             }
         } catch (IOException ex) {
             logger.log(Level.WARNING, "Failed to load bars from CSV dataset", ex);
             return series;
         }
-        logger.info(String.format(Locale.US,
-                "Loaded %d one-minute bars from CSV dataset %s for %s spanning %s -> %s",
-                rows,
-                csvPath.toAbsolutePath(),
-                symbol,
-                start,
-                end));
+        logger.info(String.format(Locale.US, "Loaded %d one-minute bars from CSV dataset %s for %s spanning %s -> %s",
+                rows, csvPath.toAbsolutePath(), symbol, start, end));
         return series;
     }
 
@@ -420,11 +430,8 @@ final class SolanaBacktestSupport {
         Num netReturn = netProfit.calculate(series, record);
         Num gross = grossReturn.calculate(series, record);
 
-        System.out.printf("Dataset window: %s -> %s (%d bars ~ %.2f days)%n",
-                firstBar.getBeginTime(),
-                lastBar.getEndTime(),
-                series.getBarCount(),
-                datasetDuration.toMinutes() / (60d * 24d));
+        System.out.printf("Dataset window: %s -> %s (%d bars ~ %.2f days)%n", firstBar.getBeginTime(),
+                lastBar.getEndTime(), series.getBarCount(), datasetDuration.toMinutes() / (60d * 24d));
         System.out.printf("Base timeframe: %s%n", firstBar.getTimePeriod());
 
         NumFactory numFactory = series.numFactory();
@@ -452,13 +459,8 @@ final class SolanaBacktestSupport {
             var entryTime = series.getBar(entry.getIndex()).getEndTime();
             var exitTime = series.getBar(exit.getIndex()).getEndTime();
 
-            System.out.printf(Locale.US,
-                    "%s | entry %s -> exit %s | bars held: %d | pnl: %s | return: %.2f%%%n",
-                    side,
-                    entryTime,
-                    exitTime,
-                    exit.getIndex() - entry.getIndex(),
-                    tradeProfit,
+            System.out.printf(Locale.US, "%s | entry %s -> exit %s | bars held: %d | pnl: %s | return: %.2f%%%n", side,
+                    entryTime, exitTime, exit.getIndex() - entry.getIndex(), tradeProfit,
                     tradeReturn.multipliedBy(numFactory.hundred()).doubleValue());
 
             if (tradeProfit.isPositive()) {
@@ -480,17 +482,13 @@ final class SolanaBacktestSupport {
             }
         }
 
-        Num avgWinPnL = winningPositions > 0
-                ? totalWinPnL.dividedBy(numFactory.numOf(winningPositions))
+        Num avgWinPnL = winningPositions > 0 ? totalWinPnL.dividedBy(numFactory.numOf(winningPositions))
                 : numFactory.zero();
-        Num avgLossPnL = losingPositions > 0
-                ? totalLossPnL.dividedBy(numFactory.numOf(losingPositions))
+        Num avgLossPnL = losingPositions > 0 ? totalLossPnL.dividedBy(numFactory.numOf(losingPositions))
                 : numFactory.zero();
-        Num avgWinReturn = winningPositions > 0
-                ? totalWinReturn.dividedBy(numFactory.numOf(winningPositions))
+        Num avgWinReturn = winningPositions > 0 ? totalWinReturn.dividedBy(numFactory.numOf(winningPositions))
                 : numFactory.zero();
-        Num avgLossReturn = losingPositions > 0
-                ? totalLossReturn.dividedBy(numFactory.numOf(losingPositions))
+        Num avgLossReturn = losingPositions > 0 ? totalLossReturn.dividedBy(numFactory.numOf(losingPositions))
                 : numFactory.zero();
 
         Double rewardRisk = null;
@@ -500,16 +498,14 @@ final class SolanaBacktestSupport {
 
         System.out.printf("Net profit: %s%n", netReturn);
         System.out.printf("Gross return: %s%n", gross);
-        System.out.printf("Winning trades: %d, Losing trades: %d, Break-even trades: %d%n",
-                winningPositions, losingPositions, breakevenPositions);
+        System.out.printf("Winning trades: %d, Losing trades: %d, Break-even trades: %d%n", winningPositions,
+                losingPositions, breakevenPositions);
         if (winningPositions > 0) {
-            System.out.printf("Average win: %s (%.2f%%)%n",
-                    avgWinPnL,
+            System.out.printf("Average win: %s (%.2f%%)%n", avgWinPnL,
                     avgWinReturn.multipliedBy(numFactory.hundred()).doubleValue());
         }
         if (losingPositions > 0) {
-            System.out.printf("Average loss: %s (%.2f%%)%n",
-                    avgLossPnL,
+            System.out.printf("Average loss: %s (%.2f%%)%n", avgLossPnL,
                     avgLossReturn.multipliedBy(numFactory.hundred()).doubleValue());
         }
         if (rewardRisk != null) {
@@ -537,16 +533,10 @@ final class SolanaBacktestSupport {
             if (logger != null) {
                 logger.info(() -> String.format(Locale.US,
                         "ML gate evaluated %d trades (approved=%d, rejected=%d, nan=%d, bypassed=%d, thresholded=%d, avgProb=%s, minProb=%s, maxProb=%s, approvalRate=%s, rejectionRate=%s)",
-                        snapshot.totalEvaluations(),
-                        snapshot.approvals(),
-                        snapshot.rejections(),
-                        snapshot.nanPassThrough(),
-                        snapshot.bypassed(),
-                        snapshot.scoredEvaluations(),
-                        formatOptional(snapshot.averageProbability()),
-                        formatOptional(snapshot.minProbability()),
-                        formatOptional(snapshot.maxProbability()),
-                        formatPercent(snapshot.approvalRate()),
+                        snapshot.totalEvaluations(), snapshot.approvals(), snapshot.rejections(),
+                        snapshot.nanPassThrough(), snapshot.bypassed(), snapshot.scoredEvaluations(),
+                        formatOptional(snapshot.averageProbability()), formatOptional(snapshot.minProbability()),
+                        formatOptional(snapshot.maxProbability()), formatPercent(snapshot.approvalRate()),
                         formatPercent(snapshot.rejectionRate())));
             }
         }
@@ -554,20 +544,9 @@ final class SolanaBacktestSupport {
         return record;
     }
 
-    static void exportPerformanceReport(
-            String symbol,
-            DataSource dataSource,
-            String lookbackDescription,
-            Path datasetPath,
-            BarSeries series,
-            Strategy strategy,
-            TradingRecord record,
-            MlTelemetry telemetry,
-            boolean mlFilterEnabled,
-            double mlThreshold,
-            Path mlModelPath,
-            Path outputDirectory,
-            String runLabel,
+    static void exportPerformanceReport(String symbol, DataSource dataSource, String lookbackDescription,
+            Path datasetPath, BarSeries series, Strategy strategy, TradingRecord record, MlTelemetry telemetry,
+            boolean mlFilterEnabled, double mlThreshold, Path mlModelPath, Path outputDirectory, String runLabel,
             Logger logger) throws IOException {
         Objects.requireNonNull(series, "series");
         Objects.requireNonNull(strategy, "strategy");
@@ -581,18 +560,18 @@ final class SolanaBacktestSupport {
             return;
         }
 
-    Bar firstBar = series.getBar(series.getBeginIndex());
-    Bar lastBar = series.getBar(series.getEndIndex());
-    Instant startTime = firstBar.getBeginTime();
-    Instant endTime = lastBar.getEndTime();
-    Duration datasetDuration = Duration.between(startTime, endTime);
+        Bar firstBar = series.getBar(series.getBeginIndex());
+        Bar lastBar = series.getBar(series.getEndIndex());
+        Instant startTime = firstBar.getBeginTime();
+        Instant endTime = lastBar.getEndTime();
+        Duration datasetDuration = Duration.between(startTime, endTime);
 
         double durationSeconds = datasetDuration.getSeconds();
         if (durationSeconds <= 0) {
             durationSeconds = datasetDuration.toMillis() / 1000d;
         }
-    double fallbackSeconds = Math.max(series.getBarCount(), 1)
-        * Math.max(firstBar.getTimePeriod().getSeconds(), 60);
+        double fallbackSeconds = Math.max(series.getBarCount(), 1)
+                * Math.max(firstBar.getTimePeriod().getSeconds(), 60);
         if (durationSeconds <= 0) {
             durationSeconds = fallbackSeconds;
         }
@@ -716,8 +695,8 @@ final class SolanaBacktestSupport {
         root.put("lookback", lookbackDescription);
 
         Map<String, Object> dataset = new LinkedHashMap<>();
-    dataset.put("start", startTime.toString());
-    dataset.put("end", endTime.toString());
+        dataset.put("start", startTime.toString());
+        dataset.put("end", endTime.toString());
         dataset.put("bars", series.getBarCount());
         dataset.put("durationMinutes", durationMinutes);
         dataset.put("durationDays", durationDays);
@@ -797,11 +776,8 @@ final class SolanaBacktestSupport {
             root.put("ml", ml);
         }
 
-        Path reportFile = ArtifactRotation.resolveUniqueFile(
-                outputDirectory,
-                buildPerformanceBaseName(symbol, runLabel, endTime),
-                "json",
-                logger);
+        Path reportFile = ArtifactRotation.resolveUniqueFile(outputDirectory,
+                buildPerformanceBaseName(symbol, runLabel, endTime), "json", logger);
         Files.writeString(reportFile, GSON.toJson(root), StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
         if (logger != null) {
             logger.info(() -> "Exported performance report to " + reportFile.toAbsolutePath());
@@ -916,7 +892,8 @@ final class SolanaBacktestSupport {
                     }
                     return parsed;
                 } catch (NumberFormatException ex) {
-                    logger.warning(() -> "Unable to parse ML threshold '" + value + "'; using default " + defaultThreshold);
+                    logger.warning(
+                            () -> "Unable to parse ML threshold '" + value + "'; using default " + defaultThreshold);
                     return defaultThreshold;
                 }
             }
@@ -948,7 +925,8 @@ final class SolanaBacktestSupport {
             String spec = findRangeSpec(args).toLowerCase(Locale.ROOT);
             Matcher matcher = RANGE_PATTERN.matcher(spec);
             if (!matcher.matches()) {
-                logger.warning(() -> "Unrecognised range specification '" + spec + "', falling back to " + DEFAULT_SPEC);
+                logger.warning(
+                        () -> "Unrecognised range specification '" + spec + "', falling back to " + DEFAULT_SPEC);
                 return defaultWindow();
             }
             int value = Integer.parseInt(matcher.group(1));
@@ -958,33 +936,33 @@ final class SolanaBacktestSupport {
                 return defaultWindow();
             }
             switch (unit) {
-                case "d":
-                case "day":
-                case "days":
-                    return new LookbackWindow(Period.ofDays(value), value + " day(s)");
-                case "w":
-                case "week":
-                case "weeks":
-                    return new LookbackWindow(Period.ofWeeks(value), value + " week(s)");
-                case "m":
-                case "mo":
-                case "month":
-                case "months":
-                    return new LookbackWindow(Period.ofMonths(value), value + " month(s)");
-                case "y":
-                case "yr":
-                case "year":
-                case "years":
-                    return new LookbackWindow(Period.ofYears(value), value + " year(s)");
-                case "h":
-                case "hr":
-                case "hrs":
-                case "hour":
-                case "hours":
-                    return new LookbackWindow(Duration.ofHours(value), value + " hour(s)");
-                default:
-                    logger.warning(() -> "Unsupported range unit '" + unit + "', falling back to " + DEFAULT_SPEC);
-                    return defaultWindow();
+            case "d":
+            case "day":
+            case "days":
+                return new LookbackWindow(Period.ofDays(value), value + " day(s)");
+            case "w":
+            case "week":
+            case "weeks":
+                return new LookbackWindow(Period.ofWeeks(value), value + " week(s)");
+            case "m":
+            case "mo":
+            case "month":
+            case "months":
+                return new LookbackWindow(Period.ofMonths(value), value + " month(s)");
+            case "y":
+            case "yr":
+            case "year":
+            case "years":
+                return new LookbackWindow(Period.ofYears(value), value + " year(s)");
+            case "h":
+            case "hr":
+            case "hrs":
+            case "hour":
+            case "hours":
+                return new LookbackWindow(Duration.ofHours(value), value + " hour(s)");
+            default:
+                logger.warning(() -> "Unsupported range unit '" + unit + "', falling back to " + DEFAULT_SPEC);
+                return defaultWindow();
             }
         }
 
@@ -1020,8 +998,7 @@ final class SolanaBacktestSupport {
     }
 
     enum DataSource {
-        BINANCE,
-        SYNTHETIC;
+        BINANCE, SYNTHETIC;
 
         static DataSource fromArgs(String[] args) {
             if (args == null || args.length == 0) {

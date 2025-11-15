@@ -1,3 +1,27 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 Finance-AI Contributors
+ * (Based on Ta4j, Copyright (c) 2017-2025 Ta4j Organization & respective
+ * authors)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
 package ta4jexamples.solana;
 
 import org.ta4j.core.Bar;
@@ -15,8 +39,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Convenience entry-point to download the maximum Alpha Vantage daily history for a
- * crypto pair and dump it to CSV for further analysis.
+ * Convenience entry-point to download the maximum Alpha Vantage daily history
+ * for a crypto pair and dump it to CSV for further analysis.
  */
 public final class AlphaVantageDailyExporter {
 
@@ -55,11 +79,8 @@ public final class AlphaVantageDailyExporter {
             exportSeries(series, output);
             Bar first = series.getBar(series.getBeginIndex());
             Bar last = series.getBar(series.getEndIndex());
-            LOGGER.info(() -> String.format(Locale.US,
-                    "Exported %d daily bars (%s -> %s) to %s",
-                    series.getBarCount(),
-                    ISO_INSTANT.format(first.getBeginTime()),
-                    ISO_INSTANT.format(last.getEndTime()),
+            LOGGER.info(() -> String.format(Locale.US, "Exported %d daily bars (%s -> %s) to %s", series.getBarCount(),
+                    ISO_INSTANT.format(first.getBeginTime()), ISO_INSTANT.format(last.getEndTime()),
                     output.toAbsolutePath()));
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
@@ -74,14 +95,8 @@ public final class AlphaVantageDailyExporter {
             writer.write("timestamp,open,high,low,close,volume,amount\n");
             for (int i = series.getBeginIndex(); i <= series.getEndIndex(); i++) {
                 Bar bar = series.getBar(i);
-                writer.write(String.format(Locale.US,
-                        "%s,%s,%s,%s,%s,%s,%s\n",
-                        ISO_INSTANT.format(bar.getEndTime()),
-                        bar.getOpenPrice(),
-                        bar.getHighPrice(),
-                        bar.getLowPrice(),
-                        bar.getClosePrice(),
-                        bar.getVolume(),
+                writer.write(String.format(Locale.US, "%s,%s,%s,%s,%s,%s,%s\n", ISO_INSTANT.format(bar.getEndTime()),
+                        bar.getOpenPrice(), bar.getHighPrice(), bar.getLowPrice(), bar.getClosePrice(), bar.getVolume(),
                         bar.getAmount()));
             }
         }
@@ -93,8 +108,7 @@ public final class AlphaVantageDailyExporter {
             String symbol = DEFAULT_SYMBOL;
             String market = DEFAULT_MARKET;
             Path output = Paths.get("solana-datasets", String.format("alphavantage_%s%s_daily.csv",
-                    symbol.toLowerCase(Locale.ROOT),
-                    market.toLowerCase(Locale.ROOT)));
+                    symbol.toLowerCase(Locale.ROOT), market.toLowerCase(Locale.ROOT)));
             Optional<String> apiKey = Optional.empty();
 
             if (args != null) {
@@ -119,8 +133,7 @@ public final class AlphaVantageDailyExporter {
             // Adjust default output if symbol/market changed after parsing options.
             if (!output.isAbsolute() && output.toString().contains("alphavantage_")) {
                 output = Paths.get("solana-datasets", String.format("alphavantage_%s%s_daily.csv",
-                        symbol.toLowerCase(Locale.ROOT),
-                        market.toLowerCase(Locale.ROOT)));
+                        symbol.toLowerCase(Locale.ROOT), market.toLowerCase(Locale.ROOT)));
             }
 
             return new CliOptions(symbol, market, output, apiKey);

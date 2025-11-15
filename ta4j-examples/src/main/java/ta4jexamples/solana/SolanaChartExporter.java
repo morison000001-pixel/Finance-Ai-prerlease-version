@@ -1,3 +1,27 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 Finance-AI Contributors
+ * (Based on Ta4j, Copyright (c) 2017-2025 Ta4j Organization & respective
+ * authors)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
 package ta4jexamples.solana;
 
 import org.ta4j.core.Bar;
@@ -23,19 +47,14 @@ import java.util.logging.Logger;
 
 final class SolanaChartExporter {
 
-    private static final DateTimeFormatter FILE_NAME_FORMAT = DateTimeFormatter
-            .ofPattern("yyyyMMdd_HHmmss")
+    private static final DateTimeFormatter FILE_NAME_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
             .withZone(ZoneOffset.UTC);
 
     private SolanaChartExporter() {
     }
 
-    static void exportSeriesWithSignals(String symbol,
-                                        BarSeries series,
-                                        TradingRecord record,
-                                        Path outputDirectory,
-                                        String runLabel,
-                                        Logger logger) throws IOException {
+    static void exportSeriesWithSignals(String symbol, BarSeries series, TradingRecord record, Path outputDirectory,
+            String runLabel, Logger logger) throws IOException {
         Objects.requireNonNull(series, "series");
         Objects.requireNonNull(record, "record");
         Objects.requireNonNull(outputDirectory, "outputDirectory");
@@ -49,7 +68,7 @@ final class SolanaChartExporter {
         Bar lastBar = series.getBar(series.getEndIndex());
         Instant lastInstant = lastBar.getEndTime();
         String baseName = buildBaseName(symbol, runLabel, "scalper_chart", lastInstant);
-    Path outputFile = ArtifactRotation.resolveUniqueFile(outputDirectory, baseName, "csv", logger);
+        Path outputFile = ArtifactRotation.resolveUniqueFile(outputDirectory, baseName, "csv", logger);
 
         List<Position> positions = record.getPositions();
         int barCount = series.getBarCount();
@@ -151,29 +170,13 @@ final class SolanaChartExporter {
     }
 
     private static String formatLine(Bar bar, int entrySignals, int exitSignals, double equity) {
-        return String.format(Locale.US,
-                "%s,%.8f,%.8f,%.8f,%.8f,%.4f,%d,%d,%.6f",
-                bar.getEndTime(),
-                bar.getOpenPrice().doubleValue(),
-                bar.getHighPrice().doubleValue(),
-                bar.getLowPrice().doubleValue(),
-                bar.getClosePrice().doubleValue(),
-                bar.getVolume().doubleValue(),
-                entrySignals,
-                exitSignals,
-                equity);
+        return String.format(Locale.US, "%s,%.8f,%.8f,%.8f,%.8f,%.4f,%d,%d,%.6f", bar.getEndTime(),
+                bar.getOpenPrice().doubleValue(), bar.getHighPrice().doubleValue(), bar.getLowPrice().doubleValue(),
+                bar.getClosePrice().doubleValue(), bar.getVolume().doubleValue(), entrySignals, exitSignals, equity);
     }
 
     private static String header() {
-        return String.join(",",
-                "timestamp_iso",
-                "open",
-                "high",
-                "low",
-                "close",
-                "volume",
-                "entry_signals",
-                "exit_signals",
-                "equity_curve");
+        return String.join(",", "timestamp_iso", "open", "high", "low", "close", "volume", "entry_signals",
+                "exit_signals", "equity_curve");
     }
 }

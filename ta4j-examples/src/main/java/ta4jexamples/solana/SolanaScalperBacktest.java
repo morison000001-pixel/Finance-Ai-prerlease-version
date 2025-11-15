@@ -1,3 +1,27 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 Finance-AI Contributors
+ * (Based on Ta4j, Copyright (c) 2017-2025 Ta4j Organization & respective
+ * authors)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
 package ta4jexamples.solana;
 
 import org.ta4j.core.Bar;
@@ -23,42 +47,44 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Backtests the multi-timeframe VWAP scalper on SOL/USDT using Binance market data.
+ * Backtests the multi-timeframe VWAP scalper on SOL/USDT using Binance market
+ * data.
  */
 public class SolanaScalperBacktest {
 
     private static final Logger LOGGER = Logger.getLogger(SolanaScalperBacktest.class.getName());
 
     public static void main(String[] args) {
-                LOGGER.info(() -> "CLI args: " + java.util.Arrays.toString(args));
-                Locale.setDefault(Locale.US);
+        LOGGER.info(() -> "CLI args: " + java.util.Arrays.toString(args));
+        Locale.setDefault(Locale.US);
 
-                DataSource dataSource = SolanaBacktestSupport.resolveDataSource(args);
-                LOGGER.info(() -> "Using data source: " + dataSource);
+        DataSource dataSource = SolanaBacktestSupport.resolveDataSource(args);
+        LOGGER.info(() -> "Using data source: " + dataSource);
 
-                String symbol = SolanaBacktestSupport.resolveSymbol(args, LOGGER);
-                LOGGER.info(() -> "Resolved symbol: " + symbol);
+        String symbol = SolanaBacktestSupport.resolveSymbol(args, LOGGER);
+        LOGGER.info(() -> "Resolved symbol: " + symbol);
 
-                LookbackWindow lookback = SolanaBacktestSupport.resolveLookback(args, LOGGER);
-                LOGGER.info(() -> "Requested lookback: " + lookback.description());
+        LookbackWindow lookback = SolanaBacktestSupport.resolveLookback(args, LOGGER);
+        LOGGER.info(() -> "Requested lookback: " + lookback.description());
 
-                var client = new BinanceKlinesClient();
-                Optional<ZonedDateTime> endOverride = SolanaBacktestSupport.resolveEndTime(args, LOGGER);
-                ZonedDateTime end = endOverride.orElseGet(SolanaBacktestSupport::defaultEndTime);
-                endOverride.ifPresent(customEnd -> LOGGER.info(() -> "Custom end time: " + customEnd));
-                ZonedDateTime start = end.minus(lookback.amount());
-                long minuteSpan = SolanaBacktestSupport.computeMinuteSpan(start, end);
-                int expectedBars = (int) Math.min(Integer.MAX_VALUE, minuteSpan);
+        var client = new BinanceKlinesClient();
+        Optional<ZonedDateTime> endOverride = SolanaBacktestSupport.resolveEndTime(args, LOGGER);
+        ZonedDateTime end = endOverride.orElseGet(SolanaBacktestSupport::defaultEndTime);
+        endOverride.ifPresent(customEnd -> LOGGER.info(() -> "Custom end time: " + customEnd));
+        ZonedDateTime start = end.minus(lookback.amount());
+        long minuteSpan = SolanaBacktestSupport.computeMinuteSpan(start, end);
+        int expectedBars = (int) Math.min(Integer.MAX_VALUE, minuteSpan);
 
-                Optional<Path> datasetPath = SolanaBacktestSupport.resolveDatasetPath(args, LOGGER, symbol,
-                        BinanceKlinesClient.Interval.MINUTE_1);
-                datasetPath.ifPresent(path -> LOGGER.info(() -> "Using CSV dataset: " + path));
+        Optional<Path> datasetPath = SolanaBacktestSupport.resolveDatasetPath(args, LOGGER, symbol,
+                BinanceKlinesClient.Interval.MINUTE_1);
+        datasetPath.ifPresent(path -> LOGGER.info(() -> "Using CSV dataset: " + path));
 
-                BarSeries series1m = SolanaBacktestSupport.loadSeries(dataSource, client, symbol, start, end, expectedBars, LOGGER, datasetPath);
-                if (series1m.isEmpty()) {
-                        LOGGER.severe("Unable to obtain any bars; aborting backtest.");
-                        return;
-                }
+        BarSeries series1m = SolanaBacktestSupport.loadSeries(dataSource, client, symbol, start, end, expectedBars,
+                LOGGER, datasetPath);
+        if (series1m.isEmpty()) {
+            LOGGER.severe("Unable to obtain any bars; aborting backtest.");
+            return;
+        }
         LOGGER.info("Base series num factory: " + series1m.numFactory().getClass().getSimpleName());
         LOGGER.info(() -> "Loaded " + series1m.getBarCount() + " one-minute bars from "
                 + series1m.getSeriesPeriodDescription());
@@ -67,70 +93,57 @@ public class SolanaScalperBacktest {
         BarSeries series15m = BarSeriesUtils.aggregateBars(series1m, Duration.ofMinutes(15), symbol + "-15m");
         BarSeries series60m = BarSeriesUtils.aggregateBars(series1m, Duration.ofHours(1), symbol + "-60m");
         if (!series5m.numFactory().getClass().equals(series1m.numFactory().getClass())) {
-                series5m = BarSeriesUtils.convertBarSeries(series5m, series1m.numFactory());
+            series5m = BarSeriesUtils.convertBarSeries(series5m, series1m.numFactory());
         }
         if (!series15m.numFactory().getClass().equals(series1m.numFactory().getClass())) {
-                series15m = BarSeriesUtils.convertBarSeries(series15m, series1m.numFactory());
+            series15m = BarSeriesUtils.convertBarSeries(series15m, series1m.numFactory());
         }
         if (!series60m.numFactory().getClass().equals(series1m.numFactory().getClass())) {
-                series60m = BarSeriesUtils.convertBarSeries(series60m, series1m.numFactory());
+            series60m = BarSeriesUtils.convertBarSeries(series60m, series1m.numFactory());
         }
         LOGGER.info("60m series num factory: " + series60m.numFactory().getClass().getSimpleName());
         BarSeries heikinSeries60m = buildHeikinAshiSeries(series60m);
 
-                var context = SolanaStrategyFactory.buildContext(series1m, series5m, series15m, heikinSeries60m);
-                Path modelPath = SolanaBacktestSupport.resolveModelPath(args, LOGGER).orElse(null);
-                double mlThreshold = SolanaBacktestSupport.resolveMlThreshold(args, LOGGER, 0.55);
-                Optional<String> runLabelOpt = SolanaBacktestSupport.resolveRunLabel(args, LOGGER);
-                runLabelOpt.ifPresent(value -> LOGGER.info(() -> "Run label: " + value));
-                String runLabel = runLabelOpt.orElse("");
+        var context = SolanaStrategyFactory.buildContext(series1m, series5m, series15m, heikinSeries60m);
+        Path modelPath = SolanaBacktestSupport.resolveModelPath(args, LOGGER).orElse(null);
+        double mlThreshold = SolanaBacktestSupport.resolveMlThreshold(args, LOGGER, 0.55);
+        Optional<String> runLabelOpt = SolanaBacktestSupport.resolveRunLabel(args, LOGGER);
+        runLabelOpt.ifPresent(value -> LOGGER.info(() -> "Run label: " + value));
+        String runLabel = runLabelOpt.orElse("");
 
-                        try (MlTradeFilter mlFilter = XGBoostMlTradeFilter.load(modelPath, LOGGER)) {
-                                if (mlFilter.isReady()) {
-                                        LOGGER.info(() -> String.format(Locale.US,
-                                                        "ML filter active (threshold %.2f) using model %s",
-                                                        mlThreshold,
-                                                        modelPath != null ? modelPath.toAbsolutePath() : "<inline>"));
-                                } else {
-                                        LOGGER.info("Proceeding without ML filter (rules-only mode).");
-                                }
-                        Strategy strategy = SolanaStrategyFactory.buildScalperStrategy(context, mlFilter, mlThreshold);
-                        TradingRecord record = SolanaBacktestSupport.executeAndReport(series1m, strategy, LOGGER, context.telemetry());
+        try (MlTradeFilter mlFilter = XGBoostMlTradeFilter.load(modelPath, LOGGER)) {
+            if (mlFilter.isReady()) {
+                LOGGER.info(() -> String.format(Locale.US, "ML filter active (threshold %.2f) using model %s",
+                        mlThreshold, modelPath != null ? modelPath.toAbsolutePath() : "<inline>"));
+            } else {
+                LOGGER.info("Proceeding without ML filter (rules-only mode).");
+            }
+            Strategy strategy = SolanaStrategyFactory.buildScalperStrategy(context, mlFilter, mlThreshold);
+            TradingRecord record = SolanaBacktestSupport.executeAndReport(series1m, strategy, LOGGER,
+                    context.telemetry());
 
-                        Path exportDir = Paths.get("solana-datasets");
-                        try {
-                                SolanaBacktestSupport.exportPerformanceReport(
-                                        symbol,
-                                        dataSource,
-                                        lookback.description(),
-                                        datasetPath.orElse(null),
-                                        series1m,
-                                        strategy,
-                                        record,
-                                        context.telemetry(),
-                                        mlFilter.isReady(),
-                                        mlThreshold,
-                                        modelPath,
-                                        exportDir,
-                                        runLabel,
-                                        LOGGER);
-                        } catch (IOException e) {
-                                LOGGER.log(Level.SEVERE, "Failed to export performance report", e);
-                        }
-                        try {
-                                SolanaFeatureLogger.exportTradeDataset(symbol, context, record, exportDir, runLabel, LOGGER);
-                        } catch (IOException e) {
-                                LOGGER.log(Level.SEVERE, "Failed to export feature dataset", e);
-                        }
+            Path exportDir = Paths.get("solana-datasets");
+            try {
+                SolanaBacktestSupport.exportPerformanceReport(symbol, dataSource, lookback.description(),
+                        datasetPath.orElse(null), series1m, strategy, record, context.telemetry(), mlFilter.isReady(),
+                        mlThreshold, modelPath, exportDir, runLabel, LOGGER);
+            } catch (IOException e) {
+                LOGGER.log(Level.SEVERE, "Failed to export performance report", e);
+            }
+            try {
+                SolanaFeatureLogger.exportTradeDataset(symbol, context, record, exportDir, runLabel, LOGGER);
+            } catch (IOException e) {
+                LOGGER.log(Level.SEVERE, "Failed to export feature dataset", e);
+            }
 
-                        try {
-                                SolanaChartExporter.exportSeriesWithSignals(symbol, series1m, record, exportDir, runLabel, LOGGER);
-                        } catch (IOException e) {
-                                LOGGER.log(Level.SEVERE, "Failed to export chart dataset", e);
-                        }
-                } catch (Exception e) {
-                        LOGGER.log(Level.SEVERE, "Unexpected ML filter failure", e);
-                }
+            try {
+                SolanaChartExporter.exportSeriesWithSignals(symbol, series1m, record, exportDir, runLabel, LOGGER);
+            } catch (IOException e) {
+                LOGGER.log(Level.SEVERE, "Failed to export chart dataset", e);
+            }
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Unexpected ML filter failure", e);
+        }
     }
 
     private static BarSeries buildHeikinAshiSeries(BarSeries input) {
@@ -155,8 +168,7 @@ public class SolanaScalperBacktest {
                     .amount(bar.getAmount())
                     .trades(bar.getTrades());
             if (prevOpen != null && prevClose != null) {
-                builder.previousHeikinAshiOpenPrice(prevOpen)
-                        .previousHeikinAshiClosePrice(prevClose);
+                builder.previousHeikinAshiOpenPrice(prevOpen).previousHeikinAshiClosePrice(prevClose);
             }
             Bar haBar = builder.build();
             haSeries.addBar(haBar);

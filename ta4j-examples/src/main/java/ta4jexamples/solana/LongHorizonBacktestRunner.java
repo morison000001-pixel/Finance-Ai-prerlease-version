@@ -1,3 +1,27 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 Finance-AI Contributors
+ * (Based on Ta4j, Copyright (c) 2017-2025 Ta4j Organization & respective
+ * authors)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
 package ta4jexamples.solana;
 
 import java.nio.file.Files;
@@ -30,7 +54,8 @@ public final class LongHorizonBacktestRunner {
             return;
         }
         List<BacktestWindow> windows = buildWindows(options);
-        LOGGER.info(() -> String.format(Locale.US, "Running %d windows (%d months each)", windows.size(), options.windowMonths()));
+        LOGGER.info(() -> String.format(Locale.US, "Running %d windows (%d months each)", windows.size(),
+                options.windowMonths()));
         for (BacktestWindow window : windows) {
             runWindow(window, options);
         }
@@ -42,13 +67,8 @@ public final class LongHorizonBacktestRunner {
         ZonedDateTime end = endMonth.plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC);
         String rangeArg = options.windowMonths() + "m";
         String runLabel = String.format(Locale.US, "%s_%s", startMonth, endMonth);
-        String[] backtestArgs = new String[] {
-                "--symbol=" + options.symbol(),
-                "--range=" + rangeArg,
-                "--end=" + end,
-                "--dataset=" + options.dataset().toString(),
-                "--run-label=" + runLabel
-        };
+        String[] backtestArgs = new String[] { "--symbol=" + options.symbol(), "--range=" + rangeArg, "--end=" + end,
+                "--dataset=" + options.dataset().toString(), "--run-label=" + runLabel };
         LOGGER.info(() -> String.format(Locale.US, "Window %s -> %s", startMonth, endMonth));
         try {
             SolanaScalperBacktest.main(backtestArgs);
@@ -71,16 +91,14 @@ public final class LongHorizonBacktestRunner {
     private record BacktestWindow(YearMonth start, YearMonth end) {
     }
 
-    private record CliOptions(String symbol,
-                              java.nio.file.Path dataset,
-                              YearMonth from,
-                              YearMonth to,
-                              int windowMonths,
-                              int stepMonths) {
+    private record CliOptions(String symbol, java.nio.file.Path dataset, YearMonth from, YearMonth to, int windowMonths,
+            int stepMonths) {
 
         static CliOptions parse(String[] args) {
             String symbol = "SOLUSDT";
-            java.nio.file.Path dataset = java.nio.file.Paths.get("solana-datasets", "binance_archives", "SOLUSDT", "1m", "SOLUSDT-1m-2018-01_to_2025-12.csv").toAbsolutePath();
+            java.nio.file.Path dataset = java.nio.file.Paths
+                    .get("solana-datasets", "binance_archives", "SOLUSDT", "1m", "SOLUSDT-1m-2018-01_to_2025-12.csv")
+                    .toAbsolutePath();
             YearMonth from = YearMonth.of(2018, 1);
             YearMonth to = YearMonth.now();
             int windowMonths = 24;
@@ -95,15 +113,19 @@ public final class LongHorizonBacktestRunner {
                     if (trimmed.startsWith("--symbol=")) {
                         symbol = trimmed.substring("--symbol=".length()).toUpperCase(Locale.ROOT);
                     } else if (trimmed.startsWith("--dataset=")) {
-                        dataset = java.nio.file.Paths.get(trimmed.substring("--dataset=".length())).toAbsolutePath().normalize();
+                        dataset = java.nio.file.Paths.get(trimmed.substring("--dataset=".length()))
+                                .toAbsolutePath()
+                                .normalize();
                     } else if (trimmed.startsWith("--from=")) {
                         from = parseYearMonth(trimmed.substring("--from=".length()), from);
                     } else if (trimmed.startsWith("--to=")) {
                         to = parseYearMonth(trimmed.substring("--to=".length()), to);
                     } else if (trimmed.startsWith("--window-months=")) {
-                        windowMonths = parsePositiveInt(trimmed.substring("--window-months=".length()), windowMonths, "window-months");
+                        windowMonths = parsePositiveInt(trimmed.substring("--window-months=".length()), windowMonths,
+                                "window-months");
                     } else if (trimmed.startsWith("--step-months=")) {
-                        stepMonths = parsePositiveInt(trimmed.substring("--step-months=".length()), stepMonths, "step-months");
+                        stepMonths = parsePositiveInt(trimmed.substring("--step-months=".length()), stepMonths,
+                                "step-months");
                     }
                 }
             }

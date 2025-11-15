@@ -1,3 +1,27 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 Finance-AI Contributors
+ * (Based on Ta4j, Copyright (c) 2017-2025 Ta4j Organization & respective
+ * authors)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
 package ta4jexamples.solana;
 
 import org.ta4j.core.Bar;
@@ -22,24 +46,19 @@ import java.util.Objects;
 import java.util.logging.Logger;
 
 /**
- * Exports feature snapshots for each executed trade so the ML pipeline can train
- * a classifier on identical indicator state that the rules consumed.
+ * Exports feature snapshots for each executed trade so the ML pipeline can
+ * train a classifier on identical indicator state that the rules consumed.
  */
 final class SolanaFeatureLogger {
 
-    private static final DateTimeFormatter FILE_NAME_FORMAT = DateTimeFormatter
-        .ofPattern("yyyyMMdd_HHmmss")
-        .withZone(ZoneOffset.UTC);
+    private static final DateTimeFormatter FILE_NAME_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
+            .withZone(ZoneOffset.UTC);
 
     private SolanaFeatureLogger() {
     }
 
-    static void exportTradeDataset(String symbol,
-                                   SolanaStrategyFactory.SolanaScalperContext context,
-                                   TradingRecord record,
-                                   Path outputDirectory,
-                                   String runLabel,
-                                   Logger logger) throws IOException {
+    static void exportTradeDataset(String symbol, SolanaStrategyFactory.SolanaScalperContext context,
+            TradingRecord record, Path outputDirectory, String runLabel, Logger logger) throws IOException {
         Objects.requireNonNull(context, "context");
         Objects.requireNonNull(record, "record");
         Objects.requireNonNull(outputDirectory, "outputDirectory");
@@ -51,11 +70,9 @@ final class SolanaFeatureLogger {
             return;
         }
 
-        Instant lastBarEnd = context.baseSeries()
-                .getBar(context.baseSeries().getEndIndex())
-                .getEndTime();
+        Instant lastBarEnd = context.baseSeries().getBar(context.baseSeries().getEndIndex()).getEndTime();
         String baseName = buildBaseName(symbol, runLabel, "scalper_trades", lastBarEnd);
-    Path outputFile = ArtifactRotation.resolveUniqueFile(outputDirectory, baseName, "csv", logger);
+        Path outputFile = ArtifactRotation.resolveUniqueFile(outputDirectory, baseName, "csv", logger);
 
         try (BufferedWriter writer = Files.newBufferedWriter(outputFile, StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE_NEW)) {
@@ -115,46 +132,18 @@ final class SolanaFeatureLogger {
                 int rsiBuyThreshold = (int) Math.round(context.rsiBuyThreshold());
                 int rsiSellThreshold = (int) Math.round(context.rsiSellThreshold());
 
-        String line = String.format(Locale.US,
-            "%s,%s,%s,%d,%d,%d,%.8f,%.8f,%.8f,%.4f,%.8f,%.8f,%.8f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f,%d",
-                        entryBar.getEndTime(),
-                        exitBar.getEndTime(),
-                        entry.getType(),
-                        entryIndex,
-                        exitIndex,
-                        barsHeld,
-                        close.doubleValue(),
-                        emaFast.doubleValue(),
-                        emaSlow.doubleValue(),
-                        rsi.doubleValue(),
-                        vwap.doubleValue(),
-                        upperBand.doubleValue(),
-                        lowerBand.doubleValue(),
-                        volume.doubleValue(),
-                        volumeSma.doubleValue(),
-                        volumeThreshold.doubleValue(),
-                        atr.doubleValue(),
-                        atrPercent.doubleValue(),
-                        atrThreshold.doubleValue(),
-                        trendFast.doubleValue(),
-                        trendSlow.doubleValue(),
-                        impulseFast.doubleValue(),
-                        impulseSlow.doubleValue(),
-                        haClose.doubleValue(),
-                        haOpen.doubleValue(),
-                        boolToInt(volumeOk),
-                        boolToInt(volatilityOk),
-                        boolToInt(trendLong),
-                        boolToInt(impulseLong),
-                        boolToInt(biasLong),
-                        boolToInt(priceAboveVwapBand),
-                        boolToInt(priceBelowVwapBand),
-                        rsiBuyThreshold,
-                        rsiSellThreshold,
-                        boolToInt(rsiAboveBuy),
-                        boolToInt(rsiBelowSell),
-                        grossReturnPct,
-                        profitable);
+                String line = String.format(Locale.US,
+                        "%s,%s,%s,%d,%d,%d,%.8f,%.8f,%.8f,%.4f,%.8f,%.8f,%.8f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f,%d",
+                        entryBar.getEndTime(), exitBar.getEndTime(), entry.getType(), entryIndex, exitIndex, barsHeld,
+                        close.doubleValue(), emaFast.doubleValue(), emaSlow.doubleValue(), rsi.doubleValue(),
+                        vwap.doubleValue(), upperBand.doubleValue(), lowerBand.doubleValue(), volume.doubleValue(),
+                        volumeSma.doubleValue(), volumeThreshold.doubleValue(), atr.doubleValue(),
+                        atrPercent.doubleValue(), atrThreshold.doubleValue(), trendFast.doubleValue(),
+                        trendSlow.doubleValue(), impulseFast.doubleValue(), impulseSlow.doubleValue(),
+                        haClose.doubleValue(), haOpen.doubleValue(), boolToInt(volumeOk), boolToInt(volatilityOk),
+                        boolToInt(trendLong), boolToInt(impulseLong), boolToInt(biasLong),
+                        boolToInt(priceAboveVwapBand), boolToInt(priceBelowVwapBand), rsiBuyThreshold, rsiSellThreshold,
+                        boolToInt(rsiAboveBuy), boolToInt(rsiBelowSell), grossReturnPct, profitable);
                 writer.write(line);
                 writer.newLine();
             }
@@ -163,10 +152,7 @@ final class SolanaFeatureLogger {
         logger.info(() -> "Exported trade feature dataset to " + outputFile.toAbsolutePath());
     }
 
-    private static String buildBaseName(String symbol,
-                                        String runLabel,
-                                        String suffix,
-                                        Instant timestamp) {
+    private static String buildBaseName(String symbol, String runLabel, String suffix, Instant timestamp) {
         StringBuilder builder = new StringBuilder(symbol.toLowerCase(Locale.ROOT));
         String sanitizedLabel = sanitizeLabel(runLabel);
         if (!sanitizedLabel.isEmpty()) {
@@ -191,44 +177,12 @@ final class SolanaFeatureLogger {
     }
 
     private static String header() {
-        return String.join(",",
-                "entry_time_iso",
-                "exit_time_iso",
-                "side",
-                "entry_index",
-                "exit_index",
-                "bars_held",
-                "close",
-                "ema_fast",
-                "ema_slow",
-                "rsi",
-                "vwap",
-                "upper_band",
-                "lower_band",
-                "volume",
-                "volume_sma",
-                "volume_threshold",
-                "atr",
-                "atr_percent",
-                "atr_threshold",
-                "trend_fast_mtf",
-                "trend_slow_mtf",
-                "impulse_fast_mtf",
-                "impulse_slow_mtf",
-                "ha_close_mtf",
-                "ha_open_mtf",
-                "volume_ok",
-                "volatility_ok",
-                "trend_long",
-                "impulse_long",
-                "bias_long",
-                "price_above_vwap_band",
-                "price_below_vwap_band",
-                "rsi_buy_threshold",
-                "rsi_sell_threshold",
-                "rsi_above_buy",
-                "rsi_below_sell",
-                "gross_return_pct",
+        return String.join(",", "entry_time_iso", "exit_time_iso", "side", "entry_index", "exit_index", "bars_held",
+                "close", "ema_fast", "ema_slow", "rsi", "vwap", "upper_band", "lower_band", "volume", "volume_sma",
+                "volume_threshold", "atr", "atr_percent", "atr_threshold", "trend_fast_mtf", "trend_slow_mtf",
+                "impulse_fast_mtf", "impulse_slow_mtf", "ha_close_mtf", "ha_open_mtf", "volume_ok", "volatility_ok",
+                "trend_long", "impulse_long", "bias_long", "price_above_vwap_band", "price_below_vwap_band",
+                "rsi_buy_threshold", "rsi_sell_threshold", "rsi_above_buy", "rsi_below_sell", "gross_return_pct",
                 "is_profitable");
     }
 

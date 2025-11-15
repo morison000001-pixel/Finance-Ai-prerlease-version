@@ -1,3 +1,27 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 Finance-AI Contributors
+ * (Based on Ta4j, Copyright (c) 2017-2025 Ta4j Organization & respective
+ * authors)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
 package ta4jexamples.solana;
 
 import com.google.gson.JsonArray;
@@ -39,18 +63,11 @@ import java.util.logging.Logger;
 public class BinanceKlinesClient {
 
     public enum Interval {
-        MINUTE_1("1m", Duration.ofMinutes(1)),
-        MINUTE_3("3m", Duration.ofMinutes(3)),
-        MINUTE_5("5m", Duration.ofMinutes(5)),
-        MINUTE_15("15m", Duration.ofMinutes(15)),
-        MINUTE_30("30m", Duration.ofMinutes(30)),
-        HOUR_1("1h", Duration.ofHours(1)),
-        HOUR_2("2h", Duration.ofHours(2)),
-        HOUR_4("4h", Duration.ofHours(4)),
-        HOUR_6("6h", Duration.ofHours(6)),
-        HOUR_8("8h", Duration.ofHours(8)),
-        HOUR_12("12h", Duration.ofHours(12)),
-        DAY_1("1d", Duration.ofDays(1));
+        MINUTE_1("1m", Duration.ofMinutes(1)), MINUTE_3("3m", Duration.ofMinutes(3)),
+        MINUTE_5("5m", Duration.ofMinutes(5)), MINUTE_15("15m", Duration.ofMinutes(15)),
+        MINUTE_30("30m", Duration.ofMinutes(30)), HOUR_1("1h", Duration.ofHours(1)), HOUR_2("2h", Duration.ofHours(2)),
+        HOUR_4("4h", Duration.ofHours(4)), HOUR_6("6h", Duration.ofHours(6)), HOUR_8("8h", Duration.ofHours(8)),
+        HOUR_12("12h", Duration.ofHours(12)), DAY_1("1d", Duration.ofDays(1));
 
         private final String code;
         private final Duration duration;
@@ -80,8 +97,7 @@ public class BinanceKlinesClient {
     }
 
     public BinanceKlinesClient(ProxyConfig proxyConfig) {
-        HttpClient.Builder builder = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10));
+        HttpClient.Builder builder = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10));
         if (proxyConfig != null) {
             builder.proxy(proxyConfig.toProxySelector());
             proxyConfig.authenticator().ifPresent(builder::authenticator);
@@ -92,10 +108,10 @@ public class BinanceKlinesClient {
     /**
      * Fetches klines and returns them as a Ta4j {@link BarSeries}.
      *
-     * @param symbol trading pair symbol, e.g. SOLUSDT
+     * @param symbol   trading pair symbol, e.g. SOLUSDT
      * @param interval binance interval
-     * @param from inclusive start time (UTC)
-     * @param to exclusive end time (UTC)
+     * @param from     inclusive start time (UTC)
+     * @param to       exclusive end time (UTC)
      * @return filled BarSeries sorted ascending by time
      */
     public BarSeries loadSeries(String symbol, Interval interval, ZonedDateTime from, ZonedDateTime to) {
@@ -107,9 +123,7 @@ public class BinanceKlinesClient {
             throw new IllegalArgumentException("from must be before to");
         }
 
-        var series = new BaseBarSeriesBuilder()
-                .withName(symbol + "-" + interval.getCode())
-                .build();
+        var series = new BaseBarSeriesBuilder().withName(symbol + "-" + interval.getCode()).build();
 
         long startMs = from.toInstant().toEpochMilli();
         final long endMs = to.toInstant().toEpochMilli();
@@ -142,11 +156,8 @@ public class BinanceKlinesClient {
 
     private JsonArray fetchKlines(String symbol, Interval interval, long startMs, long endMs) {
         try {
-            String params = "symbol=" + encode(symbol) +
-                    "&interval=" + interval.getCode() +
-                    "&startTime=" + startMs +
-                    "&endTime=" + endMs +
-                    "&limit=" + MAX_LIMIT;
+            String params = "symbol=" + encode(symbol) + "&interval=" + interval.getCode() + "&startTime=" + startMs
+                    + "&endTime=" + endMs + "&limit=" + MAX_LIMIT;
             URI uri = URI.create(BASE_URL + "?" + params);
             HttpRequest request = HttpRequest.newBuilder(uri)
                     .timeout(Duration.ofSeconds(10))
@@ -155,7 +166,8 @@ public class BinanceKlinesClient {
                     .build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
-                LOGGER.log(Level.WARNING, "Binance returned status {0} for request {1}", new Object[]{response.statusCode(), uri});
+                LOGGER.log(Level.WARNING, "Binance returned status {0} for request {1}",
+                        new Object[] { response.statusCode(), uri });
                 return null;
             }
             JsonElement element = JsonParser.parseString(response.body());
@@ -176,26 +188,22 @@ public class BinanceKlinesClient {
 
     private static List<Bar> mapToBars(BarSeries series, JsonArray klines, Duration barDuration) {
         List<Bar> bars = new ArrayList<>(klines.size());
-    for (JsonElement element : klines) {
-    JsonArray kline = element.getAsJsonArray();
-    Instant openTime = Instant.ofEpochMilli(kline.get(0).getAsLong());
-    Instant rawCloseTime = Instant.ofEpochMilli(kline.get(6).getAsLong());
-    Duration rawDuration = Duration.between(openTime, rawCloseTime);
-    if (!rawDuration.equals(barDuration)) {
-        LOGGER.fine(() -> String.format(
-            Locale.US,
-            "Duration mismatch for kline: open=%s rawClose=%s diff=%dms expected=%dms",
-            openTime,
-            rawCloseTime,
-            rawDuration.toMillis(),
-            barDuration.toMillis()));
-    }
-    Instant closeTime = rawCloseTime.plusMillis(1);
-    Duration effectiveDuration = Duration.between(openTime, closeTime);
-    var builder = series.barBuilder()
-        .timePeriod(effectiveDuration)
-        .beginTime(openTime)
-        .endTime(closeTime)
+        for (JsonElement element : klines) {
+            JsonArray kline = element.getAsJsonArray();
+            Instant openTime = Instant.ofEpochMilli(kline.get(0).getAsLong());
+            Instant rawCloseTime = Instant.ofEpochMilli(kline.get(6).getAsLong());
+            Duration rawDuration = Duration.between(openTime, rawCloseTime);
+            if (!rawDuration.equals(barDuration)) {
+                LOGGER.fine(() -> String.format(Locale.US,
+                        "Duration mismatch for kline: open=%s rawClose=%s diff=%dms expected=%dms", openTime,
+                        rawCloseTime, rawDuration.toMillis(), barDuration.toMillis()));
+            }
+            Instant closeTime = rawCloseTime.plusMillis(1);
+            Duration effectiveDuration = Duration.between(openTime, closeTime);
+            var builder = series.barBuilder()
+                    .timePeriod(effectiveDuration)
+                    .beginTime(openTime)
+                    .endTime(closeTime)
                     .openPrice(kline.get(1).getAsBigDecimal())
                     .highPrice(kline.get(2).getAsBigDecimal())
                     .lowPrice(kline.get(3).getAsBigDecimal())
@@ -208,8 +216,8 @@ public class BinanceKlinesClient {
             } catch (IllegalArgumentException ex) {
                 Duration actual = Duration.between(openTime, closeTime);
                 String message = String.format(Locale.US,
-                        "Failed to build bar: open=%s close=%s rawClose=%s expectedDuration=%dms actual=%dms",
-                        openTime, closeTime, rawCloseTime, barDuration.toMillis(), actual.toMillis());
+                        "Failed to build bar: open=%s close=%s rawClose=%s expectedDuration=%dms actual=%dms", openTime,
+                        closeTime, rawCloseTime, barDuration.toMillis(), actual.toMillis());
                 LOGGER.log(Level.SEVERE, message, ex);
                 System.err.println(message);
                 throw ex;
@@ -282,7 +290,8 @@ public class BinanceKlinesClient {
 
                 @Override
                 public void connectFailed(URI uri, SocketAddress sa, IOException ioe) {
-                    LOGGER.log(Level.WARNING, "Proxy connection failed for {0}: {1}", new Object[]{uri, ioe.getMessage()});
+                    LOGGER.log(Level.WARNING, "Proxy connection failed for {0}: {1}",
+                            new Object[] { uri, ioe.getMessage() });
                 }
             };
         }

@@ -1,3 +1,27 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 Finance-AI Contributors
+ * (Based on Ta4j, Copyright (c) 2017-2025 Ta4j Organization & respective
+ * authors)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
 package ta4jexamples.solana;
 
 import org.ta4j.core.BarSeries;
@@ -43,10 +67,8 @@ public final class SolanaStrategyFactory {
     private SolanaStrategyFactory() {
     }
 
-    public static SolanaScalperContext buildContext(BarSeries baseSeries,
-                                                     BarSeries series5m,
-                                                     BarSeries series15m,
-                                                     BarSeries heikinSeries60m) {
+    public static SolanaScalperContext buildContext(BarSeries baseSeries, BarSeries series5m, BarSeries series15m,
+            BarSeries heikinSeries60m) {
         Objects.requireNonNull(baseSeries, "baseSeries");
         Objects.requireNonNull(series5m, "series5m");
         Objects.requireNonNull(series15m, "series15m");
@@ -126,8 +148,7 @@ public final class SolanaStrategyFactory {
 
         Rule lossCooldownRule = new LossCooldownRule(20);
 
-        Rule longEntry = new AndRule(emaCrossUpRule, trendLongRule)
-                .and(impulseLongRule)
+        Rule longEntry = new AndRule(emaCrossUpRule, trendLongRule).and(impulseLongRule)
                 .and(heikinBullRule)
                 .and(priceAboveVwapBandRule)
                 .and(rsiLongRule)
@@ -135,8 +156,7 @@ public final class SolanaStrategyFactory {
                 .and(volatilityRule)
                 .and(lossCooldownRule);
 
-        Rule shortEntry = new AndRule(emaCrossDownRule, trendShortRule)
-                .and(impulseShortRule)
+        Rule shortEntry = new AndRule(emaCrossDownRule, trendShortRule).and(impulseShortRule)
                 .and(heikinBearRule)
                 .and(priceBelowVwapBandRule)
                 .and(rsiShortRule)
@@ -148,110 +168,46 @@ public final class SolanaStrategyFactory {
         Rule takeProfit = new StopGainRule(close, takeProfitPercent);
         Rule trailing = new TrailingStopLossRule(close, numFactory.numOf(trailPercent), 5);
         Rule timeStop = new OpenedPositionMinimumBarCountRule(20);
-        Rule exitRule = stopLoss
-                .or(takeProfit)
-                .or(trailing)
-                .or(timeStop);
+        Rule exitRule = stopLoss.or(takeProfit).or(trailing).or(timeStop);
 
         var telemetry = new MlTelemetry();
 
-        return new SolanaScalperContext(
-                baseSeries,
-                series5m,
-                series15m,
-                heikinSeries60m,
-                numFactory,
-                close,
-                emaFast1m,
-                emaSlow1m,
-                rsi,
-                vwap,
-                upperBand,
-                lowerBand,
-                volumeIndicator,
-                volumeSma,
-                volumeThreshold,
-                atr,
-                atrPercent,
-                atrThreshold,
-                trendFastMTF,
-                trendSlowMTF,
-                impulseFastMTF,
-                impulseSlowMTF,
-                haCloseMTF,
-                haOpenMTF,
-                longEntry,
-                shortEntry,
-                exitRule,
-                rsiBuyLevel,
-                rsiSellLevel,
-                minAtrPercent,
-                stopLossPercent,
-                takeProfitPercent,
-                trailPercent,
-                trailActivationPercent,
-                telemetry
-        );
+        return new SolanaScalperContext(baseSeries, series5m, series15m, heikinSeries60m, numFactory, close, emaFast1m,
+                emaSlow1m, rsi, vwap, upperBand, lowerBand, volumeIndicator, volumeSma, volumeThreshold, atr,
+                atrPercent, atrThreshold, trendFastMTF, trendSlowMTF, impulseFastMTF, impulseSlowMTF, haCloseMTF,
+                haOpenMTF, longEntry, shortEntry, exitRule, rsiBuyLevel, rsiSellLevel, minAtrPercent, stopLossPercent,
+                takeProfitPercent, trailPercent, trailActivationPercent, telemetry);
     }
 
-        public static Strategy buildScalperStrategy(BarSeries baseSeries,
-                                                                                                BarSeries series5m,
-                                                                                                BarSeries series15m,
-                                                                                                BarSeries heikinSeries60m) {
-                SolanaScalperContext context = buildContext(baseSeries, series5m, series15m, heikinSeries60m);
-                return buildScalperStrategy(context, MlTradeFilter.noop(), 0.0);
+    public static Strategy buildScalperStrategy(BarSeries baseSeries, BarSeries series5m, BarSeries series15m,
+            BarSeries heikinSeries60m) {
+        SolanaScalperContext context = buildContext(baseSeries, series5m, series15m, heikinSeries60m);
+        return buildScalperStrategy(context, MlTradeFilter.noop(), 0.0);
     }
 
-        public static Strategy buildScalperStrategy(SolanaScalperContext context,
-                                                                                                MlTradeFilter mlFilter,
-                                                                                                double probabilityThreshold) {
-                Objects.requireNonNull(context, "context");
-                Objects.requireNonNull(mlFilter, "mlFilter");
+    public static Strategy buildScalperStrategy(SolanaScalperContext context, MlTradeFilter mlFilter,
+            double probabilityThreshold) {
+        Objects.requireNonNull(context, "context");
+        Objects.requireNonNull(mlFilter, "mlFilter");
 
-                Rule entryRule = context.longEntryRule();
-                if (mlFilter.isReady() && probabilityThreshold > 0) {
-                        entryRule = entryRule.and(new MlApprovalRule(context, mlFilter, probabilityThreshold, Trade.TradeType.BUY));
-                }
+        Rule entryRule = context.longEntryRule();
+        if (mlFilter.isReady() && probabilityThreshold > 0) {
+            entryRule = entryRule.and(new MlApprovalRule(context, mlFilter, probabilityThreshold, Trade.TradeType.BUY));
+        }
 
-                return new BaseStrategy("solana-scalper", entryRule, context.exitRule());
+        return new BaseStrategy("solana-scalper", entryRule, context.exitRule());
     }
 
-    public record SolanaScalperContext(
-            BarSeries baseSeries,
-            BarSeries series5m,
-            BarSeries series15m,
-            BarSeries heikinSeries60m,
-            NumFactory numFactory,
-            ClosePriceIndicator close,
-            EMAIndicator emaFast1m,
-            EMAIndicator emaSlow1m,
-            RSIIndicator rsi,
-            VWAPIndicator vwap,
-            NumericIndicator upperBand,
-            NumericIndicator lowerBand,
-            VolumeIndicator volumeIndicator,
-            SMAIndicator volumeSma,
-            NumericIndicator volumeThreshold,
-            ATRIndicator atr,
-            NumericIndicator atrPercent,
-            Indicator<Num> atrThreshold,
-            MultiTimeframeIndicator trendFastMTF,
-            MultiTimeframeIndicator trendSlowMTF,
-            MultiTimeframeIndicator impulseFastMTF,
-            MultiTimeframeIndicator impulseSlowMTF,
-            MultiTimeframeIndicator haCloseMTF,
-            MultiTimeframeIndicator haOpenMTF,
-                        Rule longEntryRule,
-                        Rule shortEntryRule,
-                        Rule exitRule,
-                        double rsiBuyThreshold,
-                        double rsiSellThreshold,
-                        double minAtrPercent,
-                        double stopLossPercent,
-                        double takeProfitPercent,
-                        double trailPercent,
-                        double trailActivationPercent,
-                        MlTelemetry telemetry
-    ) {
+    public record SolanaScalperContext(BarSeries baseSeries, BarSeries series5m, BarSeries series15m,
+            BarSeries heikinSeries60m, NumFactory numFactory, ClosePriceIndicator close, EMAIndicator emaFast1m,
+            EMAIndicator emaSlow1m, RSIIndicator rsi, VWAPIndicator vwap, NumericIndicator upperBand,
+            NumericIndicator lowerBand, VolumeIndicator volumeIndicator, SMAIndicator volumeSma,
+            NumericIndicator volumeThreshold, ATRIndicator atr, NumericIndicator atrPercent,
+            Indicator<Num> atrThreshold, MultiTimeframeIndicator trendFastMTF, MultiTimeframeIndicator trendSlowMTF,
+            MultiTimeframeIndicator impulseFastMTF, MultiTimeframeIndicator impulseSlowMTF,
+            MultiTimeframeIndicator haCloseMTF, MultiTimeframeIndicator haOpenMTF, Rule longEntryRule,
+            Rule shortEntryRule, Rule exitRule, double rsiBuyThreshold, double rsiSellThreshold, double minAtrPercent,
+            double stopLossPercent, double takeProfitPercent, double trailPercent, double trailActivationPercent,
+            MlTelemetry telemetry) {
     }
 }

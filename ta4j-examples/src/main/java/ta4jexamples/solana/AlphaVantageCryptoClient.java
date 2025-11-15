@@ -1,3 +1,27 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 Finance-AI Contributors
+ * (Based on Ta4j, Copyright (c) 2017-2025 Ta4j Organization & respective
+ * authors)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
 package ta4jexamples.solana;
 
 import com.google.gson.JsonElement;
@@ -30,9 +54,10 @@ import java.util.logging.Logger;
 /**
  * Minimal Alpha Vantage client focussed on the DIGITAL_CURRENCY_DAILY endpoint.
  * <p>
- * The free Alpha Vantage plan allows 5 requests per minute / 500 per day (subject to change).
- * Each DIGITAL_CURRENCY_DAILY call returns the full daily history for the requested
- * crypto/fiat pair (typically 7+ years for SOL/USDT as of 2025) in a single response.
+ * The free Alpha Vantage plan allows 5 requests per minute / 500 per day
+ * (subject to change). Each DIGITAL_CURRENCY_DAILY call returns the full daily
+ * history for the requested crypto/fiat pair (typically 7+ years for SOL/USDT
+ * as of 2025) in a single response.
  */
 public class AlphaVantageCryptoClient {
 
@@ -60,15 +85,14 @@ public class AlphaVantageCryptoClient {
      * @throws IOException          if the HTTP request fails
      * @throws InterruptedException if the calling thread is interrupted
      */
-    public BarSeries loadDailySeries(String symbol, String market, String apiKey) throws IOException, InterruptedException {
+    public BarSeries loadDailySeries(String symbol, String market, String apiKey)
+            throws IOException, InterruptedException {
         Objects.requireNonNull(symbol, "symbol");
         Objects.requireNonNull(market, "market");
         Objects.requireNonNull(apiKey, "apiKey");
 
-        String params = "function=DIGITAL_CURRENCY_DAILY" +
-                "&symbol=" + encode(symbol.toUpperCase(Locale.ROOT)) +
-                "&market=" + encode(market.toUpperCase(Locale.ROOT)) +
-                "&apikey=" + encode(apiKey);
+        String params = "function=DIGITAL_CURRENCY_DAILY" + "&symbol=" + encode(symbol.toUpperCase(Locale.ROOT))
+                + "&market=" + encode(market.toUpperCase(Locale.ROOT)) + "&apikey=" + encode(apiKey);
         URI uri = URI.create(BASE_URL + "?" + params);
 
         HttpRequest request = HttpRequest.newBuilder(uri)
@@ -91,7 +115,8 @@ public class AlphaVantageCryptoClient {
         }
 
         JsonObject timeSeries = Optional.ofNullable(root.getAsJsonObject("Time Series (Digital Currency Daily)"))
-                .orElseThrow(() -> new IOException("DIGITAL_CURRENCY_DAILY payload missing from Alpha Vantage response"));
+                .orElseThrow(
+                        () -> new IOException("DIGITAL_CURRENCY_DAILY payload missing from Alpha Vantage response"));
 
         List<DailyValue> entries = new ArrayList<>(timeSeries.size());
         for (Map.Entry<String, JsonElement> entry : timeSeries.entrySet()) {
@@ -111,12 +136,12 @@ public class AlphaVantageCryptoClient {
                 .withName(symbol.toUpperCase(Locale.ROOT) + market.toUpperCase(Locale.ROOT) + "-AV-Daily")
                 .build();
         for (DailyValue entry : entries) {
-        ZonedDateTime begin = entry.date().atStartOfDay(ZoneOffset.UTC);
-        ZonedDateTime end = begin.plusDays(1);
+            ZonedDateTime begin = entry.date().atStartOfDay(ZoneOffset.UTC);
+            ZonedDateTime end = begin.plusDays(1);
             var builder = series.barBuilder()
                     .timePeriod(Duration.ofDays(1))
-            .beginTime(begin.toInstant())
-            .endTime(end.toInstant())
+                    .beginTime(begin.toInstant())
+                    .endTime(end.toInstant())
                     .openPrice(entry.open())
                     .highPrice(entry.high())
                     .lowPrice(entry.low())
@@ -150,12 +175,7 @@ public class AlphaVantageCryptoClient {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
-    private record DailyValue(LocalDate date,
-                              BigDecimal open,
-                              BigDecimal high,
-                              BigDecimal low,
-                              BigDecimal close,
-                              BigDecimal volume,
-                              BigDecimal marketCap) {
+    private record DailyValue(LocalDate date, BigDecimal open, BigDecimal high, BigDecimal low, BigDecimal close,
+            BigDecimal volume, BigDecimal marketCap) {
     }
 }

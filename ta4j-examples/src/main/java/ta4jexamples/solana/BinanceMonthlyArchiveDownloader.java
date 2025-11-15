@@ -1,3 +1,27 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 Finance-AI Contributors
+ * (Based on Ta4j, Copyright (c) 2017-2025 Ta4j Organization & respective
+ * authors)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
 package ta4jexamples.solana;
 
 import java.io.BufferedReader;
@@ -42,9 +66,7 @@ public final class BinanceMonthlyArchiveDownloader {
 
     public static void main(String[] args) {
         CliOptions options = CliOptions.parse(args);
-        HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(20))
-                .build();
+        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
 
         try {
             downloadRange(client, options);
@@ -74,26 +96,22 @@ public final class BinanceMonthlyArchiveDownloader {
         String fileStem = buildFileStem(options.symbol(), options.interval(), month);
         Path csvPath = monthDir.resolve(fileStem + ".csv");
         if (Files.exists(csvPath) && !options.force()) {
-            LOGGER.info(() -> String.format(Locale.US,
-                    "Skipping %s (%s) – CSV already present",
-                    month,
+            LOGGER.info(() -> String.format(Locale.US, "Skipping %s (%s) – CSV already present", month,
                     csvPath.toAbsolutePath()));
             return;
         }
 
         URI uri = buildArchiveUri(options.symbol(), options.interval(), month);
         LOGGER.info(() -> String.format(Locale.US, "Downloading %s", uri));
-        HttpRequest request = HttpRequest.newBuilder(uri)
-                .timeout(Duration.ofMinutes(2))
-                .GET()
-                .build();
+        HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(2)).GET().build();
         HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
         if (response.statusCode() == 404) {
             LOGGER.warning(() -> String.format(Locale.US, "Archive missing for %s", uri));
             return;
         }
         if (response.statusCode() != 200) {
-            LOGGER.warning(() -> String.format(Locale.US, "Unexpected status %d downloading %s", response.statusCode(), uri));
+            LOGGER.warning(
+                    () -> String.format(Locale.US, "Unexpected status %d downloading %s", response.statusCode(), uri));
             return;
         }
 
@@ -139,21 +157,25 @@ public final class BinanceMonthlyArchiveDownloader {
             return;
         }
 
-    List<Path> csvFiles;
-    try (var stream = Files.walk(intervalDir)) {
-        csvFiles = stream
-            .filter(path -> Files.isRegularFile(path) && path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".csv"))
-            .sorted(Comparator.comparing(path -> extractYearMonth(path.getFileName().toString()).orElse(YearMonth.of(1970, 1))))
-            .collect(Collectors.toCollection(ArrayList::new));
-    }
+        List<Path> csvFiles;
+        try (var stream = Files.walk(intervalDir)) {
+            csvFiles = stream
+                    .filter(path -> Files.isRegularFile(path)
+                            && path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".csv"))
+                    .sorted(Comparator.comparing(
+                            path -> extractYearMonth(path.getFileName().toString()).orElse(YearMonth.of(1970, 1))))
+                    .collect(Collectors.toCollection(ArrayList::new));
+        }
 
         if (csvFiles.isEmpty()) {
             LOGGER.warning(() -> "No CSV files found to merge in " + intervalDir.toAbsolutePath());
             return;
         }
 
-        Path mergedPath = intervalDir.resolve(buildMergedFilename(options.symbol(), options.interval(), options.from(), options.to()));
-        LOGGER.info(() -> String.format(Locale.US, "Merging %d monthly CSVs into %s", csvFiles.size(), mergedPath.toAbsolutePath()));
+        Path mergedPath = intervalDir
+                .resolve(buildMergedFilename(options.symbol(), options.interval(), options.from(), options.to()));
+        LOGGER.info(() -> String.format(Locale.US, "Merging %d monthly CSVs into %s", csvFiles.size(),
+                mergedPath.toAbsolutePath()));
         boolean headerWritten = false;
         try (BufferedWriter writer = Files.newBufferedWriter(mergedPath, StandardCharsets.UTF_8)) {
             for (Path csv : csvFiles) {
@@ -181,45 +203,32 @@ public final class BinanceMonthlyArchiveDownloader {
         LOGGER.info(() -> "Merged dataset ready at " + mergedPath.toAbsolutePath());
     }
 
-    private static Path resolveMonthDirectory(Path output, String symbol, BinanceKlinesClient.Interval interval, YearMonth month) {
+    private static Path resolveMonthDirectory(Path output, String symbol, BinanceKlinesClient.Interval interval,
+            YearMonth month) {
         return resolveIntervalDirectory(output, symbol, interval)
                 .resolve(String.format(Locale.US, "%04d", month.getYear()))
                 .resolve(String.format(Locale.US, "%02d", month.getMonthValue()));
     }
 
     private static Path resolveIntervalDirectory(Path output, String symbol, BinanceKlinesClient.Interval interval) {
-        return output.resolve(symbol.toUpperCase(Locale.ROOT))
-                .resolve(interval.getCode());
+        return output.resolve(symbol.toUpperCase(Locale.ROOT)).resolve(interval.getCode());
     }
 
     private static String buildFileStem(String symbol, BinanceKlinesClient.Interval interval, YearMonth month) {
-        return String.format(Locale.US,
-                "%s-%s-%04d-%02d",
-                symbol.toUpperCase(Locale.ROOT),
-                interval.getCode(),
-                month.getYear(),
-                month.getMonthValue());
+        return String.format(Locale.US, "%s-%s-%04d-%02d", symbol.toUpperCase(Locale.ROOT), interval.getCode(),
+                month.getYear(), month.getMonthValue());
     }
 
-    private static String buildMergedFilename(String symbol, BinanceKlinesClient.Interval interval, YearMonth from, YearMonth to) {
-        return String.format(Locale.US,
-                "%s-%s-%s_to_%s.csv",
-                symbol.toUpperCase(Locale.ROOT),
-                interval.getCode(),
-                from,
+    private static String buildMergedFilename(String symbol, BinanceKlinesClient.Interval interval, YearMonth from,
+            YearMonth to) {
+        return String.format(Locale.US, "%s-%s-%s_to_%s.csv", symbol.toUpperCase(Locale.ROOT), interval.getCode(), from,
                 to);
     }
 
     private static URI buildArchiveUri(String symbol, BinanceKlinesClient.Interval interval, YearMonth month) {
-        String path = String.format(Locale.US,
-                "%s/%s/%s/%s-%s-%04d-%02d.zip",
-                BASE_URL,
-                symbol.toUpperCase(Locale.ROOT),
-                interval.getCode(),
-                symbol.toUpperCase(Locale.ROOT),
-                interval.getCode(),
-                month.getYear(),
-                month.getMonthValue());
+        String path = String.format(Locale.US, "%s/%s/%s/%s-%s-%04d-%02d.zip", BASE_URL,
+                symbol.toUpperCase(Locale.ROOT), interval.getCode(), symbol.toUpperCase(Locale.ROOT),
+                interval.getCode(), month.getYear(), month.getMonthValue());
         return URI.create(path);
     }
 
@@ -238,13 +247,8 @@ public final class BinanceMonthlyArchiveDownloader {
         }
     }
 
-    private record CliOptions(String symbol,
-                              BinanceKlinesClient.Interval interval,
-                              YearMonth from,
-                              YearMonth to,
-                              Path output,
-                              boolean mergeArchives,
-                              boolean force) {
+    private record CliOptions(String symbol, BinanceKlinesClient.Interval interval, YearMonth from, YearMonth to,
+            Path output, boolean mergeArchives, boolean force) {
 
         static CliOptions parse(String[] args) {
             String symbol = "SOLUSDT";

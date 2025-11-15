@@ -1,3 +1,27 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 Finance-AI Contributors
+ * (Based on Ta4j, Copyright (c) 2017-2025 Ta4j Organization & respective
+ * authors)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
 package ta4jexamples.solana;
 
 import org.ta4j.core.BarSeries;
@@ -39,7 +63,8 @@ import ta4jexamples.solana.SolanaBacktestSupport.LookbackWindow;
 import ta4jexamples.solana.rules.LossCooldownRule;
 
 /**
- * Backtests a candlestick reversal strategy for SOL/USDT using Binance market data.
+ * Backtests a candlestick reversal strategy for SOL/USDT using Binance market
+ * data.
  */
 public class SolanaReversalBacktest {
 
@@ -51,25 +76,26 @@ public class SolanaReversalBacktest {
         DataSource dataSource = SolanaBacktestSupport.resolveDataSource(args);
         LOGGER.info(() -> "Using data source: " + dataSource);
 
-    String symbol = SolanaBacktestSupport.resolveSymbol(args, LOGGER);
-    LOGGER.info(() -> "Resolved symbol: " + symbol);
+        String symbol = SolanaBacktestSupport.resolveSymbol(args, LOGGER);
+        LOGGER.info(() -> "Resolved symbol: " + symbol);
 
         LookbackWindow lookback = SolanaBacktestSupport.resolveLookback(args, LOGGER);
         LOGGER.info(() -> "Requested lookback: " + lookback.description());
 
-    var client = new BinanceKlinesClient();
-    Optional<ZonedDateTime> endOverride = SolanaBacktestSupport.resolveEndTime(args, LOGGER);
-    ZonedDateTime end = endOverride.orElseGet(SolanaBacktestSupport::defaultEndTime);
-    endOverride.ifPresent(customEnd -> LOGGER.info(() -> "Custom end time: " + customEnd));
-    ZonedDateTime start = end.minus(lookback.amount());
+        var client = new BinanceKlinesClient();
+        Optional<ZonedDateTime> endOverride = SolanaBacktestSupport.resolveEndTime(args, LOGGER);
+        ZonedDateTime end = endOverride.orElseGet(SolanaBacktestSupport::defaultEndTime);
+        endOverride.ifPresent(customEnd -> LOGGER.info(() -> "Custom end time: " + customEnd));
+        ZonedDateTime start = end.minus(lookback.amount());
         long minuteSpan = SolanaBacktestSupport.computeMinuteSpan(start, end);
         int expectedBars = (int) Math.min(Integer.MAX_VALUE, minuteSpan);
 
-    Optional<Path> datasetPath = SolanaBacktestSupport.resolveDatasetPath(args, LOGGER, symbol,
-        BinanceKlinesClient.Interval.MINUTE_1);
-    datasetPath.ifPresent(path -> LOGGER.info(() -> "Using CSV dataset: " + path));
+        Optional<Path> datasetPath = SolanaBacktestSupport.resolveDatasetPath(args, LOGGER, symbol,
+                BinanceKlinesClient.Interval.MINUTE_1);
+        datasetPath.ifPresent(path -> LOGGER.info(() -> "Using CSV dataset: " + path));
 
-    BarSeries series1m = SolanaBacktestSupport.loadSeries(dataSource, client, symbol, start, end, expectedBars, LOGGER, datasetPath);
+        BarSeries series1m = SolanaBacktestSupport.loadSeries(dataSource, client, symbol, start, end, expectedBars,
+                LOGGER, datasetPath);
         if (series1m.isEmpty()) {
             LOGGER.severe("Unable to obtain any bars; aborting backtest.");
             return;
@@ -82,21 +108,8 @@ public class SolanaReversalBacktest {
 
         Path exportDir = Paths.get("solana-datasets");
         try {
-            SolanaBacktestSupport.exportPerformanceReport(
-                    symbol,
-                    dataSource,
-                    lookback.description(),
-                    datasetPath.orElse(null),
-                    series1m,
-                    strategy,
-                    record,
-                    null,
-                    false,
-                    0d,
-                    null,
-                    exportDir,
-                    "",
-                    LOGGER);
+            SolanaBacktestSupport.exportPerformanceReport(symbol, dataSource, lookback.description(),
+                    datasetPath.orElse(null), series1m, strategy, record, null, false, 0d, null, exportDir, "", LOGGER);
         } catch (IOException ex) {
             LOGGER.log(Level.SEVERE, "Failed to export performance report", ex);
         }
@@ -125,30 +138,22 @@ public class SolanaReversalBacktest {
                 .multipliedBy(numFactory.hundred().doubleValue());
         Indicator<Num> atrFloor = new ConstantIndicator<>(series, numFactory.numOf(0.12));
 
-    HammerIndicator hammer = new HammerIndicator(series, 2.5, 1.4);
+        HammerIndicator hammer = new HammerIndicator(series, 2.5, 1.4);
         BullishEngulfingIndicator bullishEngulfing = new BullishEngulfingIndicator(series);
         BearishEngulfingIndicator bearishEngulfing = new BearishEngulfingIndicator(series);
 
-    var patternRule = new BooleanIndicatorRule(hammer)
-        .or(new BooleanIndicatorRule(bullishEngulfing));
+        var patternRule = new BooleanIndicatorRule(hammer).or(new BooleanIndicatorRule(bullishEngulfing));
 
-    var trendRule = new OverIndicatorRule(emaFast, emaSlow)
-        .and(new OverIndicatorRule(swingSma, emaSlow));
+        var trendRule = new OverIndicatorRule(emaFast, emaSlow).and(new OverIndicatorRule(swingSma, emaSlow));
 
-    var volumeRule = new OverIndicatorRule(volumeNumeric, volumeSmaNumeric.multipliedBy(1.25));
-    var atrRule = new OverIndicatorRule(atrPercent, atrFloor);
-    var emaSupportRule = new OverIndicatorRule(close, emaFast);
-    var rsiRecoveryRule = new CrossedUpIndicatorRule(rsi, rsiRecoveryLevel);
+        var volumeRule = new OverIndicatorRule(volumeNumeric, volumeSmaNumeric.multipliedBy(1.25));
+        var atrRule = new OverIndicatorRule(atrPercent, atrFloor);
+        var emaSupportRule = new OverIndicatorRule(close, emaFast);
+        var rsiRecoveryRule = new CrossedUpIndicatorRule(rsi, rsiRecoveryLevel);
 
-    var confirmationRule = rsiRecoveryRule
-        .and(volumeRule)
-        .and(atrRule)
-        .and(emaSupportRule);
+        var confirmationRule = rsiRecoveryRule.and(volumeRule).and(atrRule).and(emaSupportRule);
 
-    var entryRule = patternRule
-        .and(trendRule)
-        .and(confirmationRule)
-        .and(new LossCooldownRule(18));
+        var entryRule = patternRule.and(trendRule).and(confirmationRule).and(new LossCooldownRule(18));
 
         double stopLossPercent = 0.18;
         double takeProfitPercent = 0.38;
@@ -161,12 +166,7 @@ public class SolanaReversalBacktest {
         var emaFailure = new CrossedDownIndicatorRule(emaFast, emaSlow);
         var bearishPatternExit = new BooleanIndicatorRule(bearishEngulfing);
 
-        var exitRule = stopLoss
-                .or(takeProfit)
-                .or(trailing)
-                .or(rsiExit)
-                .or(emaFailure)
-                .or(bearishPatternExit);
+        var exitRule = stopLoss.or(takeProfit).or(trailing).or(rsiExit).or(emaFailure).or(bearishPatternExit);
 
         return new BaseStrategy("solana-reversal", entryRule, exitRule);
     }
